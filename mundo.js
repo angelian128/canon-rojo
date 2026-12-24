@@ -14,6 +14,7 @@ const TIPOS = {
 };
 // cofres: se abren a golpes. pisa: se puede caminar encima
 Object.assign(TIPOS,{cofre:{c:[[0,0,.5,.36]],g:'madera',hp:2,queda:'cofre_a',cofre:1},cofre_oro:{c:[[0,0,.5,.36]],g:'metal',hp:3,queda:'cofre_a',cofre:2},cofre_a:{c:[[0,0,.5,.36]]},equis:{c:[[0,0,.55,.45]],g:'roca',hp:3,cofre:3,pisa:1}});
+TIPOS.jaula={c:[[0,0,.55,.45]],g:'metal',hp:4,cofre:4};
 for(const k of[0,1,2,3])TIPOS['buggy'+k]={c:[[-.95,-.24,.72,.72],[0,0,.7,.6],[.95,.24,.7,.66]],auto:1};
 function azar(s){return()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 function crearMundo(semilla){
@@ -67,7 +68,10 @@ function crearMundo(semilla){
   {const r2=azar(semilla^0x5EED),ya=[];campo(0,1.6);const da=(t,n,min,max,sep)=>{for(let i=0,k=0;i<n&&k<900;k++){const a=r2()*TAU,q=Math.sqrt(r2()*(max*max-min*min)+min*min),x=Math.cos(a)*q,y=Math.sin(a)*q;if([-1,0,1].some(i=>[-1,0,1].some(j=>pasos(x+i,y+j)<0||bloq[celda(x+i,y+j)]))||cercaDe(x,y).some(z=>Math.hypot((x-z.x)/(z.a+1),(y-z.y)/(z.b+1))<1)||ya.some(z=>Math.hypot(z.x-x,z.y-y)<sep))continue;ya.push(pon(t,x,y));i++}};
     da('cofre_oro',3,26,RADIO-4,24);da('cofre',9,11,RADIO-3,9);da('equis',6,14,RADIO-3,8);ya.forEach(chocar)}
   // el auto que se repara: cerca del campamento, en un claro
-  {const r3=azar(semilla^0xA070);for(let k=0;k<1500;k++){const a=r3()*TAU,q=6+r3()*(5+k/150),x=Math.cos(a)*q,y=Math.sin(a)*q;let ok=true;for(let i=-3;i<=3&&ok;i++)for(let j=-2;j<=2&&ok;j++){const c=celda(x+i,y+j);if(bloq[c]||dist[c]<0)ok=false}if(!ok||o.some(z=>TIPOS[z.t].cofre&&Math.hypot(z.x-x,z.y-y)<4))continue;chocar(pon('buggy0',x,y));break}o.sort((a,b)=>a.y-b.y)}
+  {const r3=azar(semilla^0xA070);for(let k=0;k<1500;k++){const a=r3()*TAU,q=6+r3()*(5+k/150),x=Math.cos(a)*q,y=Math.sin(a)*q;let ok=true;for(let i=-3;i<=3&&ok;i++)for(let j=-2;j<=2&&ok;j++){const c=celda(x+i,y+j);if(bloq[c]||dist[c]<0)ok=false}if(!ok||o.some(z=>TIPOS[z.t].cofre&&Math.hypot(z.x-x,z.y-y)<4))continue;chocar(pon('buggy0',x,y));break}
+    // la jaula del zorro
+    const r4=azar(semilla^0x2077);campo(0,1.6);for(let k=0;k<2000;k++){const a=r4()*TAU,q=15+r4()*(9+k/200),x=Math.cos(a)*q,y=Math.sin(a)*q;let ok=q<RADIO-5;for(let i=-1;i<=1&&ok;i++)for(let j=-1;j<=1&&ok;j++)if(bloq[celda(x+i,y+j)]||pasos(x+i,y+j)<0)ok=false;if(!ok||o.some(z=>(TIPOS[z.t].cofre||TIPOS[z.t].auto)&&Math.hypot(z.x-x,z.y-y)<4))continue;chocar(pon('jaula',x,y));break}
+    o.sort((a,b)=>a.y-b.y)}
   const porId=o.slice().sort((a,b)=>a.id-b.id);
   return{campo,paso,pasos,recta,rejilla,celda,o,huellas,empujar,cercaDe,semilla,quitar,cambiar,poner,porId};
 }

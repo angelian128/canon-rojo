@@ -1,11 +1,62 @@
 """Heroe encapuchado. Uso: python heroe.py salida [anim[:frame][:dir] ...]"""
 import sys, math, random; sys.path.insert(0, __file__.rsplit('/', 1)[0])
 from kit import *
+import os; ARMA = os.environ.get('ARMA', 'machete')      # machete, lanza, martillo o arco
 OUT = sys.argv[1]; ONLY = sys.argv[2:]
 ANIM = {'quieto': 4, 'correr': 8, 'atacar': 6, 'esquivar': 5}
 V3 = Vector
 
 from heroe_util import knee
+
+def otra_arma(P, anim, k):
+    """cambia manos y direccion del arma segun ARMA"""
+    if ARMA == 'lanza':
+        if anim == 'quieto': P.update(hr=V3((.24,-.33,P['hr'].z+.17)), blade=V3((.10,-.04,1)))
+        elif anim == 'correr': P.update(blade=V3((1,.10,.22)), hr=V3((P['hr'].x*.6,-.34,P['hr'].z)))
+        elif anim == 'esquivar': P.update(blade=V3((-1,-.05,.12)))
+        else:
+            x = [-.16,-.30,.42,.60,.48,.14][k]; b = V3((1,.10,-.04)); hr = V3((x,[-.32,-.34,-.16,-.12,-.16,-.28][k],[1.04,1.06,1.04,1.02,1.02,1.0][k])); P.update(hr=hr, hl=hr+b*.34+V3((0,.06,0)), blade=b, twist=[-.5,-.75,.25,.45,.35,0][k], lean=[.05,0,.30,.40,.32,.15][k])
+    elif ARMA == 'martillo':
+        if anim == 'quieto': P.update(hr=V3((.26,-.24,P['hr'].z+.16)), hl=V3((.30,.08,.86)), blade=V3((-.55,-.28,.85)))
+        elif anim == 'correr': P.update(hr=V3((.24,-.24,1.0+.02*(k%4))), blade=V3((-.62,-.25,.72)))
+        elif anim == 'esquivar': P.update(blade=V3((-.8,-.2,.5)))
+        else:
+            hr = [V3((.10,-.14,1.32)),V3((-.02,-.10,1.50)),V3((.36,-.06,1.32)),V3((.56,-.06,.74)),V3((.54,-.06,.64)),V3((.34,-.16,.82))][k]; b = [V3((-.45,0,.88)),V3((-.86,0,.42)),V3((.62,0,.72)),V3((.92,0,-.36)),V3((.94,0,-.32)),V3((.80,-.2,.30))][k].normalized()
+            P.update(hr=hr, hl=hr-b*.20+V3((0,.08,0)), blade=b, twist=[-.1,-.1,.05,.1,.1,0][k], lean=[-.08,-.18,.22,.52,.55,.30][k], hip=[.84,.88,.84,.70,.68,.78][k])
+    elif ARMA == 'arco':
+        if anim == 'quieto': P.update(hl=V3((.26,.34,.92)), hr=V3((.10,-.38,.80)), blade=V3((.25,0,1)))
+        elif anim == 'correr': P.update(blade=V3((.6,0,.8)))
+        elif anim == 'esquivar': P.update(blade=V3((.9,0,.35)))
+        else: P.update(hl=V3((.62,.10,1.20)), hr=V3(([.34,.10,-.06,-.12,-.02,.10][k],-.10,1.20)), blade=V3((0,0,1)), twist=[-.35,-.7,-.85,-.75,-.5,-.25][k], lean=.06, hip=.86)
+    P['k'] = k; P['anim'] = anim; return P
+
+def dibujar_arma(P, hand, izq, M, root):
+    b = P['blade'].normalized()
+    if ARMA == 'machete': machete(b, hand, M, root)
+    elif ARMA == 'lanza':
+        a, z = hand-b*(.82 if P['anim'] != 'quieto' else .92), hand+b*(1.02 if P['anim'] == 'quieto' else 1.15); limb('asta', a, z, .024, .022, M['leather'], root, 10)
+        sd = b.cross(V3((0,0,1))); sd = sd.normalized() if sd.length > .2 else V3((0,1,0)); up2 = sd.cross(b); V = [z-b*.06]; w = [(.10,.075),(.20,.065),(.42,.004)]
+        for t, r in w: V += [z+b*t+up2*r, z+b*t+sd*r*.35, z+b*t-up2*r, z+b*t-sd*r*.35]
+        F = [(0,1,2),(0,2,3),(0,3,4),(0,4,1)]+[(1+i*4+j, 5+i*4+j, 5+i*4+(j+1)%4, 1+i*4+(j+1)%4) for i in range(2) for j in range(4)]; obj('punta', V, F, M['steel'], False, parent=root)
+        for i in range(3): limb('atad', z-b*(.05+i*.035), z-b*(.065+i*.035), .036, .036, M['scarf'], root, 10)
+    elif ARMA == 'martillo':
+        a, z = hand-b*.34, hand+b*.66; limb('asta', a, z, .028, .030, M['leather'], root, 10); sd = b.cross(V3((0,1,0))); sd = sd.normalized() if sd.length > .1 else V3((1,0,0)); R3 = Matrix((sd, V3((0,1,0)), b)).transposed()
+        o = box('cabeza', (.46,.24,.24), M['steel'], (0,0,0), (0,0,0), .03, root); o.matrix_local = Matrix.Translation(z)@R3.to_4x4()
+        for s in (-1, 1): q = box('aro', (.05,.29,.29), M['brass'], (0,0,0), (0,0,0), .015, root); q.matrix_local = Matrix.Translation(z+sd*s*.15)@R3.to_4x4()
+    else:
+        c = izq; tira = P['anim'] == 'atacar' and P['k'] < 3; fd = V3((1,0,0)); fd = (fd-b*fd.dot(b)).normalized(); cur = .20 if tira else .14
+        pts = [c+fd*(.04-cur*t*t*1.15)+b*(t*.60) for t in [i/14*2-1 for i in range(15)]]; tube('arco', pts, [.012+.020*(1-abs(i/7-1)) for i in range(15)], M['steel'], 8, root); limb('emp', c-b*.07, c+b*.07, .034, .034, M['scarf'], root, 10)
+        mid = hand if tira else (pts[0]+pts[-1])/2; tube('cuerda', [pts[0], mid, pts[-1]], .006, mat('cu', (.75,.65,.48), .9), 5, root)
+        if tira: d = (c-hand).normalized(); limb('fl', hand, c+d*.22, .011, .011, M['leather'], root, 6); limb('pt', c+d*.20, c+d*.32, .030, .004, M['steel'], root, 6)
+
+def machete(b, hand, M, root):
+    sd = b.cross(V3((0,0,1))); sd = sd.normalized() if sd.length > .05 else V3((0,1,0)); e2 = sd.cross(b)
+    limb('mango', hand-b*.10, hand+b*.10, .024, .026, M['leather'], root)
+    prof = [(.10,-.035,.035),(.16,-.05,.05),(.45,-.055,.065),(.72,-.05,.085),(.86,-.02,.075),(.93,.05,.055)]; V, F = [], []
+    for x, lo, hi in prof: c = hand+b*x; V += [c+e2*lo+sd*.003, c+e2*hi+sd*.012, c+e2*hi-sd*.012, c+e2*lo-sd*.003]
+    for i in range(len(prof)-1):
+        for j in range(4): F.append((i*4+j, i*4+(j+1)%4, i*4+4+(j+1)%4, i*4+4+j))
+    F += [(3,2,1,0), tuple(range(len(V)-4, len(V)))]; obj('hoja', V, F, M['steel'], False, parent=root)
 
 def pose(anim, k):
     """x = adelante, y = izquierda, z = arriba."""
@@ -25,7 +76,7 @@ def pose(anim, k):
     else:
         q = [.35,.8,1,.8,.35][k]
         P.update(fl=V3((.42*q+.05,.12,.07+.05*q)), fr=V3((-.62*q,-.12,.09+.12*q)), hip=.86-.30*q, lean=.25+.62*q, trail=.48*q, twist=.1, hr=V3((-.05-.3*q,-.40,.86-.25*q)), hl=V3((.42*q+.1,.26,.80-.28*q)), blade=V3((-.85,-.25,.05)))
-    return P
+    return otra_arma(P, anim, k)
 
 def mats():
     M = {}
@@ -52,18 +103,13 @@ def build(P, root, M):
         pit = -max(0, (a.z-.14))*1.6; d = V3((math.cos(pit), 0, math.sin(pit))); limb('pie', a-d*.05-V3((0,0,.045)), a+d*.15-V3((0,0,.05)), .072, .058, M['boot'], root)
     limb('torso', up(0,0,.02), up(0,0,.50), .165, .19, M['leather'], root)
     # brazos
+    hands = {}
     for s, h in ((1, P['hl']), (-1, P['hr'])):
         sh = up(0, s*.21, .50); e, w = knee(sh, h, .29, .30, V3((-.6, s*.5, -.5)))
         limb('brazo', sh, e, .080, .062, M['cape'], root); limb('ante', e, w, .062, .050, M['skin'], root); limb('mano', w, w+(w-e).normalized()*.06, .055, .048, M['leather'], root)
-        if s < 0: hand = w+(w-e).normalized()*.05
-    # machete de chatarra
-    b = P['blade'].normalized(); sd = b.cross(V3((0,0,1))); sd = sd.normalized() if sd.length > .05 else V3((0,1,0)); e2 = sd.cross(b)
-    limb('mango', hand-b*.10, hand+b*.10, .024, .026, M['leather'], root)
-    prof = [(.10,-.035,.035),(.16,-.05,.05),(.45,-.055,.065),(.72,-.05,.085),(.86,-.02,.075),(.93,.05,.055)]; V, F = [], []
-    for x, lo, hi in prof: c = hand+b*x; V += [c+e2*lo+sd*.003, c+e2*hi+sd*.012, c+e2*hi-sd*.012, c+e2*lo-sd*.003]
-    for i in range(len(prof)-1):
-        for j in range(4): F.append((i*4+j, i*4+(j+1)%4, i*4+4+(j+1)%4, i*4+4+j))
-    F += [(3,2,1,0), tuple(range(len(V)-4, len(V)))]; obj('hoja', V, F, M['steel'], False, parent=root)
+        hands[s] = w+(w-e).normalized()*.05
+        if s < 0: hand = hands[s]
+    dibujar_arma(P, hand, hands[1], M, root)
     # poncho
     tr, sw = P['trail'], P['sway']; rnd = random.Random(2); tat = [rnd.uniform(-1, 1) for _ in range(40)]
     def cape(u, t):
@@ -106,10 +152,11 @@ def main():
     for an, n in ANIM.items():
         for k in range(n):
             sel = [d for d in range(8) if not ONLY or any((an, str(k), str(d))[:len(o.split(':'))] == tuple(o.split(':')) for o in ONLY)]
+            if os.environ.get('SEGUIR'): sel = [d for d in sel if not os.path.exists(f'{OUT}/{an}_{k}_{d}.json')]
             if not sel: continue
             reset(); root = bpy.data.objects.new('raiz', None); bpy.context.scene.collection.objects.link(root)
             build(pose(an, k), root, mats())
             for d in sel:
-                root.rotation_euler = (0, 0, d*math.pi/4); render(f'{an}_{k}_{d}', 2.7, 2.7, .55, OUT, samples=32)
+                root.rotation_euler = (0, 0, d*math.pi/4); render(f'{an}_{k}_{d}', 2.7 if ARMA == 'machete' else 4.4, 2.7 if ARMA == 'machete' else 3.8, .55, OUT, samples=26)
             print('LISTO', an, k, flush=True)
 if __name__ == "__main__" or not ONLY: main()

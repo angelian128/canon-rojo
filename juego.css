@@ -75,6 +75,8 @@ p{margin:0}
 #bcom b{position:absolute;right:-3px;top:-3px;min-width:21px;height:21px;padding:0 5px;border-radius:11px;background:var(--tinta);font-size:14px;line-height:21px}
 #bfab{--t:56px;--x:0px;--y:93px;background:radial-gradient(circle at 35% 25%,#7d6a62,#3d2a2a)}#bfab.listo{background:radial-gradient(circle at 35% 25%,#e5a92c,#94600d)}
 .acc.vacio{opacity:.6;filter:saturate(.35)}
+#batq>img{width:72%;height:72%;filter:drop-shadow(0 2px 2px #2b0c14a0)}
+#barma{--t:56px;--x:56px;--y:130px;background:radial-gradient(circle at 35% 25%,#8a3a5a,#43142a)}#barma>img{width:68%;height:68%}#barma svg{position:absolute;right:-4px;top:-4px;width:22px;height:22px;padding:3px;border-radius:50%;background:var(--tinta)}
 #besq .cd{position:absolute;inset:-4px;width:calc(100% + 8px);height:calc(100% + 8px);margin:0;fill:none;stroke:var(--arena);stroke-width:2.4;transform:rotate(-90deg)}
 .foco::after{content:"";position:absolute;inset:-9px;border-radius:50%;border:4px solid var(--oro);animation:anillo 1s infinite}@keyframes anillo{0%{transform:scale(.9);opacity:1}100%{transform:scale(1.28);opacity:0}}
 #joy.foco{opacity:1}#joy.foco:not(.on) i{animation:mano 1.6s infinite ease-in-out}@keyframes mano{25%{transform:translateX(60%)}75%{transform:translateX(-60%)}}

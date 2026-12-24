@@ -75,7 +75,7 @@ def render(name, w, h, up=0.0, out='/tmp', samples=48, shadow=True, ss=0.5, crop
         g.is_holdout = False; g.is_shadow_catcher = True
         for o in objs: o.visible_camera = False
         q = f'{out}/{name}_s.png'
-        im, ax, ay = shot(q, w+L+.3, h+dn, (L+.3)/2, up-dn/2, ss, 24)
+        im, ax, ay = shot(q, w+L+.3, h+dn, (L+.3)/2, up-dn/2, ss, int(os.environ.get("SOMBRA", 24)))
         a = im.getchannel('A').point(lambda v: max(0, min(255, int((v-26)*1.25)))).filter(ImageFilter.GaussianBlur(1.3))
         im = Image.new('RGBA', im.size, (0, 0, 0, 0)); im.putalpha(a)
         META[name]['s'] = cut(im, ax, ay, q)

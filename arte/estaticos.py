@@ -426,6 +426,34 @@ def buggy(k):
     e.rotation_euler = (0, 0, math.radians(-14))
 for _k in range(4): job(f'buggy{_k}', 4.2, 3.4, .55)(lambda k=_k: buggy(k))
 
+@job('jaula', 1.6, 1.8, .35)
+def _():
+    I = rust_paint('fierro', (.25,.24,.23), .7, 4); w = wood()
+    box('mar', (.95,.75,.07), w, (0,0,.05), bev=.015)
+    for y in (-.33,.33): limb('b', (-.44,y,.92), (.44,y,.92), .030, .030, I, None, 8)
+    for x in (-.42,-.14,.14,.42): limb('b', (x,-.35,.92), (x,.35,.92), .026, .026, I, None, 8)
+    for i in range(6):
+        x = -.42+i*.168
+        for y in (-.33,.33): limb('b', (x,y,.05), (x,y,.92), .020, .020, I, None, 8)
+    for i in range(1,5):
+        y = -.33+i*.132
+        for x in (-.42,.42): limb('b', (x,y,.05), (x,y,.92), .020, .020, I, None, 8)
+    import monstruos_zorro as mz; R = bpy.data.objects.new('r', None); bpy.context.scene.collection.objects.link(R); mz.zorro('sentado', 0, R); R.location = (.0,0,.08); R.rotation_euler = (0,0,math.radians(-70))
+def item(f):
+    e = bpy.data.objects.new('e', None); bpy.context.scene.collection.objects.link(e); L = mat('cu', (.20,.07,.025), .6, bump=.4, bscale=30); S = rust_paint('ho', (.60,.58,.54), .12, 4); T = mat('te', (.50,.04,.015), .8); f(e, L, S, T); e.rotation_euler = (Matrix.Rotation(math.radians(50), 3, 'X')@Matrix.Rotation(math.radians(42), 3, 'Z')).to_euler(); e.location = (0,0,.5)
+@job('it_lanza', 1.7, 1.6, .4)
+def _():
+    def f(e, L, S, T): limb('a', (-.80,0,0), (.36,0,0), .036, .034, L, e); obj('p', [(.30,0,0),(.46,.12,0),(.46,0,.04),(.46,-.12,0),(.46,0,-.04),(.86,0,0)], [(0,2,1),(0,3,2),(0,4,3),(0,1,4),(5,1,2),(5,2,3),(5,3,4),(5,4,1)], S, False, parent=e); [limb('t', (.20+i*.05,0,0), (.22+i*.05,0,0), .052, .052, T, e) for i in range(3)]
+    item(f)
+@job('it_martillo', 1.7, 1.6, .4)
+def _():
+    def f(e, L, S, T): limb('a', (-.75,0,0), (.42,0,0), .042, .044, L, e); box('c', (.32,.66,.30), S, (.46,0,0), bev=.04, parent=e); [box('r', (.36,.07,.34), T, (.46,s*.21,0), bev=.015, parent=e) for s in (-1,1)]
+    item(f)
+@job('it_arco', 1.7, 1.6, .4)
+def _():
+    def f(e, L, S, T): P = [(t*.78,.26-.42*t*t,0) for t in [i/14*2-1 for i in range(15)]]; tube('a', P, [.018+.032*(1-abs(i/7-1)) for i in range(15)], L, 8, e); tube('c', [P[0],P[-1]], .010, mat('q', (.8,.7,.5), .9), 5, e); limb('m', (-.10,.26,0), (.10,.26,0), .058, .058, T, e); limb('f', (0,-.42,.02), (0,.44,.02), .016, .016, L, e, 6); limb('p', (0,.42,.02), (0,.62,.02), .055, .004, S, e, 8)
+    item(f)
+
 if __name__ == '__main__':
     import os
     os.makedirs(OUT, exist_ok=True)

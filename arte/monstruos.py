@@ -97,7 +97,33 @@ def golem(a, k, R):
         x, y = r.uniform(-.38,-.05), r.uniform(-.42,.42); q = P(x, y, .62); d = (L@V3((x*.8-.2, y*.7, 1))).normalized(); z = r.uniform(.22,.42); tube('cr', [q-d*.12, q+d*z*.65, q+d*z], [.055,.07,.004], cy if i % 3 == 0 else est.crystal_mat(), 6, R)
     for i in range(5): y = -.25+i*.12; tube('gt', [P(.50-.10*abs(y)*2, y, .45-.16*(i%2)), P(.53-.10*abs(y)*2, y+.06, .30), P(.50-.10*abs(y)*2, y+.10, .16+.1*(i%2))], .018, cy, 6, R)
 
-T = {'slime': (slime, {'andar':4,'atacar':2}, 1.5, 1.7, .28), 'lobo': (lobo, {'andar':6,'atacar':2}, 2.5, 2.4, .32), 'esqueleto': (esqueleto, {'andar':6,'atacar':2}, 1.9, 2.1, .50), 'golem': (golem, {'andar':4,'atacar':3}, 3.2, 3.6, .75)}
+def zorro(a, k, R):
+    def pelo(n0, c1, c2):
+        m = bpy.data.materials.new(n0); m.use_nodes = True; n = N(m); p = n.pos(1); p.inputs['Scale'].default_value = (6, 30, 30); q = n.noise(3, 5, .7, vec=p); n.set(Base_Color=n.mix(n.ramp(q, [(.35, 0.), (.7, 1.)]), c1, c2), Roughness=.9, Normal=n.bump(q, .5, .012), Sheen_Weight=.3); return m
+    m = pelo('arena', (.50,.24,.075), (.80,.47,.20)); w = pelo('crema', (.74,.58,.40), (.92,.80,.62)); dk = mat('negro', (.012,.008,.008), .3); pk = mat('rosa', (.62,.26,.20), .8); rj = mat('panu', (.50,.04,.015), .9, bump=.4)
+    L = lambda a, b, ra, rb, mt=m, n=12: limb('z', a, b, ra, rb, mt, R, n)
+    if a == 'sentado':
+        by = .01*math.sin(k*math.pi); L((-.10,0,.13), (.06,0,.30), .125, .095); L((-.13,0,.10), (-.10,0,.13), .13, .13)
+        for s in (-1,1): L((.08,s*.05,.24), (.12,s*.055,.03), .038, .026); L((.12,s*.055,.025), (.16,s*.055,.022), .028, .024, dk); L((-.12,s*.09,.09), (.02,s*.12,.05), .075, .035); L((.02,s*.12,.03), (.08,s*.12,.025), .032, .026)
+        c = V3((.12,0,.45+by)); tl = [V3((-.20,0,.08)), V3((-.32,.06,.06)), V3((-.36,.18,.07)), V3((-.26,.28,.08)), V3((-.12,.31,.08))]; L((.07,0,.25), (.10,0,.32), .075, .062, w)
+    else:
+        q = k/6*T2 if a == 'andar' else 0; at = a == 'morder'; H = .27+.02*math.sin(q*2)+(.05 if at and k else 0); pit = (.12 if at and k else -.06 if at else .05*math.sin(q))
+        P = lambda x, y, z: V3((0,0,H))+Matrix.Rotation(-pit, 3, 'Y')@V3((x,y,z)); L(P(-.17,0,0), P(.14,0,.01), .092, .098); L(P(.0,0,-.02), P(.16,0,-.015), .082, .085, w)
+        for i, (x, y) in enumerate(((.14,.055),(.14,-.055),(-.18,.055),(-.18,-.055))):
+            ph = q+[0,.9,math.pi,math.pi+.9][i]; g = V3((x+(.13*math.cos(ph) if not at else (.16 if x > 0 else -.12)*(1 if k else .3)), y, .02+(max(0,-math.sin(ph))*.08 if not at else .10*k*(x > 0)))); h = P(x, y, -.02); kn, an = knee(h, g, .15, .15, V3((-1 if x > 0 else 1,0,.1))); L(h, kn, .044, .030); L(kn, an, .028, .021); L(an, an+V3((.035,0,-.004)), .024, .020, dk)
+        c = P(.25,0,.13-(.03 if at else 0)); L(P(.13,0,.03), c, .078, .070); tl = [P(-.24,0,.02), P(-.34,.02*math.sin(q),.05), P(-.46,.05*math.sin(q),.07), P(-.58,.07*math.sin(q),.06), P(-.66,.07*math.sin(q),.08)]
+    tube('cola', tl, [.03,.055,.070,.058,.030], m, 12, R); L(tl[-1], tl[-1]+(tl[-1]-tl[-2])*.45, .032, .008, dk)
+    L(c+V3((-.01,0,.01)), c+V3((.04,0,0)), .098, .085); L(c+V3((.07,0,-.025)), c+V3((.155,0,-.035)), .052, .024, w); L(c+V3((.165,0,-.030)), c+V3((.175,0,-.030)), .016, .015, dk, 8)
+    for s in (-1,1):
+        L(c+V3((.082,s*.050,.026)), c+V3((.090,s*.052,.026)), .021, .020, dk, 10); L(c+V3((.03,s*.055,-.035)), c+V3((.075,s*.045,-.035)), .042, .034, w)
+        b, t = c+V3((-.02,s*.062,.065)), c+V3((-.045,s*.150,.265)); ax = (t-b); sd = V3((0,1,0)).cross(ax).cross(ax).normalized()
+        def oreja(off, sc, mt, th):
+            v, F = grid(14, 7, lambda u, v0: b+off+ax*(v0*sc+.02)+V3((0,s,.35)).normalized()*math.cos(u*T2)*.058*sc*(math.sin(min(1,v0*1.05+.28)*math.pi)**.8)+V3((1,0,0))*math.sin(u*T2)*th*(1-v0*.8)); obj('or', v, F, mt, parent=R)
+        oreja(V3((0,0,0)), 1.0, m, .026); oreja(V3((.018,0,.008)), .80, pk, .014)
+    tube('panuelo', [c+V3((-.045+math.cos(i/16*T2)*.078,math.sin(i/16*T2)*.086,-.075+.02*math.cos(i/16*T2)*-1)) for i in range(17)], .020, rj, 8, R)
+
+T = {'slime': (slime, {'andar':4,'atacar':2}, 1.5, 1.7, .28), 'lobo': (lobo, {'andar':6,'atacar':2}, 2.5, 2.4, .32), 'esqueleto': (esqueleto, {'andar':6,'atacar':2}, 1.9, 2.1, .50), 'golem': (golem, {'andar':4,'atacar':3}, 3.2, 3.6, .75),
+     'zorro': (zorro, {'andar':6,'sentado':2,'morder':2}, 1.9, 1.5, .22)}
 if __name__ == '__main__':
     import os; os.makedirs(OUT, exist_ok=True)
     for t, (f, an, w, h, up) in T.items():
