@@ -1,6 +1,6 @@
 // Permite jugar sin internet. Pide siempre la versión nueva; si no hay red (o tarda), usa la guardada.
-const CAJA = 'canonrojo-5';
-const BASE = ['./', 'juego.css', 'datos.js', 'misiones.js', 'habilidades.js', 'mundo.js', 'juego.js', 'manifest.webmanifest', 'icono-192.png',
+const CAJA = 'canonrojo-6';
+const BASE = ['./', 'juego.css', 'datos.js', 'misiones.js', 'historia.js', 'habilidades.js', 'mundo.js', 'juego.js', 'manifest.webmanifest', 'icono-192.png',
   'img/arena.webp', 'img/barro.webp', 'img/mancha.png', 'img/est.webp', 'img/est_s.webp', 'img/her.webp', 'img/her_s.webp', 'img/mon.webp', 'img/mon_s.webp', 'img/jef.webp', 'img/jef_s.webp',
   'img/lan.webp', 'img/lan_s.webp', 'img/mar.webp', 'img/mar_s.webp', 'img/arc.webp', 'img/arc_s.webp'];
 self.addEventListener('install', e => e.waitUntil(caches.open(CAJA).then(c => c.addAll(BASE)).then(() => self.skipWaiting())));

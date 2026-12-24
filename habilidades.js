@@ -24,9 +24,9 @@ const FIJAS=[
   {id:'brazo',n:'Brazo fuerte',d:'+8 % de daño',p:[20,40,70,110,160],i:HAB.dano.i},
   {id:'piernas',n:'Buenas piernas',d:'+4 % de velocidad',p:[30,60,100],i:HAB.vel.i},
   {id:'panza',n:'Aguante',d:'El hambre baja 8 % más lento',p:[25,50,90],i:HAB.panza.i},
-  {id:'mochila',n:'Mochila',d:'Empiezas con 3 chatarras, 2 piedras y 1 tuna más',p:[15,35,60],i:'M8 5a4 4 0 0 1 8 0c3 1 4 3 4 6v10H4V11c0-3 1-5 4-6zM10 4.6h4a2 2 0 0 0-4 0zM7 13v5h10v-5z',eo:1},
+  {id:'mochila',n:'Mochila',d:'Cada cofre te da 2 materiales más',p:[15,35,60],i:'M8 5a4 4 0 0 1 8 0c3 1 4 3 4 6v10H4V11c0-3 1-5 4-6zM10 4.6h4a2 2 0 0 0-4 0zM7 13v5h10v-5z',eo:1},
   {id:'suerte',n:'Buena suerte',d:'+15 % de monedas',p:[30,60,100],i:'M12 2l3 7 7 .600-5.4 4.8L18.4 22 12 17.8 5.6 22l1.8-7.6L2 9.6 9 9z'},
-  {id:'cambio',n:'Otra mano',d:'Una vez más por partida puedes cambiar las 3 cartas',p:[40,80,130],i:HAB.giro.i},
-  {id:'otra',n:'Segunda oportunidad',d:'Una vez por partida revives con media vida',p:[150],i:HAB.regen.i,eo:1},
-  {id:'zorro',n:'Amigo fiel',d:'Empiezas cada partida con tu zorro',p:[120],i:'M3 2l6 5h6l6-5v10l-4 5-5 5-5-5-4-5zM8 11l1 3 2-1zM16 11l-3 2 2 1zM10.500 17h3L12 19z',eo:1}
+  {id:'cambio',n:'Otra mano',d:'Una vez más por nivel puedes cambiar las 3 cartas',p:[40,80,130],i:HAB.giro.i},
+  {id:'otra',n:'Segunda oportunidad',d:'Una vez al día te levantas ahí mismo con media vida',p:[150],i:HAB.regen.i,eo:1},
+  {id:'zorro',n:'Amigo fiel',d:'Tu zorro muerde 50 % más fuerte',p:[120],i:'M3 2l6 5h6l6-5v10l-4 5-5 5-5-5-4-5zM8 11l1 3 2-1zM16 11l-3 2 2 1zM10.500 17h3L12 19z',eo:1}
 ];

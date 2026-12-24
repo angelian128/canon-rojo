@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="es"><head><meta charset="utf-8">
 <title>Cañón Rojo</title>
-<meta name="claude:search" content="Juego de supervivencia y acción en vista isométrica 2.5D, en un desierto de cañones rojos con chatarra. Se camina con joystick táctil, se golpean chatarra, rocas y nopales para juntar materiales, se come, se fabrican herramientas y fogatas y se cumplen misiones con tutorial, en un ciclo de día y noche. Parecido a un Diablo o Don't Starve para celular.">
+<meta name="claude:search" content="Juego de supervivencia y acción en vista isométrica 2.5D, en un desierto de cañones rojos con chatarra. Mundo abierto con historia por capítulos: se buscan pistas de Luna, se encienden faros que guardan la partida, se juntan materiales, se fabrican armas, se maneja un auto y se vencen jefes, en un ciclo de día y noche con tormentas. Parecido a un Diablo o Don't Starve para celular.">
 <meta name="theme-color" content="#1c0b10">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
@@ -22,25 +22,27 @@
   </div>
   <button id="mini" aria-label="Abrir el mapa"><canvas id="cmini"></canvas><span id="dist"></span></button>
   <div id="mision"><div id="mcab"><b id="mt"></b><span id="mn"></span><span id="mflecha" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l7 18-7-4-7 4z"/></svg><span id="mdist"></span></span><button id="saltar" hidden>Saltar</button></div><p id="mx" aria-live="polite"></p></div>
-  <div id="cosas"><span><img data-i="it_chatarra" alt="Chatarra"><b id="n_chatarra">0</b></span><span><img data-i="it_piedra" alt="Piedra"><b id="n_piedra">0</b></span><span><img data-i="it_tuna" alt="Tunas"><b id="n_tuna">0</b></span><span><img data-i="it_cristal" alt="Cristal"><b id="n_cristal">0</b></span></div>
+  <div id="cosas"><span><img data-i="it_chatarra" alt="Chatarra"><b id="n_chatarra">0</b></span><span><img data-i="it_piedra" alt="Piedra"><b id="n_piedra">0</b></span><span><img data-i="it_tuna" alt="Tunas"><b id="n_tuna">0</b></span><span><img data-i="it_cristal" alt="Cristal"><b id="n_cristal">0</b></span><span><i class="mon"></i><b id="n_mon">0</b></span></div>
   <button id="bpausa" aria-label="Pausa"><svg viewBox="0 0 24 24"><path d="M7 5h3.4v14H7zM13.6 5H17v14h-3.4z"/></svg></button>
   <div id="aviso" role="status"></div>
   <div id="jefe" hidden><b></b><i><u></u></i></div>
   <div id="clima" role="status" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d=""/></svg><span></span></div>
   <button id="bauto" hidden></button>
+  <div id="guardado">Partida guardada</div>
   <div id="joy"><i></i></div>
-  <button id="batq" class="acc" aria-label="Atacar"><img alt="" hidden><svg viewBox="0 0 48 48"><path d="M40 5c2 9-5 19-17 27l-6-6C26 15 32 8 40 5z"/><path d="M12 25l11 11-3 3-5-3-6 7-4-4 7-6-3-5z"/></svg></button>
-  <button id="besq" class="acc" aria-label="Esquivar"><svg viewBox="0 0 48 48"><path d="M27 8l15 16-15 16v-9H15V17h12z"/><path d="M4 17h7v4H4zM8 27h3v4H8z"/></svg><svg class="cd" viewBox="0 0 44 44"><circle cx="22" cy="22" r="20" pathLength="100" id="cd"/></svg></button>
-  <button id="bcom" class="acc" aria-label="Comer una tuna"><img data-i="it_tuna" alt=""><b id="ntuna">0</b></button>
-  <button id="barma" class="acc" aria-label="Cambiar de arma" hidden><img alt=""><svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 0 1 8 5V4h2v8h-8v-2h4.500A7 7 0 0 0 5.300 10H3.200A9 9 0 0 1 12 3zM12 21a9 9 0 0 1-8-5v4H2v-8h8v2H5.500a7 7 0 0 0 13.200 0h2.100A9 9 0 0 1 12 21z"/></svg></button>
-  <button id="bfab" class="acc" aria-label="Fabricar"><svg viewBox="0 0 48 48"><path d="M8 13c5-6 13-8 20-5l9 7 4-1 3 5-6 6-5-3v-4l-5-3-5 5-6-6c-3-2-6-2-9-1z"/><path d="M20 21l6 6-15 16c-4 2-8-2-6-6z"/></svg></button>
+  <button id="batq" class="acc" aria-label="Atacar"><img alt="" hidden><svg viewBox="0 0 48 48"><path d="M40 5c2 9-5 19-17 27l-6-6C26 15 32 8 40 5z"/><path d="M12 25l11 11-3 3-5-3-6 7-4-4 7-6-3-5z"/></svg><em>Atacar</em></button>
+  <button id="besq" class="acc" aria-label="Esquivar"><svg viewBox="0 0 48 48"><path d="M27 8l15 16-15 16v-9H15V17h12z"/><path d="M4 17h7v4H4zM8 27h3v4H8z"/></svg><svg class="cd" viewBox="0 0 44 44"><circle cx="22" cy="22" r="20" pathLength="100" id="cd"/></svg><em>Esquivar</em></button>
+  <button id="bcom" class="acc" aria-label="Comer una tuna"><img data-i="it_tuna" alt=""><b id="ntuna">0</b><em>Comer</em></button>
+  <button id="barma" class="acc" aria-label="Cambiar de arma" hidden><img alt=""><svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 0 1 8 5V4h2v8h-8v-2h4.500A7 7 0 0 0 5.300 10H3.200A9 9 0 0 1 12 3zM12 21a9 9 0 0 1-8-5v4H2v-8h8v2H5.500a7 7 0 0 0 13.200 0h2.100A9 9 0 0 1 12 21z"/></svg><em>Arma</em></button>
+  <button id="bfab" class="acc" aria-label="Fabricar"><svg viewBox="0 0 48 48"><path d="M8 13c5-6 13-8 20-5l9 7 4-1 3 5-6 6-5-3v-4l-5-3-5 5-6-6c-3-2-6-2-9-1z"/><path d="M20 21l6 6-15 16c-4 2-8-2-6-6z"/></svg><em>Fabricar</em></button>
 </div>
-<div id="cartel" aria-live="polite" hidden></div><div id="telon"></div>
+<div id="cartel" aria-live="polite" hidden></div><div id="telon"><p id="teltxt"></p></div>
+<div id="charla" role="dialog" aria-live="polite" hidden><img id="chcara" alt=""><div><b id="chnom"></b><p id="chtxt"></p><span id="chpaso"></span></div><button id="chsalta">Saltar</button></div>
 <main id="menu">
-  <div id="tit"><h1>Cañón<br>Rojo</h1><p id="sub">Sobrevive, repara tu auto y escapa del desierto.</p></div>
+  <div id="tit"><h1>Cañón<br>Rojo</h1><p id="sub">Tu hermana Luna se perdió en el desierto. Encuéntrala.</p></div>
   <div id="carga"><b></b></div>
   <div id="acciones"><button id="jugar" hidden>Jugar</button>
-  <button id="bmej" hidden><i class="mon"></i><span></span></button><div id="ops" hidden><button id="bhab">Habilidades</button><button id="bcomo">Cómo jugar</button><button id="btam"></button><button id="bson"></button><button id="bpel" hidden></button><button id="bnuevo">Partida nueva</button><claude-share></claude-share></div><p id="instala" hidden></p></div>
+  <button id="bmej" hidden><i class="mon"></i><span></span></button><div id="ops" hidden><button id="bhis">Historia</button><button id="bhab">Habilidades</button><button id="bcomo">Cómo jugar</button><button id="btam"></button><button id="bson"></button><button id="bnuevo">Empezar de cero</button><claude-share></claude-share></div><p id="instala" hidden></p></div>
 </main>
 <section id="como" class="panel" hidden aria-labelledby="ct"><div class="hoja"><h2 id="ct">Cómo jugar</h2>
   <ul id="pasos">
@@ -48,17 +50,21 @@
     <li><span class="ic rojo"><svg viewBox="0 0 48 48"><path d="M40 5c2 9-5 19-17 27l-6-6C26 15 32 8 40 5z"/><path d="M12 25l11 11-3 3-5-3-6 7-4-4 7-6-3-5z"/></svg></span><p><b>Junta</b>Golpea chatarra, rocas y nopales. Las piezas vuelan hacia ti.</p></li>
     <li><span class="ic"><img data-i="it_tuna" alt=""></span><p><b>Come</b>Si la barra naranja se vacía, pierdes vida. Toca la tuna.</p></li>
     <li><span class="ic cafe"><svg viewBox="0 0 48 48"><path d="M8 13c5-6 13-8 20-5l9 7 4-1 3 5-6 6-5-3v-4l-5-3-5 5-6-6c-3-2-6-2-9-1z"/><path d="M20 21l6 6-15 16c-4 2-8-2-6-6z"/></svg></span><p><b>Fabrica</b>Con el martillo haces armas, fogatas, muros y remedios.</p></li>
-    <li><span class="ic flecha"><svg viewBox="0 0 24 24"><path d="M3 5h18L12 20z"/></svg></span><p><b>Repara tu auto</b>Es la forma de escapar. La flecha amarilla te guía.</p></li>
-    <li><span class="ic"><img data-i="fogata" alt=""></span><p><b>Cuídate de noche</b>Llegan oleadas de monstruos. Junto al fuego recuperas vida.</p></li>
+    <li><span class="ic flecha"><svg viewBox="0 0 24 24"><path d="M3 5h18L12 20z"/></svg></span><p><b>Sigue la historia</b>La flecha amarilla marca el camino de tu misión.</p></li>
+    <li><span class="ic"><img data-i="fogata" alt=""></span><p><b>Cuídate de noche</b>Llegan 3 oleadas. Junto a una fogata o un faro recuperas vida.</p></li>
     <li><span class="ic azul"><svg viewBox="0 0 24 24"><path d="M12 1l3 8h8l-6.5 5 2.5 8-7-5-7 5 2.5-8L1 9h8z"/></svg></span><p><b>Sube de nivel</b>Vence monstruos y elige 1 de 3 habilidades.</p></li>
-    <li><span class="ic"><i class="mon"></i></span><p><b>Busca cofres</b>Dan monedas para mejoras que conservas al morir.</p></li>
+    <li><span class="ic"><i class="mon"></i></span><p><b>Gasta tus monedas</b>En Mejoras, desde el menú o la pausa. Duran para siempre.</p></li>
+    <li><span class="ic faroi"><svg viewBox="0 0 24 24"><path d="M8 2h8l1 3H7zM8 6h8v5H8zM9 12h6l2 10H7z"/></svg></span><p><b>Enciende faros</b>Si caes, despiertas en el último y no pierdes nada. También sirven para viajar.</p></li>
+    <li><span class="ic verde"><svg viewBox="0 0 24 24"><path d="M2 7h13a3 3 0 1 0-3-3h2a1 1 0 1 1 1 1H2zM2 12h17a3 3 0 1 1-3 3h2a1 1 0 1 0 1-1H2zM2 17h9a2.500 2.500 0 1 1-2.500 2.500h2a.5.5 0 1 0 .5-.5H2z"/></svg></span><p><b>Tormenta de arena</b>Pégate a una roca grande, un auto o el fuego. La flecha verde te dice a dónde.</p></li>
   </ul><p class="tec">Teclado: WASD moverte, J atacar, K esquivar, E comer, Q cambiar arma, F fabricar, M mapa.</p><button id="entendido" class="gran">Entendido</button></div></section>
 <section id="mapa" class="panel" hidden aria-labelledby="mpt"><div class="hoja"><div class="cab"><h2 id="mpt">Mapa</h2><button id="cmapa" class="cerrar" aria-label="Cerrar"><svg viewBox="0 0 24 24"><path d="M6 4l6 6 6-6 2 2-6 6 6 6-2 2-6-6-6 6-2-2 6-6-6-6z"/></svg></button></div>
-  <canvas id="cgran"></canvas><div id="mlado"><p id="mexp"></p><ul id="ley"><li><i style="background:#ffd23f"></i>Tu misión</li><li><i style="background:#ff9a2e"></i>Fogata</li><li><i style="background:#ffd9a0;border-radius:3px"></i>Tu auto</li><li><i style="background:#23a39b"></i>Autos viejos</li><li><i style="background:#ffb52e"></i>Cofre</li><li><i style="background:#ffa25e;border-radius:3px"></i>Jaula del zorro</li><li><i style="background:#e23b4e"></i>Tunas</li><li><i style="background:#c9ced0"></i>Chatarra</li><li><i style="background:#5ff0e4"></i>Cristales</li><li><i style="background:#ff2f1f"></i>Monstruo</li><li><i style="background:#7a2f17"></i>Cañones</li></ul></div></div></section>
+  <canvas id="cgran"></canvas><div id="mlado"><p id="mexp"></p><ul id="ley"><li><i style="background:#ffd23f"></i>Tu misión</li><li><i style="background:#ffb52e"></i>Faro encendido</li><li><i style="background:#8a7a70"></i>Faro apagado</li><li><i style="background:#ff9a2e"></i>Fogata</li><li><i style="background:#ffd9a0;border-radius:3px"></i>Tu auto</li><li><i style="background:#23a39b"></i>Autos viejos</li><li><i style="background:#ffb52e;border-radius:3px"></i>Cofre</li><li><i style="background:#ff6a3d"></i>Tesoro enterrado</li><li><i style="background:#e23b4e"></i>Tunas</li><li><i style="background:#c9ced0"></i>Chatarra</li><li><i style="background:#5ff0e4"></i>Cristales</li><li><i style="background:#ff2f1f"></i>Monstruo</li></ul></div></div></section>
 <section id="fab" class="panel" hidden aria-labelledby="ft"><div class="hoja"><div class="cab"><h2 id="ft">Fabricar</h2><button id="cfab" class="cerrar" aria-label="Cerrar"><svg viewBox="0 0 24 24"><path d="M6 4l6 6 6-6 2 2-6 6 6 6-2 2-6-6-6 6-2-2 6-6-6-6z"/></svg></button></div><div id="recetas"></div></div></section>
 <section id="nivel" class="panel" hidden aria-labelledby="nt"><div class="hoja ancha"><div class="cab"><div><h2 id="nt">Nivel 2</h2><p id="ns">Elige una habilidad</p></div><button id="cambiar" hidden></button></div><div id="cartas"></div></div></section>
 <section id="habs" class="panel" hidden aria-labelledby="ht"><div class="hoja ancha"><div class="cab"><h2 id="ht">Habilidades</h2><button id="chabs" class="cerrar" aria-label="Cerrar"><svg viewBox="0 0 24 24"><path d="M6 4l6 6 6-6 2 2-6 6 6 6-2 2-6-6-6 6-2-2 6-6-6-6z"/></svg></button></div><div id="arbol"></div><p id="hdet"></p></div></section>
-<section id="taller" class="panel" hidden aria-labelledby="xt"><div class="hoja ancha"><div class="cab"><div><h2 id="xt">Tu auto</h2><p id="xs"></p></div><button id="ctal" class="cerrar" aria-label="Cerrar"><svg viewBox="0 0 24 24"><path d="M6 4l6 6 6-6 2 2-6 6 6 6-2 2-6-6-6 6-2-2 6-6-6-6z"/></svg></button></div><div id="piezas"></div><button id="arranca" class="gran" hidden>Arrancar</button></div></section>
-<section id="mejoras" class="panel" hidden aria-labelledby="jt"><div class="hoja ancha"><div class="cab"><div><h2 id="jt">Mejoras</h2><p>Las conservas aunque mueras.</p></div><b id="tengo"></b><button id="cmej" class="cerrar" aria-label="Cerrar"><svg viewBox="0 0 24 24"><path d="M6 4l6 6 6-6 2 2-6 6 6 6-2 2-6-6-6 6-2-2 6-6-6-6z"/></svg></button></div><div id="tienda"></div></div></section>
-<script src="habilidades.js"></script><script src="datos.js"></script><script src="misiones.js"></script><script src="mundo.js"></script><script src="juego.js"></script>
+<section id="taller" class="panel" hidden aria-labelledby="xt"><div class="hoja ancha"><div class="cab"><div><h2 id="xt">Tu auto</h2><p id="xs"></p></div><button id="ctal" class="cerrar" aria-label="Cerrar"><svg viewBox="0 0 24 24"><path d="M6 4l6 6 6-6 2 2-6 6 6 6-2 2-6-6-6 6-2-2 6-6-6-6z"/></svg></button></div><div id="piezas"></div><button id="arranca" class="gran" hidden>Manejar</button></div></section>
+<section id="mejoras" class="panel" hidden aria-labelledby="jt"><div class="hoja ancha"><div class="cab"><div><h2 id="jt">Mejoras</h2><p>Las compras una vez y duran para siempre.</p></div><b id="tengo"></b><button id="cmej" class="cerrar" aria-label="Cerrar"><svg viewBox="0 0 24 24"><path d="M6 4l6 6 6-6 2 2-6 6 6 6-2 2-6-6-6 6-2-2 6-6-6-6z"/></svg></button></div><div id="tienda"></div></div></section>
+<section id="viaje" class="panel" hidden aria-labelledby="vt"><div class="hoja"><div class="cab"><div><h2 id="vt">Viajar a</h2><p id="vfalta"></p></div><button id="cvia" class="cerrar" aria-label="Cerrar"><svg viewBox="0 0 24 24"><path d="M6 4l6 6 6-6 2 2-6 6 6 6-2 2-6-6-6 6-2-2 6-6-6-6z"/></svg></button></div><div id="faros"></div></div></section>
+<section id="diario" class="panel" hidden aria-labelledby="dt"><div class="hoja ancha"><div class="cab"><h2 id="dt">Historia</h2><button id="cdia" class="cerrar" aria-label="Cerrar"><svg viewBox="0 0 24 24"><path d="M6 4l6 6 6-6 2 2-6 6 6 6-2 2-6-6-6 6-2-2 6-6-6-6z"/></svg></button></div><ol id="capis"></ol><details><summary>Volver a leer lo que han dicho</summary><div id="dicho"></div></details></div></section>
+<script src="habilidades.js"></script><script src="datos.js"></script><script src="misiones.js"></script><script src="historia.js"></script><script src="mundo.js"></script><script src="juego.js"></script>
 </body></html>
