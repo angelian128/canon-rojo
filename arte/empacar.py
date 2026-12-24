@@ -1,7 +1,7 @@
-"""Junta los sprites en atlas webp y escribe web/datos.js. Uso: python empacar.py estaticos heroe monstruos web"""
+"""Junta los sprites en atlas webp y escribe web/datos.js. Uso: python empacar.py estaticos heroe monstruos jefes web"""
 import sys, json, glob, os
 from PIL import Image, ImageEnhance
-est, her, mon, web = sys.argv[1:5]
+est, her, mon, jef, web = sys.argv[1:6]
 def pack(items, W):
     """estantes ordenados por alto"""
     items = sorted(items, key=lambda t: -t[1].height); x = y = row = 0; pos = {}
@@ -19,7 +19,7 @@ def go(d, tag, Wc, Ws, q):
     A, pa = pack(col, Wc); B, pb = pack(sh, Ws); A.save(f'{web}/img/{tag}.webp', quality=q, alpha_quality=90, method=6); B.save(f'{web}/img/{tag}_s.webp', quality=40, alpha_quality=60, method=6)
     c, s = dict(col), dict(sh); print(tag, A.size, B.size, len(names))
     return {n: [*pa[n], *c[n].size, *meta[n]['a'], *pb[n], *s[n].size, *meta[n]['s']] for n in names}
-D = {'est': go(est, 'est', 3600, 2400, 84), 'her': go(her, 'her', 2400, 2000, 88), 'mon': go(mon, 'mon', 3200, 2400, 82)}
+D = {'est': go(est, 'est', 3600, 2400, 84), 'her': go(her, 'her', 2400, 2000, 88), 'mon': go(mon, 'mon', 3200, 2400, 82), 'jef': go(jef, 'jef', 3400, 2600, 80)}
 sizes = {f: os.path.getsize(f'{web}/img/{f}') for f in sorted(os.listdir(web+'/img'))}
 open(web+'/datos.js', 'w').write('// Generado por arte/empacar.py: x,y,ancho,alto,anclaX,anclaY del color y luego de la sombra (a mitad de escala)\nconst HOJAS='+json.dumps(D, separators=(',',':'))+';\nconst PESOS='+json.dumps(sizes)+';\n')
 print(sizes, sum(sizes.values()))

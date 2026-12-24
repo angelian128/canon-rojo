@@ -1,6 +1,6 @@
 # Cañón Rojo
 
-Juego de supervivencia para celular, en 2D que parece 3D. Juntas materiales, fabricas herramientas, abres cofres y resistes oleadas de monstruos cada noche en un desierto de cañones rojos. Al subir de nivel eliges 1 de 3 habilidades, y las monedas compran mejoras que se conservan al morir.
+Juego de supervivencia para celular, en 2D que parece 3D. Juntas materiales, fabricas herramientas, abres cofres y resistes oleadas de monstruos cada noche en un desierto de cañones rojos. La meta: reparar un auto con 5 piezas, vencer a los jefes y escapar. Al subir de nivel eliges 1 de 3 habilidades, y las monedas compran mejoras que se conservan al morir.
 
 **Instalar en iPhone:** abre la página del juego en Safari, toca Compartir y luego "Agregar a inicio".
 

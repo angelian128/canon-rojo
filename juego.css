@@ -54,6 +54,14 @@ p{margin:0}
 #tienda{display:grid;gap:8px}.mej{display:flex;align-items:center;gap:11px;padding:8px 12px 8px 8px;border-radius:12px;text-align:left;background:#7a4a08;--r:#b4720f;--rc:#ffd23f}.mej>span:nth-child(2){flex:1}.mej b{display:block;font-size:16px;line-height:1.15}.mej small{display:block;font-size:14px;line-height:1.2}.mej .precio{display:flex;align-items:center;gap:5px;font-weight:600;font-variant-numeric:tabular-nums}.mej.no{background:#2e1013}.mej.no .ihab{background:#5a3512}.mej.no .precio{color:#ff9c86}.mej.lleno .precio{color:#a7e07a}.mej:not(.no):active{transform:translateY(2px)}#tengo{display:flex;align-items:center;gap:6px;margin-left:auto;margin-right:10px;font-size:19px}
 .azul{background:#0f6d69}
 
+/* jefes, auto y final */
+#jefe{left:50%;translate:-50% 0;top:calc(70px + var(--st));width:min(330px,38vw);text-align:center;pointer-events:none}#jefe b{display:block;font:800 19px/1 "Big Shoulders Stencil",Impact,sans-serif;text-transform:uppercase;text-shadow:0 2px 4px var(--tinta)}#jefe i{display:block;height:11px;margin-top:4px;border-radius:6px;background:#2b0c14d8;box-shadow:0 0 0 2px #ffe3bd;overflow:hidden}#jefe u{display:block;height:100%;background:linear-gradient(#ff7a3d,#d0220f);transition:width .15s}
+#bauto{left:50%;translate:-50% 0;bottom:calc(var(--sb) + 250px*var(--u) + 72px);height:48px;padding:0 20px;border-radius:24px;background:linear-gradient(#ffcf4a,#d18a12);color:#2b0c14;font-weight:600;font-size:17px;white-space:nowrap;box-shadow:0 4px 0 #6b3a04,0 10px 24px #2b0c1488}
+#cartel{position:fixed;left:0;right:0;top:40%;text-align:center;font:800 clamp(40px,11vmin,84px)/.9 "Big Shoulders Stencil",Impact,sans-serif;text-transform:uppercase;text-shadow:0 3px 0 #8d2a0f,0 8px 30px #000;pointer-events:none;animation:cartel 2.6s both}@keyframes cartel{0%{opacity:0;transform:scale(1.5)}12%,75%{opacity:1;transform:none}100%{opacity:0}}
+#telon{position:fixed;inset:0;background:#ffb765;opacity:0;pointer-events:none;transition:opacity .9s}#telon.ya{opacity:1}
+#piezas{display:grid;gap:8px}.pza{display:flex;align-items:center;gap:11px;padding:8px 12px 8px 8px;border-radius:12px;text-align:left;background:#7b3417;--r:#c4431a}.pza>span:last-child{flex:1}.pza b{display:block;font-size:17px;line-height:1.15}.pza small{display:block;font-size:14px;line-height:1.2}.pza.no{background:#2e1013}.pza.no .ihab{background:#4a2420}.pza.puesta{background:#1d4a3a;--r:#2b7a5c}#arranca{margin-top:14px}
+#menu.gano #sub{color:#ffe9a8}
+
 /* controles: los tres botones chicos rodean al de ataque */
 #joy{width:calc(124px*var(--u));height:calc(124px*var(--u));border-radius:50%;left:calc(22px + var(--sl));bottom:calc(30px + var(--sb));border:2px solid #ffe3bd59;background:#2b0c1430;pointer-events:none;opacity:.5}
 #joy.on{opacity:.95}
@@ -100,7 +108,7 @@ claude-share{grid-column:1/-1;justify-self:center;--claude-color:#ffe3bd;--claud
 .rec.no{background:#381416;box-shadow:none}.rec.no>img{opacity:.6}.rec:not(.no):active{transform:translateY(2px)}
 .costo{display:flex;gap:12px;margin-top:3px}.costo i{display:flex;align-items:center;gap:2px;font-style:normal;font-weight:600;font-size:14px}.costo img{width:22px;height:22px}.costo .falta{color:#ff9c86}
 
-@media(min-height:520px) and (max-width:759px){#mini{left:auto;right:calc(14px + var(--sr));top:calc(180px + var(--st))}}
+@media(min-height:520px) and (max-width:759px){#jefe{left:calc(14px + var(--sl));translate:none;top:calc(182px + var(--st));width:calc(100% - 150px)}#mini{left:auto;right:calc(14px + var(--sr));top:calc(180px + var(--st))}}
 /* celular acostado: poca altura, todo más compacto */
 @media(max-height:519px){
   #joy{left:calc(16px + var(--sl));bottom:calc(16px + var(--sb))}
@@ -112,7 +120,7 @@ claude-share{grid-column:1/-1;justify-self:center;--claude-color:#ffe3bd;--claud
   #tit{flex:0 1 300px;margin:auto 0}h1{font-size:clamp(60px,23vh,92px)}#sub{font-size:16px;margin-top:10px}#carga{margin:auto 0}
   #acciones{flex:0 1 330px;margin:auto 0}#jugar{height:54px}#ops{margin-top:14px;gap:8px}#ops button{height:44px;font-size:15px}
   .hoja{position:relative;max-width:720px;padding:14px 16px}#entendido{position:absolute;right:16px;top:12px;width:176px;height:44px;font-size:25px}#como .tec{margin:0}.barra i{width:90px}h2{font-size:28px}#pasos{grid-template-columns:1fr 1fr;margin:10px 0 12px;gap:9px 18px}#pasos p{font-size:15px}#pasos b{font-size:16px}
-  #recetas,#tienda{grid-template-columns:1fr 1fr}.cab{margin-bottom:8px}.hoja.ancha{max-width:720px}#bmej{height:42px;margin-top:11px}
+  #recetas,#tienda,#piezas{grid-template-columns:1fr 1fr}#jefe{top:calc(66px + var(--st))}#bauto{bottom:calc(62px + var(--sb))}#arranca{height:48px;margin-top:10px}.cab{margin-bottom:8px}.hoja.ancha{max-width:720px}#bmej{height:42px;margin-top:11px}
   #cartas{grid-template-columns:repeat(3,1fr)}.carta{flex-direction:column;align-items:flex-start;gap:7px;padding:11px}.carta b{font-size:17px}.carta small{font-size:14px}.carta .ihab{width:42px;height:42px}
   #arbol{gap:10px}#arbol>div{display:grid;grid-template-columns:repeat(3,1fr);align-content:start}#arbol h3{grid-column:1/-1;margin-bottom:4px}.nodo{min-height:74px;padding:4px 1px;font-size:12px}.nodo .ihab{width:32px;height:32px}.nodo .ihab svg{width:20px;height:20px}#hdet{min-height:22px;margin-top:6px}
   :root{--m:clamp(74px,24vh,96px)}

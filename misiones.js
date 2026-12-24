@@ -20,7 +20,13 @@ const MISIONES=[
   {txt:'Prepara un remedio de tuna',meta:1,n:J=>J.hechos.remedio||0,foco:'bfab',obj:['nopal'],premio:{piedra:2}},
   {txt:'Construye muros para tu campamento',meta:3,n:J=>J.hechos.muro||0,foco:'bfab',obj:['chatarra','barril','roca1'],premio:{chatarra:4}},
   {txt:'Abre cofres escondidos',meta:3,n:J=>J.cofres,obj:['cofre','cofre_oro','equis'],premio:{cristal:1}},
-  {txt:'Sobrevive hasta el día 4',meta:4,n:J=>J.dia,sinCuenta:1,premio:{tuna:3}}
+  {txt:'Junta 20 chatarras y ponle llantas al auto de tu campamento',meta:1,n:J=>J.auto.llantas||0,auto:'llantas',premio:{tuna:3}},
+  {txt:'Junta cristales y ponle batería al auto',meta:1,n:J=>J.auto.bateria||0,auto:'bateria',premio:{piedra:4}},
+  {txt:'Busca el volante en un cofre dorado',meta:1,n:J=>J.tiene.volante||0,obj:['cofre_oro'],premio:{tuna:2}},
+  {txt:'Prepárate: la Reina Escorpión llega en la noche 5 y tiene el motor',meta:1,n:J=>J.tiene.motor||0,premio:{cristal:3}},
+  {txt:'Termina de reparar el auto',meta:5,n:J=>Object.keys(J.auto).length,auto:1,premio:{tuna:3}},
+  {txt:'Arranca el auto y vence al Coloso',meta:1,n:J=>J.jefes.coloso||0,auto:1,premio:{cristal:2}},
+  {txt:'Sube al auto y escapa',meta:1,n:J=>0,auto:1}
 ];
 // Al terminar la lista siguen encargos sin fin. base = lo que ya se tenía al empezar el encargo.
 function encargo(i){const k=[['chatarra','Junta más chatarra',['chatarra','barril','auto']],['tuna','Junta tunas para el camino',['nopal']],['piedra','Junta más piedras',['roca3','roca1','roca2']],['mat','Vence más monstruos']][i%4],m=6+i;
@@ -33,3 +39,11 @@ const RECETAS=[
 ];
 const NOMBRE={chatarra:'chatarra',piedra:'piedra',tuna:'tuna',cristal:'cristal'};
 const PLURAL={chatarra:'chatarras',piedra:'piedras',tuna:'tunas',cristal:'cristales'};
+// Piezas del auto. c = materiales; tiene = objeto especial que hay que conseguir antes
+const PIEZAS=[
+  {id:'llantas',n:'Llantas',d:'Hechas con chatarra y goma.',c:{chatarra:20},i:'M12 1a11 11 0 1 1 0 22 11 11 0 0 1 0-22zM12 6a6 6 0 1 0 0 12 6 6 0 0 0 0-12zM12 9.5a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5z'},
+  {id:'bateria',n:'Batería',d:'Los cristales guardan energía.',c:{cristal:8,chatarra:6},i:'M4 4h4v2h8V4h4v2h2v14H2V6h2zM13 8l-5 6h3l-1 4 5-6h-3z'},
+  {id:'volante',n:'Volante',d:'Está en un cofre dorado.',c:{},tiene:1,i:'M12 1a11 11 0 1 1 0 22 11 11 0 0 1 0-22zM12 4a8 8 0 0 0-7.7 6h15.400A8 8 0 0 0 12 4zM4 13a8 8 0 0 0 6 6.700V15zM20 13l-6 2v4.700A8 8 0 0 0 20 13z'},
+  {id:'motor',n:'Motor',d:'Lo tiene la Reina Escorpión, noche 5.',c:{},tiene:1,i:'M8 3h7v2h-2v2h4l2 3h1V8h3v11h-3v-3h-1l-2 4H7l-2-3v-3H3v3H1V9h2v3h2V9l3-2h2V5H8z'},
+  {id:'combustible',n:'Combustible',d:'Jugo de tuna fermentado.',c:{tuna:12},i:'M6 2h7v3h3l4 4v13H4V5h2zM12 10c-3 4-4 5-4 7a4 4 0 0 0 8 0c0-2-1-3-4-7z'}
+];

@@ -398,6 +398,34 @@ def _():
     for a in (.75, -.75): limb('pa', (-.42*math.cos(a), -.34*math.sin(a)-.02, .14), (.42*math.cos(a), .34*math.sin(a)-.02, .24), .045, .038, m)
     limb('es', (.30,.25,.05), (.34,.27,.70), .035, .028, m); v, F = grid(12, 8, lambda u, t: (.35+u*.30, .27+.03*math.sin(u*6), .68-t*.20+.02*math.sin(u*9)), False); obj('tr', v, F, mat('tr', (.45,.035,.015), .9), True, [('SOLIDIFY', dict(thickness=.01))])
 
+def buggy(k):
+    """k = 0 sin llantas, 1 con llantas, 2 completo, 3 con el heroe al volante"""
+    P = rust_paint('ambar', (.62,.27,.02), .62-.17*min(k,2), 3); I = rust_paint('tubo', (.22,.21,.20), .6-.15*min(k,2), 8); dk = mat('int', (.015,.012,.012), .8); T = tire_mat(); ch = rust_paint('crom', (.45,.42,.38), .4, 9); ln = mat('lona', (.16,.035,.02), .9, bump=.4, var=.3)
+    e = bpy.data.objects.new('buggy', None); bpy.context.scene.collection.objects.link(e); z = .0 if k else -.10
+    tb = lambda pts, r=.045, m=I: tube('tb', [(x,y,h+z) for x,y,h in pts], r, m, 9, e)
+    box('piso', (2.3,.92,.10), P, (0,0,.48+z), bev=.03, parent=e)
+    V = [(.55,-.48,.50),(.55,.48,.50),(.55,.44,.92),(.55,-.44,.92),(1.45,-.30,.48),(1.45,.30,.48),(1.45,.26,.70),(1.45,-.26,.70)]; obj('cofre', [(x,y,h+z) for x,y,h in V], [(3,2,1,0),(4,5,6,7),(0,1,5,4),(1,2,6,5),(2,3,7,6),(3,0,4,7)], P, False, [('BEVEL', dict(width=.05, segments=3))], e)
+    for s in (-1, 1):
+        box('lat', (1.15,.05,.30), P, (-.10,s*.49,.68+z), bev=.02, parent=e)
+        tb([(.62,s*.46,.90),(.28,s*.44,1.52),(-.55,s*.44,1.55),(-.98,s*.42,.95),(-1.20,s*.40,.60)]); tb([(-.55,s*.44,1.55),(-.62,s*.46,.60)]); tb([(.62,s*.46,.90),(-.62,s*.46,1.02)], .030)
+        limb('faro', (1.40,s*.34,.78+z), (1.48,s*.34,.78+z), .095, .090, mat('luz', (1,.85,.5), .3, emit=(1,.80,.42), es=9) if k >= 2 else dk, e, 16); tb([(1.20,s*.34,.62),(1.40,s*.34,.78)], .025)
+    for x, h in ((.28,1.52),(-.55,1.55),(-.98,.95)): tb([(x,-.44,h),(x,.44,h)])
+    box('asi', (.42,.50,.12), ln, (-.22,-.18,.62+z), bev=.04, parent=e); box('res', (.12,.50,.52), ln, (-.44,-.18,.88+z), (0,-.18,0), .04, e)
+    if k >= 2:
+        tb([(.52,-.18,.90),(.30,-.18,1.02)], .02); o = lathe('vol', [(.17,-.018),(.19,0),(.17,.018),(.15,0),(.17,-.018)], dk, 20, (.29,-.18,1.03+z), (0,1.0,0), e)
+        box('mot', (.52,.56,.38), ch, (-.98,0,.80+z), bev=.04, parent=e); [tube('esc', [(-.98,s*.20,.98+z),(-1.20,s*.26,1.08+z),(-1.48,s*.26,1.26+z)], .05, ch, 9, e) for s in (-1,1)]; box('techo', (.86,.90,.03), P, (-.14,0,1.60+z), bev=.01, parent=e)
+        box('bid', (.24,.34,.40), rust_paint('bidon', (.42,.05,.02), .3, 5), (-.56,.62,.78+z), bev=.04, parent=e)
+    if k:
+        for x, R in ((1.02,.40),(-.98,.50)):
+            for s in (-1, 1): wheel((x,s*.72,R), (math.pi/2,0,0), T, ch, R, .30).parent = e
+    else:
+        for x in (.85,-.85):
+            for s in (-1, 1): box('blq', (.30,.24,.34), mat('blq', (.34,.20,.13), .95, bump=.6, var=.3), (x,s*.32,.17), (0,0,.2*s), .02, e)
+    if k == 3:
+        c = mat('capa', (.02,.12,.10), .9, var=.3, bump=.4, bscale=25); limb('cu', (-.24,-.18,.72), (-.18,-.18,1.10), .20, .16, c, e, 16); limb('ca', (-.16,-.18,1.28), (-.13,-.18,1.33), .145, .13, c, e, 16); limb('br', (-.12,-.32,1.06), (.26,-.26,1.04), .06, .05, c, e); limb('pn', (-.05,-.18,1.27), (.0,-.18,1.24), .10, .08, mat('panu', (.5,.05,.03), .9), e)
+    e.rotation_euler = (0, 0, math.radians(-14))
+for _k in range(4): job(f'buggy{_k}', 4.2, 3.4, .55)(lambda k=_k: buggy(k))
+
 if __name__ == '__main__':
     import os
     os.makedirs(OUT, exist_ok=True)
