@@ -40,7 +40,8 @@ Object.assign(TIPOS,{
   choza:{c:[[0,0,1.85,1.62]]},garaje:{c:[[-1.6,-1.0,.75,.35],[-.5,-1.0,.75,.35],[.6,-1.0,.75,.35],[1.7,-.7,.7,.6],[-1.6,-.5,.75,.45],[.35,-.5,.7,.6],[-2.2,1.05,.14,.14],[0,1.05,.14,.14],[2.25,1.05,.14,.14],[2.55,1.15,.35,.3],[-2.75,.85,.32,.3]]},
   gen0:{c:[[-.42,0,.62,.5],[.45,0,.5,.45]],uso:'gen'},gen1:{c:[[-.42,0,.62,.5],[.45,0,.5,.45]]},grabadora:{c:[[0,0,.42,.32]],uso:'nota'},altar:{c:[[0,0,1.55,1.25]],uso:'altar'},nido:{c:[[0,0,1.5,1.05]],pisa:1,uso:'nido'},
   sal1:{c:[[0,0,.95,.75]],g:'sal'},sal2:{c:[[0,0,.75,.42]],g:'sal'},espino:{c:[[0,0,.5,.42]],g:'madera'},
-  chayo:{c:[[0,0,.32,.26]],uso:'chayo'},chema:{c:[[0,0,.32,.26]],uso:'chema'},luna:{c:[[0,0,.32,.26]],uso:'luna'}});
+  chayo:{c:[[0,0,.32,.26]],uso:'chayo'},chema:{c:[[0,0,.32,.26]],uso:'chema'},luna:{c:[[0,0,.32,.26]],uso:'luna'},
+  tumba:{c:[[0,.1,.78,.5]],uso:'tumba'},cinta:{c:[[0,0,.42,.32]],uso:'cinta'},corazon0:{c:[[0,0,2,1.5]],uso:'corazon'},corazon1:{c:[[0,0,2,1.5]],uso:'corazon'},corazon2:{c:[[0,0,2,1.5]],uso:'corazon'}});
 // el auto ya reparado, estacionado en 8 direcciones
 for(let d=0;d<8;d++){const c=Math.cos(d*Math.PI/4),s=-Math.sin(d*Math.PI/4);TIPOS['carro'+d]={c:[-.95,-.3,.35,1].map(q=>[q*c,q*s,.72,.68]),auto:1}}
 for(const k of[0,1,2,3])TIPOS['buggy'+k]={c:[[-.95,-.24,.72,.72],[0,0,.7,.6],[.95,.24,.7,.66]],auto:1};

@@ -176,8 +176,12 @@ def tela(nombre, a, b):
     n.set(Base_Color=n.mix(f, c, b), Roughness=.93, Normal=n.bump(n.noise(60, 3, vec=p), .4, .012), Subsurface_Weight=.08, Subsurface_Scale=.05); return m
 GENTE = {'chayo': dict(capa=((.16,.018,.075),(.60,.30,.05)), buf=(.05,.17,.17), piel=(.30,.125,.06), pelo=(.55,.52,.48)),
          'chema': dict(capa=((.42,.19,.025),(.33,.035,.015)), buf=(.05,.12,.20), piel=(.36,.155,.075), pelo=(.035,.020,.014)),
-         'luna':  dict(capa=((.44,.055,.018),(.75,.42,.10)), buf=(.010,.12,.125), piel=(.42,.19,.10), pelo=(.022,.012,.012))}
-def persona(q, k):
+         'luna':  dict(capa=((.44,.055,.018),(.75,.42,.10)), buf=(.010,.12,.125), piel=(.42,.19,.10), pelo=(.022,.012,.012)),
+         'nico':  dict(capa=((.035,.075,.19),(.60,.33,.07)), buf=(.50,.16,.03), piel=(.31,.13,.062), pelo=(.028,.016,.012))}
+# gesto: n tranquilo · t triste · f feliz · e enojado. Mueve cejas, boca y párpados
+CEJA = {'n': (.060,.062), 't': (.076,.052), 'f': (.072,.070), 'e': (.050,.074)}
+BOCA = {'n': (.036,-.066,4.5), 't': (.032,-.058,-6.), 'f': (.050,-.074,7.5), 'e': (.030,-.064,-2.)}
+def persona(q, k, gesto='n'):
     root = vacio(); G = GENTE[q]; M = H.mats(); M['cape'] = tela('capa', *G['capa']); M['scarf'] = mat('buf', G['buf'], .9, var=.3, bump=.3); piel = mat('piel', G['piel'], .55, sub=.12, var=.08); M['skin'] = piel; pelo = mat('pelo', G['pelo'], .6, var=.3, bump=.5, bscale=40)
     H.dibujar_arma = lambda *a: None; P = H.pose('quieto', k); P['hr'] = V3((.18,-.34,.84+.012*math.sin(k/4*math.tau))) ; H.build(P, root, M)
     for o in list(bpy.context.scene.objects):
@@ -185,9 +189,11 @@ def persona(q, k):
     z = P['hip']+.755; c = lambda x, y, h: (.075+x, y, z+h); ng = mat('ojo', (.012,.008,.008), .15); bl = mat('blan', (.85,.80,.74), .4)
     limb('cue', (.04,0,z-.24), (.06,0,z-.05), .065, .06, piel, root, 14); limb('cara', c(0,0,-.035), c(.004,0,.045), .118, .130, piel, root, 28)
     for s in (-1,1):
-        limb('bl', c(.103,s*.047,.022), c(.108,s*.047,.022), .025, .024, bl, root, 14); limb('oj', c(.115,s*.051,.020), c(.120,s*.0515,.020), .015, .014, ng, root, 12); limb('ce', c(.122,s*.024,.060), c(.112,s*.074,.062), .010, .008, pelo, root, 8); limb('or', c(-.005,s*.122,.0), c(-.008,s*.130,.02), .026, .028, piel, root, 10)
+        limb('bl', c(.103,s*.047,.022), c(.108,s*.047,.022), .025, .024, bl, root, 14); limb('oj', c(.115,s*.051,.020), c(.120,s*.0515,.020), .015, .014, ng, root, 12); limb('ce', c(.122,s*.024,CEJA[gesto][0]), c(.112,s*.074,CEJA[gesto][1]), .010, .008, pelo, root, 8); limb('or', c(-.005,s*.122,.0), c(-.008,s*.130,.02), .026, .028, piel, root, 10)
     limb('na', c(.120,0,.010), c(.136,0,-.020), .015, .021, piel, root, 10)
-    if q != 'chema': tube('bo', [c(.118-.10*(y*y)*9, y, -.066+y*y*4.5) for y in (-.036,-.018,0,.018,.036)], .0075, mat('lab', (.36,.06,.04), .5), 6, root)
+    if gesto in 'te':
+        for s in (-1,1): limb('pa', c(.100,s*.047,.040), c(.111,s*.047,.040 if gesto == 't' else .043), .026, .020, piel, root, 12)      # párpado caído
+    if q != 'chema': bw, bz, bk = BOCA[gesto]; tube('bo', [c(.118-.10*(y*y)*9, y, bz+y*y*bk) for y in (-bw,-bw/2,0,bw/2,bw)], .0095 if gesto == 'f' else .0075, mat('lab', (.36,.06,.04), .5), 6, root)
     if q == 'chayo':
         limb('pe', c(-.030,0,.030), c(-.022,0,.060), .132, .140, pelo, root, 24); limb('mo', c(-.135,0,.120), c(-.165,0,.150), .075, .070, pelo, root, 18); an = mat('an', (.60,.38,.10), .3, .8)
         for s in (-1,1): tube('le', [c(.131, s*.049+math.cos(a)*.036, .020+math.sin(a)*.034) for a in [i/16*math.tau for i in range(17)]], .0055, an, 6, root)
@@ -205,15 +211,46 @@ def persona(q, k):
         tube('co', [c(-.13,0,.09),c(-.23,.02,.05),c(-.25,.05,-.12),c(-.22,.08,-.30),c(-.24,.10,-.44)], [.050,.062,.056,.044,.012], pelo, 12, root); limb('li', c(-.145,0,.088), c(-.165,.004,.082), .056, .056, M['scarf'], root, 12)
         tube('cin', [c(-.02+math.cos(a)*.140, math.sin(a)*.143, .098+.012*math.cos(a)) for a in [i/22*math.tau for i in range(23)]], .015, M['leather'], 6, root)
         for s in (-1,1): limb('gf', c(.108,s*.052,.112), c(.132,s*.053,.118), .044, .043, M['brass'], root, 16); limb('gl', c(.130,s*.053,.118), c(.137,s*.053,.120), .034, .033, M['lens'], root, 16)
+    if q == 'nico':
+        limb('pe', c(-.030,0,.030), c(-.022,0,.062), .131, .137, pelo, root, 24)
+        for i, (x, y, h) in enumerate(((.06,-.05,.165),(.07,.02,.175),(.03,.07,.17),(.0,-.02,.19),(-.06,.05,.18),(-.05,-.07,.17))): limb('me', c(x-.03,y,h-.05), c(x+.035,y+.01,h), .042, .012, pelo, root, 10)
+        tube('pañ', [c(-.012+math.cos(a)*.138, math.sin(a)*.141, .078+.010*math.cos(a)) for a in [i/22*math.tau for i in range(23)]], .021, M['scarf'], 6, root); limb('nu', c(-.150,.01,.075), c(-.20,.05,.02), .030, .012, M['scarf'], root, 8)
     return root, z
-for _q in GENTE:
+for _q in ('chayo','chema','luna'):
     for _k in range(4):
         def _f(q=_q, k=_k): persona(q, k)[0].rotation_euler = (0,0,math.radians({'chayo': 285, 'chema': 258, 'luna': 268}[q]))
         job(f'{_q}_{_k}', 2.6, 2.9, .75, samples=30)(_f)
 # retratos para las conversaciones: de cerca y de frente
 def retrato(root, z, giro=0):
     e = vacio(); root.parent = e; root.rotation_euler = (0,0,math.radians(270+giro)); root.scale = (3.1,)*3; root.location = (0,0,-z*3.1); e.rotation_euler = (math.radians(-30),0,0); e.location = (0,0,6)
-for _q in GENTE: job('cara_'+_q, 2.0, 2.0, 6*math.cos(ELEV)-.12, samples=56, shadow=False)(lambda q=_q: retrato(*persona(q, 0), {'chayo': 12, 'chema': -14, 'luna': 14}[q]))
+for _q in GENTE:
+    for _g in 'ntfe': job('cara_'+_q+('' if _g == 'n' else '_'+_g), 2.0, 2.0, 6*math.cos(ELEV)-.12, samples=56, shadow=False)(lambda q=_q, g=_g: retrato(*persona(q, 0, g), {'chayo': 12, 'chema': -14, 'luna': 14, 'nico': -12}[q]))
+# la tumba de Nico: piedras, una cruz, su pañuelo y su ocarina
+@job('tumba', 2.6, 2.8, .6)
+def _():
+    w = wood()
+    for i in range(16): a = i/16*math.tau; boulder(300+i, .17+.05*(i%3), .7, (math.cos(a)*.78, .10+math.sin(a)*.50, .05), None, 40)
+    for i in range(9): boulder(320+i, .20+.03*(i%2), .55, (-.45+.42*(i%3), -.12+.24*(i//3), .10), None, 40)
+    limb('po', (0,.52,0), (.02,.54,1.40), .055, .045, w); limb('br', (-.40,.50,1.00), (.42,.51,1.05), .045, .042, w)
+    pan = mat('pan', (.50,.16,.03), .9, var=.3, bump=.3); tube('pt', anillo(.085,1.05,14,.01,.53), .030, pan, 8); v, F = grid(10, 10, lambda u, t: (.05+u*.20+.03*math.sin(t*5), .44-.03*math.sin(u*4+t*3), 1.02-t*.42), False); obj('pn', v, F, pan, True, [('SOLIDIFY', dict(thickness=.012))])
+    oc = mat('oc', (.02,.30,.27), .25, var=.2); limb('oc', (.12,-.52,.20), (.40,-.60,.21), .085, .050, oc, None, 20); limb('ob', (.22,-.55,.24), (.21,-.63,.33), .030, .024, oc, None, 12)
+    for i in range(3): limb('oh', (.17+.07*i,-.585-.017*i,.285-.008*i), (.17+.07*i,-.59-.017*i,.292-.008*i), .012, .012, mat('neg', (.01,.01,.01), .9), None, 8)
+# el Corazón: máquina antigua medio enterrada. 0 late mal · 1 arreglado · 2 apagado
+def corazon(k):
+    I = rust_paint('ci', (.22,.20,.19), .60, 5); T = rust_paint('ct', (.40,.20,.05), .35, 4); w = {0: ((1,.07,.02), 1.5), 1: ((.05,.85,.70), 1.1), 2: ((.05,.05,.06), 0)}[k]
+    luz = mat('lz', tuple(q*.5 for q in w[0]), .2, emit=w[0], es=w[1]) if w[1] else mat('lz', (.035,.032,.04), .18)
+    for i in range(12): a = i/12*math.tau; boulder(400+i, .42+.14*(i%3), .55, (math.cos(a)*2.0, math.sin(a)*1.55, .04), None, 40)
+    lathe('ba', [(0,-.1),(1.55,-.1),(1.62,.22),(1.40,.34),(1.36,.60),(1.10,.66),(0,.66)], I, 36)
+    for i in range(12): a = i/12*math.tau; limb('to', (math.cos(a)*1.50,math.sin(a)*1.50,.25), (math.cos(a)*1.50,math.sin(a)*1.50,.36), .065, .055, T, None, 6)
+    # costillas curvas que abrazan el cristal
+    for i in range(6):
+        if i == 4 and k != 1: continue
+        a = i/6*math.tau+.35; tube('co', [(math.cos(a)*r, math.sin(a)*r, z) for r, z in ((1.15,.55),(1.36,1.05),(1.34,1.65),(1.06,2.25),(.60,2.62))], [.13,.125,.115,.095,.06], I, 10); limb('cj', (math.cos(a)*1.35,math.sin(a)*1.35,1.28), (math.cos(a)*1.35,math.sin(a)*1.35,1.46), .165, .165, T, None, 12)
+    if k != 1: tube('cq', [(-.55,-1.30,.62),(-.95,-1.62,.50),(-1.30,-1.85,.16)], [.12,.115,.09], I, 10)            # la costilla rota
+    lathe('cr', [(.004,.70),(.52,1.18),(.62,1.62),(.40,2.12),(.004,2.52)], luz, 7, (0,0,0), (.05,-.04,.3), smooth=False)
+    for i, (x, y, L, a, b) in enumerate(((.42,-.30,.95,.25,.40),(-.45,-.22,.85,.30,-.45),(.10,-.55,.70,.55,.05),(-.10,.45,.95,-.35,-.05))): lathe('cp', [(.15,.6),(.18,.6+L*.6),(.004,.6+L)], luz, 6, (x,y,0), (a*.35,b*.35,0), smooth=False)
+    for i in range(5): a = i/5*math.tau+.1; tube('tb', [(math.cos(a)*1.2, math.sin(a)*1.0, .30),(math.cos(a)*1.75, math.sin(a)*1.35, .42),(math.cos(a)*2.25, math.sin(a)*1.7, .02)], .085, T, 8)
+for _k in range(3): job(f'corazon{_k}', 6.4, 5.6, 1.0, samples=56)(lambda k=_k: corazon(k))
 @job('cara_tu', 2.0, 2.0, 6*math.cos(ELEV)-.12, samples=56, shadow=False)
 def _():
     root = vacio(); H.dibujar_arma = lambda *a: None; P = H.pose('quieto', 0); H.build(P, root, H.mats()); retrato(root, P['hip']+.72, -14)

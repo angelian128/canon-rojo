@@ -2,7 +2,7 @@
 
 Juego de aventura y supervivencia para celular, en 2D que parece 3D. Es un mundo abierto con historia: buscas a tu hermana Luna siguiendo su voz por la radio, a través de cinco zonas.
 
-- **Historia:** cinco capítulos con personajes que hablan. Al terminarla el mundo sigue, con encargos sin fin.
+- **Historia:** cinco capítulos con personajes que tienen sus motivos, recuerdos, tres decisiones que cambian lo que pasa después y seis cintas escondidas. Al terminarla el mundo sigue, con escenas nuevas y encargos sin fin.
 - **Faros:** enciéndelos para tener punto de control y viajar entre ellos. Si caes, despiertas en el último y no pierdes nada.
 - **Guardado automático:** en faros, misiones, cofres, niveles, jefes y cambios de zona, y al salir.
 - **Auto:** se repara con 5 piezas y se maneja por todo el mapa.
