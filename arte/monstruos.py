@@ -122,8 +122,49 @@ def zorro(a, k, R):
         oreja(V3((0,0,0)), 1.0, m, .026); oreja(V3((.018,0,.008)), .80, pk, .014)
     tube('panuelo', [c+V3((-.045+math.cos(i/16*T2)*.078,math.sin(i/16*T2)*.086,-.075+.02*math.cos(i/16*T2)*-1)) for i in range(17)], .020, rj, 8, R)
 
+def tierra(R, r0, alto, n, sem):
+    """monton de tierra levantada con terrones"""
+    m = rock_mat(3, (1.0,.80,.62), 2.0); rnd = random.Random(sem)
+    def f(u, t):
+        a = u*T2; r = r0*(.35+.65*t)*(1+.10*math.sin(a*3+sem)+.07*math.sin(a*7)); z = alto*math.sin(math.pi*min(1, t*.96+.04))**.8*(1+.35*math.sin(a*5+sem)*.5); return (math.cos(a)*r, math.sin(a)*r, max(-.01, z if t < .98 else -.02))
+    v, F = grid(48, 12, f); obj('tierra', v, F, m, parent=R)
+    for i in range(n):
+        a = rnd.uniform(0, T2); q = r0*rnd.uniform(.55, 1.2); e = rnd.uniform(.04, .11); box('terron', (e*2, e*1.6, e*1.4), m, (math.cos(a)*q, math.sin(a)*q, e*.5+(alto*.6 if q < r0*.8 else 0)), (rnd.uniform(0,3), rnd.uniform(0,3), rnd.uniform(0,3)), e*.4, R)
+
+def gusano(a, k, R):
+    if a == 'monte':
+        m = rock_mat(3, (1.0,.80,.62), 2.0); rnd = random.Random(4+k)
+        v, F = grid(44, 14, lambda u, t: (math.cos(u*T2)*.62*math.sin(t*math.pi/2)*(1+.09*math.sin(u*T2*4+k)), math.sin(u*T2)*.52*math.sin(t*math.pi/2)*(1+.09*math.sin(u*T2*5)), .30*math.cos(t*math.pi/2)**.8*(1+.12*math.sin(u*T2*6+t*9+k)))); obj('monte', v, F, m, parent=R)
+        for i in range(16): w = rnd.uniform(0, T2); q = rnd.uniform(.1, .72); e = rnd.uniform(.03, .085); box('terron', (e*2, e*1.7, e*1.4), m, (math.cos(w)*q, math.sin(w)*q*.85, .30*math.sqrt(max(0, 1-(q/.62)**2))+e*.3), (rnd.uniform(0,3), rnd.uniform(0,3), rnd.uniform(0,3)), e*.4, R)
+        return
+    H = [.55, 1.35, 1.95, 1.90, 1.25][k]; inc = [.0, .10, .34, .46, 1.30][k]; lad = [0, .05, .10, -.12, 0][k]; ab = [.75, 1, .92, .70, 1.05][k]
+    tierra(R, .80, .20, 22, 2)
+    # linea central del cuerpo: sale recto y se dobla hacia adelante
+    P = []; n = 34
+    for i in range(n+1): t = i/n; P.append(V3((inc*t**2.1, lad*math.sin(t*math.pi*1.2), -.25+(H+.25)*(t-(.16*t**4 if k > 1 else 0)))))
+    tg = [(P[min(n, i+1)]-P[max(0, i-1)]).normalized() for i in range(n+1)]
+    m = bpy.data.materials.new('piel'); m.use_nodes = True; no = N(m); p = no.pos(); q = no.noise(5, 6, .65, vec=p)
+    no.set(Base_Color=no.mix(no.ramp(q, [(.32, 0.), (.70, 1.)]), (.085,.024,.034), (.36,.125,.095)), Roughness=.55, Coat_Weight=.15, Subsurface_Weight=.15, Subsurface_Scale=.06, Normal=no.bump(no.noise(22, 4, vec=p), .5, .02))
+    def f(u, t):
+        x = t*n; i = min(n-1, int(x)); c = P[i].lerp(P[i+1], x-i); d = tg[i].lerp(tg[i+1], x-i).normalized(); s = V3((0,1,0)); s = (s-d*s.dot(d)).normalized(); e = d.cross(s); w = u*T2
+        an = abs(math.sin(t*math.pi*9)); r = (.33+.05*math.sin(t*3.0))*(.88+.14*an**.6)*(1+.10*max(0, t-.86)*7); return c+s*math.cos(w)*r+e*math.sin(w)*r
+    v, F = grid(40, 150, f); obj('cuerpo', v, F, m, parent=R)
+    d = tg[n]; s0 = V3((0,1,0)); s0 = (s0-d*s0.dot(d)).normalized(); e0 = d.cross(s0); c = P[n]; at = lambda w, r, h: c+s0*math.cos(w)*r+e0*math.sin(w)*r+d*h
+    lab = mat('labio', (.42,.10,.075), .45, bump=.4, bscale=30); gar = mat('garganta', (.20,.010,.012), .35, emit=(.9,.10,.02), es=.5); hu = est.bone()
+    v, F = grid(40, 16, lambda u, t: at(u*T2, .37*(1-.995*t**1.5)*ab, .10-.36*t)); obj('garg', v, F, gar, parent=R)
+    tube('labio', [at(i/32*T2, .37*ab, .09) for i in range(33)], .055, lab, 10, R)
+    for f2, (nn, r, h, l, g) in enumerate(((13, .345, .12, .17, .040), (10, .25, .0, .13, .030))):
+        for i in range(nn): w = (i+f2*.5)/nn*T2; limb('diente', at(w, r*ab, h), at(w, r*ab*.52, h+l), g, .004, hu, R, 7)
+    # mandibulas grandes y aletas a los lados
+    for i in range(4):
+        w = i/4*T2+math.pi/4; pts = [at(w, (.34+.16*math.sin(t*2.4))*(.8+.35*ab), .02+t*.42) for t in [j/8 for j in range(9)]]; tube('mand', pts, [.075*(1-j/8*.92) for j in range(9)], lab if i%2 else m, 8, R); limb('una', pts[-2], pts[-1]+(pts[-1]-pts[-2])*1.2, .022, .003, hu, R, 7)
+    for i in range(5):
+        t = .34+i*.13; j = int(t*n); 
+        for s in (-1, 1): b = P[j]+V3((0, s*.30, 0)); limb('pua', b, b+V3((-.05, s*.17, .13)), .045, .004, hu, R, 7)
+
 T = {'slime': (slime, {'andar':4,'atacar':2}, 1.5, 1.7, .28), 'lobo': (lobo, {'andar':6,'atacar':2}, 2.5, 2.4, .32), 'esqueleto': (esqueleto, {'andar':6,'atacar':2}, 1.9, 2.1, .50), 'golem': (golem, {'andar':4,'atacar':3}, 3.2, 3.6, .75),
-     'zorro': (zorro, {'andar':6,'sentado':2,'morder':2}, 1.9, 1.5, .22)}
+     'zorro': (zorro, {'andar':6,'sentado':2,'morder':2}, 1.9, 1.5, .22),
+     'gusano': (gusano, {'monte':1,'fuera':5}, 4.0, 3.6, .8)}
 if __name__ == '__main__':
     import os; os.makedirs(OUT, exist_ok=True)
     for t, (f, an, w, h, up) in T.items():
