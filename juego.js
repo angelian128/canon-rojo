@@ -27,7 +27,7 @@ let nitido=2,lentoT=0,lentoM=1/60,lentoA=0,prueba=0;
 function cuidarFluidez(dt){if(dt>.2||nitido<=1.25&&!prueba||lentoA<0)return;lentoM=lerp(lentoM,dt,.04);lentoT+=dt;
   if(prueba){if(lentoT>5){if(lentoM>prueba*.88){nitido=lentoA;lentoA=-1}prueba=0;lentoT=0;if(lentoA<0)medir()}return}
   if(lentoM<.0245){lentoT=0;return}if(lentoT>4){prueba=lentoM;lentoT=0;lentoA=nitido;nitido=nitido>1.5?1.5:1.25;medir()}}
-function medir(){dpr=Math.min(devicePixelRatio||1,nitido);const w=cv.clientWidth||innerWidth,a=cv.clientHeight||innerHeight;W=Math.round(w*dpr);H=Math.round(a*dpr);if(cv.width!=W||cv.height!=H){cv.width=W;cv.height=H}
+function medir(){dpr=Math.min(devicePixelRatio||1,nitido);const w=cv.clientWidth||pantalla.w,a=cv.clientHeight||pantalla.h;W=Math.round(w*dpr);H=Math.round(a*dpr);if(cv.width!=W||cv.height!=H){cv.width=W;cv.height=H}
   corto=a<520;U=(corto?.82:1)*[.86,1,1.2][pref.tam];document.documentElement.style.setProperty('--u',U);document.body.classList.toggle('corto',corto);
   const e=Math.max(Math.min(w/8.4,a/10.4),29)*dpr/PPM; if(Math.abs(e-E)>1e-4){E=e;trozos.clear();medios.clear()} luz.width=Math.ceil(W/6);luz.height=Math.ceil(H/6)}
 
@@ -83,8 +83,8 @@ function tono(f,dur,v,tp='triangle'){if(!ac||!sonido)return;const t=ac.currentTi
 
 /* ---------- controles ---------- */
 const joy={id:null,x:0,y:0,cx:0,cy:0}, tecla={}, el=$('joy'), pal=el.firstElementChild; let pideAtq=0,pideEsq=0,mantAtq=false;
-function moverJoy(e){let dx=e.clientX-joy.cx,dy=e.clientY-joy.cy;const d=Math.hypot(dx,dy),m=54*U,c=62*U;if(d>m){joy.cx+=dx*(1-m/d);joy.cy+=dy*(1-m/d);dx*=m/d;dy*=m/d;el.style.left=joy.cx-c+'px';el.style.top=joy.cy-c+'px'}joy.x=dx/m;joy.y=dy/m;pal.style.transform=`translate(${dx}px,${dy}px)`}
-cv.addEventListener('pointerdown',e=>{if(estado!='juego'||joy.id!=null||e.clientX>innerWidth*.6)return;joy.id=e.pointerId;joy.cx=e.clientX;joy.cy=e.clientY;el.classList.add('on');el.style.cssText=`left:${joy.cx-62*U}px;top:${joy.cy-62*U}px;bottom:auto`;try{cv.setPointerCapture(e.pointerId)}catch(_){}moverJoy(e)});
+function moverJoy(e){let dx=pantalla.x(e)-joy.cx,dy=pantalla.y(e)-joy.cy;const d=Math.hypot(dx,dy),m=54*U,c=62*U;if(d>m){joy.cx+=dx*(1-m/d);joy.cy+=dy*(1-m/d);dx*=m/d;dy*=m/d;el.style.left=joy.cx-c+'px';el.style.top=joy.cy-c+'px'}joy.x=dx/m;joy.y=dy/m;pal.style.transform=`translate(${dx}px,${dy}px)`}
+cv.addEventListener('pointerdown',e=>{if(estado!='juego'||joy.id!=null||pantalla.x(e)>pantalla.w*.6)return;joy.id=e.pointerId;joy.cx=pantalla.x(e);joy.cy=pantalla.y(e);el.classList.add('on');el.style.cssText=`left:${joy.cx-62*U}px;top:${joy.cy-62*U}px;bottom:auto`;try{cv.setPointerCapture(e.pointerId)}catch(_){}moverJoy(e)});
 cv.addEventListener('pointermove',e=>{if(e.pointerId===joy.id)moverJoy(e)});
 const soltar=()=>{joy.id=null;joy.x=joy.y=0;el.classList.remove('on');el.style.cssText='';pal.style.transform=''};
 for(const n of['pointerup','pointercancel','lostpointercapture'])cv.addEventListener(n,e=>{if(e.pointerId===joy.id)soltar()});
