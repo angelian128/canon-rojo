@@ -5,9 +5,7 @@ OUT = sys.argv[1]; ONLY = sys.argv[2:]
 ANIM = {'quieto': 4, 'correr': 8, 'atacar': 6, 'esquivar': 5}
 V3 = Vector
 
-def knee(h, f, L1, L2, fwd):
-    d = f-h; L = min(d.length, (L1+L2)*.999); a = (L1*L1-L2*L2+L*L)/(2*L); o = math.sqrt(max(0, L1*L1-a*a)); u = d.normalized()
-    n = (fwd-u*fwd.dot(u)).normalized(); return h+u*a+n*o, h+u*L
+from heroe_util import knee
 
 def pose(anim, k):
     """x = adelante, y = izquierda, z = arriba."""

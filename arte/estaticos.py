@@ -369,6 +369,35 @@ def _(): wall(0)
 @job('muro_v', 2.4, 3.2, .4)
 def _(): wall(78)
 
+def chest(open_, gold):
+    w = wood(); I = rust_paint('hi', (.62,.36,.06) if gold else (.30,.29,.28), .15 if gold else .55, 6); dk = mat('int', (.02,.012,.01), .9); e = bpy.data.objects.new('e', None); bpy.context.scene.collection.objects.link(e)
+    L, W, H = .95, .60, .42
+    for y in (-W/2, W/2): box('la', (L,.05,H), w, (0,y,H/2), bev=.012, parent=e)
+    for x in (-L/2, L/2): box('lb', (.05,W,H), w, (x,0,H/2), bev=.012, parent=e)
+    box('fo', (L-.04,W-.04,.03), dk, (0,0,.05 if open_ else H-.03), bev=0, parent=e)
+    for x in (-.36, .36): box('fj', (.08,W+.07,H+.02), I, (x,0,H/2), bev=.01, parent=e) if not open_ else [box('fj', (.08,.02,H+.02), I, (x,s*(W/2+.03),H/2), bev=.008, parent=e) for s in (-1,1)]
+    c = bpy.data.objects.new('tapa', None); bpy.context.scene.collection.objects.link(c); c.parent = e; c.location = (0, W/2, H); c.rotation_euler = (math.radians(-105) if open_ else 0, 0, 0)
+    n = 12; V, F = [], []
+    for x in (-L/2-.02, L/2+.02):
+        for i in range(n+1): t = i/n*math.pi; V.append((x, -W/2+math.cos(t)*(W/2+.03), math.sin(t)*.24))
+    for i in range(n): F.append((i, i+1, n+2+i, n+1+i))
+    F += [tuple(reversed(range(n+1))), tuple(range(n+1, 2*n+2))]; o = obj('tp', V, F, w, False, parent=c)
+    for x in (-.36, .36): tube('ar', [(x, -W/2+math.cos(i/n*math.pi)*(W/2+.045), math.sin(i/n*math.pi)*.255) for i in range(n+1)], .035, I, 6, c)
+    if not open_: box('ce', (.15,.05,.17), I, (0,-W/2-.04,H-.02), bev=.015, parent=e); limb('oj', (0,-W/2-.07,H-.03), (0,-W/2-.075,H-.03), .022, .02, dk, e)
+    e.rotation_euler = (0, 0, math.radians(-16))
+@job('cofre', 1.7, 1.5, .25)
+def _(): chest(False, False)
+@job('cofre_oro', 1.7, 1.5, .25)
+def _(): chest(False, True)
+@job('cofre_a', 1.7, 1.8, .35)
+def _(): chest(True, False)
+@job('equis', 1.8, 1.4, .15)
+def _():
+    m = wood(); s = mat('monton', (.36,.16,.065), 1, bump=.5, bscale=8, var=.2)
+    v, F = grid(48, 16, lambda u, t: (math.cos(u*math.tau)*.62*(1-t), math.sin(u*math.tau)*.50*(1-t), -.03+.20*(1-(1-t)**2)*(1+.35*fbm((math.cos(u*6.28)*2, math.sin(u*6.28)*2, t*2))))); obj('mo', v, F, s)
+    for a in (.75, -.75): limb('pa', (-.42*math.cos(a), -.34*math.sin(a)-.02, .14), (.42*math.cos(a), .34*math.sin(a)-.02, .24), .045, .038, m)
+    limb('es', (.30,.25,.05), (.34,.27,.70), .035, .028, m); v, F = grid(12, 8, lambda u, t: (.35+u*.30, .27+.03*math.sin(u*6), .68-t*.20+.02*math.sin(u*9)), False); obj('tr', v, F, mat('tr', (.45,.035,.015), .9), True, [('SOLIDIFY', dict(thickness=.01))])
+
 if __name__ == '__main__':
     import os
     os.makedirs(OUT, exist_ok=True)

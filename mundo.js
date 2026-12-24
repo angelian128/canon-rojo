@@ -12,6 +12,8 @@ const TIPOS = {
   fogata:{c:[[0,0,.55,.5]]}, refugio:{c:[[-1.55,.8,.12,.12],[1.55,.75,.12,.12],[0,.82,.1,.1],[-.85,-.5,.62,.4],[-1.5,-1,.35,.2],[-.75,-1,.45,.2],[0,-1,.45,.2],[.75,-1,.45,.2],[1.5,-1,.35,.2]]}, bandera:{c:[[0,0,.1,.1]]},
   muro:{c:[[-.75,0,.36,.2],[-.25,0,.36,.2],[.25,0,.36,.2],[.75,0,.36,.2]],g:'metal',hp:5,da:['chatarra',2],obra:1}, muro_v:{c:[[-.17,.75,.2,.36],[-.06,.25,.2,.36],[.06,-.25,.2,.36],[.17,-.75,.2,.36]],g:'metal',hp:5,da:['chatarra',2],obra:1}
 };
+// cofres: se abren a golpes. pisa: se puede caminar encima
+Object.assign(TIPOS,{cofre:{c:[[0,0,.5,.36]],g:'madera',hp:2,queda:'cofre_a',cofre:1},cofre_oro:{c:[[0,0,.5,.36]],g:'metal',hp:3,queda:'cofre_a',cofre:2},cofre_a:{c:[[0,0,.5,.36]]},equis:{c:[[0,0,.55,.45]],g:'roca',hp:3,cofre:3,pisa:1}});
 function azar(s){return()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 function crearMundo(semilla){
   const r=azar(semilla),R=(a,b)=>a+(b-a)*r(),de=a=>a[r()*a.length|0],o=[],TAU=Math.PI*2;
@@ -39,17 +41,30 @@ function crearMundo(semilla){
   // huellas de llantas que cruzan el mapa
   const huellas=[];for(let i=0;i<4;i++){const a=i*TAU/4+R(0,1),b=a+R(1,1.9),q=RADIO*.98,m=(a+b)/2,u=R(9,20);huellas.push([Math.cos(a)*q,Math.sin(a)*q,Math.cos(m-.5)*u,Math.sin(m-.5)*u,Math.cos(m+.5)*u,Math.sin(m+.5)*u,Math.cos(b)*q,Math.sin(b)*q])}
   // rejilla de colisiones
-  const G=new Map,K=4,clave=(i,j)=>i*1000+j,porId=o.slice().sort((a,b)=>a.id-b.id);
-  const chocar=k=>{for(const c of TIPOS[k.t].c||[]){const q={x:k.x+c[0]*k.e,y:k.y+c[1]*k.e,a:c[2]*k.e,b:c[3]*k.e,o:k};
+  const G=new Map,K=4,clave=(i,j)=>i*1000+j,CN=112;let sucia=true;const bloq=new Uint8Array(CN*CN),dist=new Int16Array(CN*CN),cola=new Int32Array(CN*CN);
+  const chocar=k=>{sucia=true;for(const c of TIPOS[k.t].c||[]){const q={x:k.x+c[0]*k.e,y:k.y+c[1]*k.e,a:c[2]*k.e,b:c[3]*k.e,o:k};
     for(let i=Math.floor((q.x-q.a-1)/K);i<=(q.x+q.a+1)/K;i++)for(let j=Math.floor((q.y-q.b-1)/K);j<=(q.y+q.b+1)/K;j++){const z=clave(i,j);G.has(z)?G.get(z).push(q):G.set(z,[q])}}};
   o.forEach(chocar);
-  const sinChoque=k=>{for(const[z,l]of G)if(l.some(q=>q.o===k))G.set(z,l.filter(q=>q.o!==k))};
+  const sinChoque=k=>{sucia=true;for(const[z,l]of G)if(l.some(q=>q.o===k))G.set(z,l.filter(q=>q.o!==k))};
   const quitar=k=>{sinChoque(k);const i=o.indexOf(k);if(i>=0)o.splice(i,1)};
   const cambiar=(k,t)=>{sinChoque(k);k.t=t;k.n=0;chocar(k)};
   const poner=(t,x,y)=>{const k={t,x,y,e:1,f:1,m:0,n:0,v:0,id:-1};let i=o.findIndex(a=>a.y>y);if(i<0)i=o.length;o.splice(i,0,k);chocar(k);return k};
   const cercaDe=(x,y)=>G.get(clave(Math.floor(x/K),Math.floor(y/K)))||[];
   // saca un círculo de radio rr de todos los obstáculos
-  const empujar=(p,rr)=>{for(let n=0;n<3;n++)for(const q of cercaDe(p.x,p.y)){const A=q.a+rr,B=q.b+rr,dx=(p.x-q.x)/A,dy=(p.y-q.y)/B,d=Math.hypot(dx,dy);if(d<1){if(d<1e-4){p.x+=A;continue}p.x=q.x+dx/d*A;p.y=q.y+dy/d*B}}
+  const empujar=(p,rr)=>{for(let n=0;n<3;n++)for(const q of cercaDe(p.x,p.y)){if(TIPOS[q.o.t].pisa)continue;const A=q.a+rr,B=q.b+rr,dx=(p.x-q.x)/A,dy=(p.y-q.y)/B,d=Math.hypot(dx,dy);if(d<1){if(d<1e-4){p.x+=A;continue}p.x=q.x+dx/d*A;p.y=q.y+dy/d*B}}
     const l=Math.hypot(p.x,p.y),mx=RADIO+6;if(l>mx){p.x*=mx/l;p.y*=mx/l}};
-  return{o,huellas,empujar,cercaDe,semilla,quitar,cambiar,poner,porId};
+  // caminos: casillas de 1 m. bloq = no se puede pasar; dist = pasos hasta el destino
+  const celda=(x,y)=>{const i=Math.floor(x+CN/2),j=Math.floor(y+CN/2);return i<0||j<0||i>=CN||j>=CN?-1:j*CN+i};
+  const rejilla=()=>{if(!sucia)return bloq;sucia=false;for(let j=0;j<CN;j++)for(let i=0;i<CN;i++){const x=i+.5-CN/2,y=j+.5-CN/2;bloq[j*CN+i]=Math.hypot(x,y)>RADIO+4||cercaDe(x,y).some(q=>!TIPOS[q.o.t].pisa&&Math.hypot((x-q.x)/(q.a+.42),(y-q.y)/(q.b+.42))<1)?1:0}return bloq};
+  const campo=(x,y,max=200)=>{const b=rejilla();dist.fill(-1);let a=0,z=0;const c0=celda(x,y);if(c0<0)return dist;dist[c0]=0;cola[z++]=c0;
+    while(a<z){const c=cola[a++],d=dist[c];if(d>=max)break;const i=c%CN;for(const n of[i>0?c-1:-1,i<CN-1?c+1:-1,c-CN,c+CN])if(n>=0&&n<CN*CN&&dist[n]<0&&(!b[n]||(b[c]&&d<2))){dist[n]=d+1;cola[z++]=n}}return dist};
+  // dirección del siguiente paso hacia el destino del último campo(); null si no hay camino
+  const paso=(x,y)=>{const c=celda(x,y);if(c<0)return null;const i=c%CN,j=c/CN|0;let m=dist[c]<0?1e9:dist[c],r=null;for(let b=-1;b<=1;b++)for(let a=-1;a<=1;a++){if(!a&&!b)continue;const I=i+a,J=j+b;if(I<0||J<0||I>=CN||J>=CN)continue;const d=dist[J*CN+I];if(d<0||a&&b&&(bloq[j*CN+I]||bloq[J*CN+i]))continue;if(d+(a&&b?-.1:0)<m){m=d+(a&&b?-.1:0);r=[I+.5-CN/2-x,J+.5-CN/2-y]}}return r};
+  const pasos=(x,y)=>{const c=celda(x,y);return c<0?-1:dist[c]};
+  const recta=(x,y,X,Y)=>{const b=rejilla(),n=Math.ceil(Math.hypot(X-x,Y-y)/.5);for(let k=1;k<n;k++){const c=celda(x+(X-x)*k/n,y+(Y-y)*k/n);if(c<0||b[c])return false}return true};
+  // cofres y tesoros enterrados: van al final y con su propio azar, para que no cambien los números de los demás objetos
+  {const r2=azar(semilla^0x5EED),ya=[];campo(0,1.6);const da=(t,n,min,max,sep)=>{for(let i=0,k=0;i<n&&k<900;k++){const a=r2()*TAU,q=Math.sqrt(r2()*(max*max-min*min)+min*min),x=Math.cos(a)*q,y=Math.sin(a)*q;if([-1,0,1].some(i=>[-1,0,1].some(j=>pasos(x+i,y+j)<0||bloq[celda(x+i,y+j)]))||cercaDe(x,y).some(z=>Math.hypot((x-z.x)/(z.a+1),(y-z.y)/(z.b+1))<1)||ya.some(z=>Math.hypot(z.x-x,z.y-y)<sep))continue;ya.push(pon(t,x,y));i++}};
+    da('cofre_oro',3,26,RADIO-4,24);da('cofre',9,11,RADIO-3,9);da('equis',6,14,RADIO-3,8);ya.forEach(chocar);o.sort((a,b)=>a.y-b.y)}
+  const porId=o.slice().sort((a,b)=>a.id-b.id);
+  return{campo,paso,pasos,recta,rejilla,celda,o,huellas,empujar,cercaDe,semilla,quitar,cambiar,poner,porId};
 }
