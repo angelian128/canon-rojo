@@ -19,7 +19,7 @@
       <div class="barra" role="img" aria-label="Vida"><svg viewBox="0 0 24 24"><path d="M12 21C5 15 2 12 2 8a5 5 0 0 1 10-2 5 5 0 0 1 10 2c0 4-3 7-10 13z"/></svg><i><b id="bvida"></b></i></div>
       <div class="barra h" role="img" aria-label="Comida"><svg viewBox="0 0 24 24"><path d="M12 6c5 0 7 4 7 8s-3 8-7 8-7-4-7-8 2-8 7-8zM7 1l3 4H8zM11 0h2v4h-2zM17 1l-1 4h-2z"/></svg><i><b id="bhambre"></b></i></div></div>
   </div>
-  <div id="brujula" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l7 18-7-4-7 4z"/></svg><span id="dist"></span></div>
+  <button id="mini" aria-label="Abrir el mapa"><canvas id="cmini"></canvas><span id="dist"></span></button>
   <div id="mision"><div id="mcab"><b id="mt"></b><span id="mn"></span><span id="mflecha" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l7 18-7-4-7 4z"/></svg><span id="mdist"></span></span><button id="saltar" hidden>Saltar</button></div><p id="mx" aria-live="polite"></p></div>
   <div id="cosas"><span><img data-i="it_chatarra" alt="Chatarra"><b id="n_chatarra">0</b></span><span><img data-i="it_piedra" alt="Piedra"><b id="n_piedra">0</b></span><span><img data-i="it_tuna" alt="Tunas"><b id="n_tuna">0</b></span><span><img data-i="it_cristal" alt="Cristal"><b id="n_cristal">0</b></span></div>
   <button id="bpausa" aria-label="Pausa"><svg viewBox="0 0 24 24"><path d="M7 5h3.4v14H7zM13.6 5H17v14h-3.4z"/></svg></button>
@@ -44,7 +44,9 @@
     <li><span class="ic cafe"><svg viewBox="0 0 48 48"><path d="M8 13c5-6 13-8 20-5l9 7 4-1 3 5-6 6-5-3v-4l-5-3-5 5-6-6c-3-2-6-2-9-1z"/><path d="M20 21l6 6-15 16c-4 2-8-2-6-6z"/></svg></span><p><b>Fabrica</b>Con el martillo haces armas, fogatas, muros y remedios.</p></li>
     <li><span class="ic flecha"><svg viewBox="0 0 24 24"><path d="M3 5h18L12 20z"/></svg></span><p><b>Cumple misiones</b>La flecha amarilla te dice a dónde ir.</p></li>
     <li><span class="ic"><img data-i="fogata" alt=""></span><p><b>Cuídate de noche</b>Quédate junto al fuego: ahí recuperas vida.</p></li>
-  </ul><p class="tec">Teclado: WASD moverte, J atacar, K esquivar, E comer, F fabricar.</p><button id="entendido" class="gran">Entendido</button></div></section>
-<section id="fab" class="panel" hidden aria-labelledby="ft"><div class="hoja"><div class="cab"><h2 id="ft">Fabricar</h2><button id="cfab" aria-label="Cerrar"><svg viewBox="0 0 24 24"><path d="M6 4l6 6 6-6 2 2-6 6 6 6-2 2-6-6-6 6-2-2 6-6-6-6z"/></svg></button></div><div id="recetas"></div></div></section>
+  </ul><p class="tec">Teclado: WASD moverte, J atacar, K esquivar, E comer, F fabricar, M mapa.</p><button id="entendido" class="gran">Entendido</button></div></section>
+<section id="mapa" class="panel" hidden aria-labelledby="mpt"><div class="hoja"><div class="cab"><h2 id="mpt">Mapa</h2><button id="cmapa" class="cerrar" aria-label="Cerrar"><svg viewBox="0 0 24 24"><path d="M6 4l6 6 6-6 2 2-6 6 6 6-2 2-6-6-6 6-2-2 6-6-6-6z"/></svg></button></div>
+  <canvas id="cgran"></canvas><div id="mlado"><p id="mexp"></p><ul id="ley"><li><i style="background:#ffd23f"></i>Tu misión</li><li><i style="background:#ff9a2e"></i>Fogata</li><li><i style="background:#23a39b"></i>Auto</li><li><i style="background:#e23b4e"></i>Tunas</li><li><i style="background:#c9ced0"></i>Chatarra</li><li><i style="background:#5ff0e4"></i>Cristales</li><li><i style="background:#fff3d6"></i>Huesos</li><li><i style="background:#7a2f17"></i>Cañones</li></ul></div></div></section>
+<section id="fab" class="panel" hidden aria-labelledby="ft"><div class="hoja"><div class="cab"><h2 id="ft">Fabricar</h2><button id="cfab" class="cerrar" aria-label="Cerrar"><svg viewBox="0 0 24 24"><path d="M6 4l6 6 6-6 2 2-6 6 6 6-2 2-6-6-6 6-2-2 6-6-6-6z"/></svg></button></div><div id="recetas"></div></div></section>
 <script src="datos.js"></script><script src="misiones.js"></script><script src="mundo.js"></script><script src="juego.js"></script>
 </body></html>
