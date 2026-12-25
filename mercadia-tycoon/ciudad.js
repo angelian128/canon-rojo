@@ -31,7 +31,11 @@ export function pesa(l) {   // regresión logística sobre las diferencias entre
 /* ---------- marca ---------- */
 export const ESCALON = [[0, 'Casi nadie te ubica'], [20, 'Te reconocen'], [40, 'Saben qué representas'], [60, 'Te prefieren'], [80, 'Te recomiendan']];
 export const cumple = (l, o) => l === 'precio' ? o.p === 0 : l === 'rapido' ? o.s === 1 : l === 'calidad' ? o.g === 1 : false;
-export const coherencia = e => { const a = abiertas(e), l = e.ciudad.linea; if (!l) return 0; return (a.filter(k => cumple(l, e.ciudad.z[k].of)).length + (e.msj === l ? 1 : 0)) / (a.length + 1); };
+// Café Sereno también tiene que cumplir lo que promete la empresa
+export const local = (e, l) => ({ precio: [e.precio <= 45, 'baja el café a $45 o menos'], rapido: [e.curso >= 3, 'lleva el curso de barista al nivel 3'], calidad: [e.prov.cal > 0, 'cámbiate a un proveedor de mejor grano'] })[l];
+export const metas = e => { const C = e.ciudad; return C ? (abiertas(e).length >= 3) + (C.marca >= 60) + (C.gan >= 6000) : 0; };
+export const GANCHO = { ve: { n: 'Se ve en la calle', d: 'Botella transparente: la gente pregunta qué es' }, raro: { n: 'Sorprende', d: 'Cambia de color al agitarla: muchos la prueban por curiosidad' }, vuelta: { n: 'Regresa', d: 'Devuelves la botella y te descuentan: gastas menos en promoverla' } };
+export const coherencia = e => { const a = abiertas(e), l = e.ciudad.linea; if (!l) return 0; return (a.filter(k => cumple(l, e.ciudad.z[k].of)).length + (e.msj === l && local(e, l)[0] ? 1 : 0)) / (a.length + 1); };
 export const ritmoMarca = (e) => 0.026 * Math.sqrt(e.ciudad.inv) * coherencia(e) ** 1.5 - 0.0028 * e.ciudad.marca;
 /* ---------- inversiones ---------- */
 export const TASA = 10;
@@ -46,8 +50,8 @@ export function experimenta(e, a, b, azar = Math.random) { const temp = Math.rou
 export const real = g => (g.A1 / g.A0 - g.B1 / g.B0) * 100;
 /* ---------- lanzamiento: curva de adopción ---------- */
 export const MERCADO = 1000, TOPE = 1800, META = 600;
-export const lanza = e => { e.ciudad.lanz = { n: 0, gasto: 0, m: 0, r: 0, h: [0], t: 0, fin: 0 }; };
-export function difunde(l, dt) { const p = 0.008 + 0.16 * (1 - Math.exp(-l.m / 220)), q = 0.12 + 1.5 * (1 - Math.exp(-l.r / 220)), c = (l.m + l.r) * dt / 60; if (l.gasto + c > TOPE) { l.m = l.r = 0; } else l.gasto += c; l.n += (p + q * l.n / MERCADO) * (MERCADO - l.n) * dt / 60; }
+export const lanza = e => { const b = e.ciudad.boto || {}; e.ciudad.lanz = { nom: b.n || 'Café frío', col: b.c || '#4b7bec', g: b.g || null, n: 0, gasto: 0, m: 0, r: 0, h: [0], t: 0, fin: 0 }; };
+export function difunde(l, dt) { const p = (l.g === 'raro' ? 1.35 : 1) * (0.008 + 0.16 * (1 - Math.exp(-l.m / 220))), q = (l.g === 've' ? 1.25 : 1) * (0.12 + 1.5 * (1 - Math.exp(-l.r / 220))), c = (l.g === 'vuelta' ? 0.75 : 1) * (l.m + l.r) * dt / 60; if (l.gasto + c > TOPE) { l.m = l.r = 0; } else l.gasto += c; l.n += (p + q * l.n / MERCADO) * (MERCADO - l.n) * dt / 60; }
 /* ---------- reloj ---------- */
 export function corre(e, dt, avisa, azar = Math.random) {
   const C = e.ciudad; if (!C) return; C.sube += dt; const nota = C.sube >= 1; if (nota) C.sube = 0; let g = 0;
@@ -56,5 +60,5 @@ export function corre(e, dt, avisa, azar = Math.random) {
   for (const p of C.proy) { const q = PROY[p.k], m0 = p.t / 60; p.t += dt; if (m0 >= q.espera && m0 < q.espera + q.dura) { g += q.flujo; p.dio = (p.dio || 0) + q.flujo * dt / 60; } }
   const l = C.lanz; if (l) { const antes = l.gasto; difunde(l, dt); e.dinero -= l.gasto - antes; g += l.n * 0.7; l.t += dt; if (l.t >= l.h.length * 6 && l.h.length < 90) l.h.push(Math.round(l.n)); if (!l.fin && l.n >= META) { l.fin = 1; avisa('lanzado', l); } }
   const x = C.geo; if (x && x.t > 0 && (x.t -= dt) <= 0) avisa('geo', x);
-  C.gan = g; e.dinero += g * dt / 60;
+  C.gan = g; C.firme = metas(e) === 3 && e.mk === 'comite' ? (C.firme || 0) + dt : 0; e.dinero += g * dt / 60;
 }

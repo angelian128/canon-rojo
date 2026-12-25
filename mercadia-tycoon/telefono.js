@@ -1,6 +1,7 @@
 // El teléfono: lista de contactos y la plática con cada quien.
 import * as T from './tratos.js';
-import { SEG, MSJ, CAN } from './barrio.js';
+import { SEG, MSJ, CAN, frase } from './barrio.js';
+import { esc } from './arte.js';
 import { conocidos, din } from './misiones.js';
 const { GENTE } = T;
 export function cara([piel, pelo, corte, ropa]) {
@@ -47,7 +48,7 @@ function agencia(e) {
   const g = GENTE.renata, c = e.camp, b = brief, op = (campo, lista) => `<div class="op ${lista.length > 3 ? 'dos2' : ''}">${lista.map(([k, n]) => `<button data-a="brief:${campo}:${k}" class="${b[campo] == k ? 'on' : ''}">${n}</button>`).join('')}</div>`;
   if (c && !c.fin) return burbujas(g, [{ d: 0, t: c.t > 0 ? `Ya salió. Quedan ${Math.ceil(c.t)} segundos de campaña.` : 'Terminó. Estoy contando a los últimos que llegaron.' }]) + `<div class="blo"><div class="cu"><span>Clientes que llegaron</span><span>${c.n}</span><span class="to">Cada uno te cuesta</span><span class="to">${c.n ? din(c.pre / c.n) : '—'}</span></div></div>`;
   const log = [{ d: 0, t: g.hola }]; if (c) log.push({ d: 0, t: `La última trajo ${c.n} clientes${c.n ? `, a ${din(c.pre / c.n)} cada uno` : ''}. ${c.tino > 0.7 ? 'El brief estaba clarísimo.' : 'El brief no combinaba: revisa público, mensaje y lugar.'}` }); if (b.seg && b.msj && b.can) log.push({ d: 0, t: T.opina(b) });
-  return burbujas(g, log) + `<div class="blo brief"><h3>¿A quién?</h3>${op('seg', Object.entries(SEG).map(([k, s]) => [k, s.n]))}<h3>¿Qué le decimos?</h3>${op('msj', Object.entries(MSJ).map(([k, m]) => [k, m.n]))}<h3>¿Dónde?</h3>${op('can', Object.entries(CAN).map(([k, x]) => [k, x.n]))}<h3>¿Cuánto inviertes?</h3>${op('pre', T.PRES.map(x => [x, din(x)]))}<p></p><button class="pr" data-a="lanza" ${!b.seg || !b.msj || !b.can || e.dinero < b.pre ? 'disabled' : ''}>Lanzar por ${din(b.pre)}</button></div>`;
+  return burbujas(g, log) + `<div class="blo brief"><h3>¿A quién?</h3>${op('seg', Object.entries(SEG).map(([k, s]) => [k, s.n]))}<h3>¿Qué le decimos?</h3>${op('msj', Object.keys(MSJ).map(k => [k, esc(frase(e, k))]))}<h3>¿Dónde?</h3>${op('can', Object.entries(CAN).map(([k, x]) => [k, x.n]))}<h3>¿Cuánto inviertes?</h3>${op('pre', T.PRES.map(x => [x, din(x)]))}<p></p><button class="pr" data-a="lanza" ${!b.seg || !b.msj || !b.can || e.dinero < b.pre ? 'disabled' : ''}>Lanzar por ${din(b.pre)}</button></div>`;
 }
 export const HAZ = {
   con: (e, w, k) => { id = k; e.visita[k] = 1; }, lista: () => { id = null; }, plazo: (e, w, p) => { neg[id].plazo = +p; },
@@ -58,5 +59,6 @@ export const HAZ = {
   liquida: (e, w, k) => T.liquida(e, e.prestamos.findIndex(p => p.id === k)) ? 'Préstamo liquidado. Te ahorraste los intereses que faltaban.' : 'No te alcanza.'
 };
 // lo que cambia mientras mueves una barra, sin redibujar todo
+export const donde = () => ({ con: id, platica: !!id, argumento: Object.values(neg).some(n => n.usa?.length) });
 export function mueve(q, v) { const n = neg[id]; if (!n) return; if (q === 'ofe') { n.oferta = v; document.getElementById('ofv').textContent = T.unidad(GENTE[id], v); } else { n.monto = v; document.querySelector('#mon').previousElementSibling.textContent = din(v); document.getElementById('cuentas').innerHTML = cuentas(n, T.cuota(v, n.pide, n.plazo), T.costoPrestamo(v, n.pide, n.plazo)); } }
 export const nuevos = e => conocidos(e).some(k => !e.visita[k]);

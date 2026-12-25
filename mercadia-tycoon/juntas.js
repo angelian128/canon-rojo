@@ -22,7 +22,7 @@ const medio = e => Object.values(e.animo).reduce((a, b) => a + b, 0) / 4;
 // cada quien defiende lo de su área; cambia un poco según cómo va el negocio
 export function propuestas(e, w) { const c = e.camp, ruido = c && (!c.fin || e.t - (c.f ?? 0) < 110), ads = w.suma('pub') > 5 && !ruido, fila = w.suma('fila') / Math.max(1, w.suma('entran') + w.suma('fila')); return { ines: ads ? 'anuncios' : 'trato', kenji: 'voz', rodrigo: fila > 0.1 ? 'rapidez' : 'cruzada', amara: ads ? (e.t % 200 < 100 ? 'ahorro' : 'trato') : 'ahorro' }; }
 let j = null, dijo = null;
-export const enJunta = () => !!j, quienes = () => Object.keys(EQUIPO);
+export const enJunta = () => !!j, oidos = () => j?.oido.length || 0, quienes = () => Object.keys(EQUIPO);
 export function abreJunta(e, w) { j = { p: propuestas(e, w), f: {}, oido: [] }; dijo = null; }
 export const limpia = () => { j = null; dijo = null; };
 export const recien = () => { const d = dijo; dijo = null; return d; };   // para la burbuja sobre la cabeza

@@ -2,7 +2,8 @@
 import * as T from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { CAJAS, SILLAS, MSJ } from './barrio.js';
+import { CAJAS, SILLAS, frase } from './barrio.js';
+import { dibuja as dibujaCartel } from './taller.js';
 export const C = { tinta: '#2b2a55', coral: '#ff7d5a', crema: '#fff3dc', menta: '#2fb5a5', mostaza: '#ffc23d', azul: '#4b7bec', rosa: '#f7678f', madera: '#c98a55', pasto: '#a6d977', calle: '#6a6c93', banq: '#f3e4cb', blanco: '#ffffff' };
 export const COLOR = { est: C.mostaza, ofi: C.azul, fam: C.rosa };
 export const escena = new T.Scene(); escena.background = new T.Color('#9ddc8c');
@@ -46,7 +47,7 @@ function barrio() {
   escena.add(o.hecha());
 }
 /* ---------- la cafetería ---------- */
-let rotulo, tablero, precioT, rivalG; const partes = {};
+let cartelG, rotulo, tablero, precioT, rivalG; const partes = {};
 function local() {
   const o = new Obra(); o.caja(12.5, 2.9, 0.3, C.coral, 0, 0, -4.65); o.caja(0.3, 2.9, 9.3, C.coral, -6.15, 0, 0); o.caja(12.5, 0.9, 0.06, C.crema, 0, 0, -4.48); o.caja(0.06, 0.9, 9, C.crema, -5.98, 0, 0); o.caja(12.7, 0.16, 0.44, C.tinta, 0, 2.9, -4.65); o.caja(0.44, 0.16, 9.5, C.tinta, -6.15, 2.9, 0);
   for (const z of [1.2, 3.1]) { o.caja(0.1, 1.25, 1.4, '#fff', -5.97, 1.2, z); o.caja(0.12, 1.05, 1.2, '#8fdcec', -5.96, 1.3, z); }
@@ -76,14 +77,15 @@ const HACER = {
 };
 function dibujaLetras(e) {
   let { x, c, t } = rotulo; x.fillStyle = e.letrero ? C.mostaza : '#b8b4a6'; x.fillRect(0, 0, c.width, c.height); x.fillStyle = C.tinta; x.font = `190px ${F}`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('SERENO', c.width / 2 + 10, c.height / 2 + 10); if (e.letrero > 3) { x.fillStyle = '#fff'; for (let i = 0; i < 15; i++) for (const y of [22, c.height - 22]) { x.beginPath(); x.arc(45 + i * (c.width - 90) / 14, y, 11, 0, 7); x.fill(); } } t.needsUpdate = true;
-  ({ x, c, t } = tablero); x.fillStyle = C.crema; x.fillRect(0, 0, c.width, c.height); x.fillStyle = C.tinta; x.textAlign = 'center'; x.textBaseline = 'middle'; const m = e.msj ? MSJ[e.msj].n : e.prueba && !e.prueba.fin ? '¿A o B?' : 'Café'; let q = 96; do x.font = `${q -= 4}px ${F}`; while (x.measureText(m).width > c.width - 50); x.fillText(m, c.width / 2, c.height / 2 + 4); t.needsUpdate = true;
+  ({ x, c, t } = tablero); x.fillStyle = C.crema; x.fillRect(0, 0, c.width, c.height); x.fillStyle = C.tinta; x.textAlign = 'center'; x.textBaseline = 'middle'; const m = e.msj ? frase(e, e.msj) : e.prueba && !e.prueba.fin ? '¿A o B?' : 'Café'; let q = 96; do x.font = `${q -= 4}px ${F}`; while (x.measureText(m).width > c.width - 50); x.fillText(m, c.width / 2, c.height / 2 + 4); t.needsUpdate = true;
   ({ x, c, t } = precioT); x.fillStyle = '#3a3c5e'; x.fillRect(0, 0, c.width, c.height); x.fillStyle = '#fff'; x.textAlign = 'center'; x.font = `56px ${F}`; x.fillText('Café', c.width / 2, 96); x.fillStyle = C.mostaza; x.font = `104px ${F}`; x.fillText('$' + e.precio, c.width / 2, 220); t.needsUpdate = true;
 }
 let hecho = {};
 // vuelve a armar solo lo que cambió de nivel; devuelve qué cambió para animarlo
 export function actualiza(e) {
   const nuevos = []; for (const k in HACER) { const n = k === 'cajas' ? Math.max(1, e.cajas) : e[k]; if (hecho[k] === n) continue; const primera = hecho[k] === undefined; hecho[k] = n; if (partes[k]) { escena.remove(partes[k]); partes[k].geometry.dispose(); partes[k] = null; } const o = new Obra(); HACER[k](o, e); if (o.p.length) { partes[k] = o.hecha(); escena.add(partes[k]); if (!primera) { partes[k].userData.brinca = 1; nuevos.push(k); } } }
-  const l = [e.letrero, e.msj, e.precio, e.prueba && !e.prueba.fin].join(); if (hecho.l !== l) { if (hecho.l) rotulo.m.userData.brinca = 1; hecho.l = l; dibujaLetras(e); }
+  const l = [e.letrero, e.msj && frase(e, e.msj), e.precio, e.prueba && !e.prueba.fin].join(); if (hecho.l !== l) { if (hecho.l) rotulo.m.userData.brinca = 1; hecho.l = l; dibujaLetras(e); }
+  const pu = e.arte?.cartel.puesto; if (hecho.cartel !== (pu?.s || 0)) { hecho.cartel = pu?.s || 0; if (!cartelG) { cartelG = letrero(1.8, 2.4, 200); cartelG.g = new T.Group(); const o = new Obra(); o.suave(2.04, 2.64, 0.14, C.tinta, 0, 0.62, -0.09, 0, 0.05); for (const q of [-0.75, 0.75]) o.cil(0.06, 0.7, C.tinta, q, 0, -0.09, 0.06, 8); cartelG.m.position.set(0, 1.94, 0); cartelG.g.add(o.hecha(), cartelG.m); cartelG.g.position.set(9.1, 0, 5.75); cartelG.g.rotation.y = 0.12; escena.add(cartelG.g); } cartelG.g.visible = !!pu; if (pu) { dibujaCartel(cartelG.x, cartelG.c.width, cartelG.c.height, pu, pu.txt); cartelG.t.needsUpdate = true; cartelG.g.userData.brinca = 1; } }
   if (!!e.rival !== !!rivalG) { if (e.rival) { rivalG = new T.Group(); const o = new Obra(); edificio(o, 8.5, 21.5, 9, 6, 2.4, '#8d93a8', '#d8343f'); const r = letrero(4.4, 1); r.x.fillStyle = '#d8343f'; r.x.fillRect(0, 0, r.c.width, r.c.height); r.x.fillStyle = '#fff'; r.x.font = `128px ${F}`; r.x.textAlign = 'center'; r.x.textBaseline = 'middle'; r.x.fillText('CAFÉ A $20', r.c.width / 2, r.c.height / 2 + 6); r.m.position.set(8.5, 3.4, 24.4); r.m.rotation.set(-0.35, 0, 0); rivalG.add(o.hecha(), r.m); rivalG.userData.brinca = 1; escena.add(rivalG); } else { escena.remove(rivalG); rivalG = null; } }
   return nuevos;
 }
@@ -105,7 +107,7 @@ function persona(p, t) {
   if (p.sentado) { mete('pierna', 0.1, 0.55, 0.05, -1.5, 0, 0, '#454673'); mete('pierna', -0.1, 0.55, 0.05, -1.5, 0, 0, '#454673'); } else { mete('pierna', 0.1, 0.42, 0, a * 0.75, 0, 0, '#454673'); mete('pierna', -0.1, 0.42, 0, -a * 0.75, 0, 0, '#454673'); }
   const lleva = p.compro || p.barista || p.eq; mete('brazo', 0.27, 0.86, 0, lleva ? -1.1 + a * 0.1 + (p.habla ? Math.sin(t * 7) * 0.35 - 0.3 : 0) : -a * 0.7, 0, 0.18, ropa); mete('brazo', -0.27, 0.86, 0, p.barista ? -1.1 + Math.sin(t * 9 + p.fase) * 0.3 * p.ocupa : a * 0.7, 0, -0.18, ropa);
   if (p.eq) { for (let i = 0; i < p.fichas; i++) mete('ficha', -0.05, 1.01 + i * 0.06, 0.72, 0, 0, 0, C.mostaza); return; }
-  if (p.compro) mete('vaso', 0.27, 0.86, 0.33, 0, 0, 0, C.crema);
+  if (p.compro) mete('vaso', 0.27, 0.86, 0.33, 0, 0, 0, p.compro.beb || C.crema, p.compro.beb ? 1.7 : 1);
   if (p.barista) { mete('mandil', 0, 0.62, 0.225, 0, 0, 0, p.color); mete('sombrero', 0, 1.44, 0, 0.1, 0, 0, p.color, 0.72); } else if (p.s === 'est') mete('mochila', 0, 0.76, -0.27, 0, 0, 0, el(['#2fb5a5', '#ff7d5a', '#7a6be0'], p.tono)); else if (p.s === 'ofi') mete('maletin', -0.34, 0.45, 0.02); else mete('sombrero', 0, 1.44, -0.02);
   if (p.leal || p.nuevoLeal) mete('corazon', 0, 1.82 + Math.sin(t * 3 + p.fase) * 0.05, 0, 0, Math.PI / 4 - p.giro, 0); if (p.enojo > 0) mete('enojo', 0, 1.85, 0, 0, t * 4, 0);
 }
@@ -189,6 +191,6 @@ export function dibuja(w, dt, t, x) {
   else if (foco) genteCiudad(w.e, t, x.gente, x.ventas);
   else for (const p of w.gente) persona(p, t); if (!foco) for (let i = 0; i < w.e.cajas; i++) { baristas[i].ocupa = w.colas[i][0]?.listo ? 1 : 0; persona(baristas[i], t); }
   for (const n in cuerpo) { cuerpo[n].instanceMatrix.needsUpdate = true; if (cuerpo[n].instanceColor) cuerpo[n].instanceColor.needsUpdate = true; }
-  for (const m of [...Object.values(partes), ...Object.values(tiendas).map(q => q.m), rotulo.m, rivalG]) if (m?.userData.brinca) { const k = m.userData.brinca -= dt * 1.6; if (k <= 0) { m.userData.brinca = 0; m.scale.setScalar(1); } else { const s = 1 + Math.sin(k * 16) * 0.12 * k; m.scale.set(1, s, 1); } }
+  for (const m of [...Object.values(partes), ...Object.values(tiendas).map(q => q.m), rotulo.m, rivalG, cartelG?.g]) if (m?.userData.brinca) { const k = m.userData.brinca -= dt * 1.6; if (k <= 0) { m.userData.brinca = 0; m.scale.setScalar(1); } else { const s = 1 + Math.sin(k * 16) * 0.12 * k; m.scale.set(1, s, 1); } }
   render.render(escena, cam);
 }
