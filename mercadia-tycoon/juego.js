@@ -1,0 +1,125 @@
+import * as B from './barrio.js';
+import { MIS, avance, din } from './misiones.js';
+import * as M from './mundo.js';
+import { despierta, alterna, suena, sfx } from './sonido.js';
+const $ = s => document.querySelector(s), { SEG, MSJ, CAN, MEJ, EQ } = B, LLAVE = 'lupe-partida';
+const CARA = '<svg viewBox="0 0 80 80"><path d="M12 80c0-17 12-24 28-24s28 7 28 24z" fill="#2fb5a5"/><circle cx="40" cy="14" r="11" fill="#d9d3cb"/><circle cx="40" cy="36" r="23" fill="#d9d3cb"/><path d="M22 38c0-14 8-17 18-17s18 3 18 17-8 21-18 21-18-7-18-21z" fill="#c98a5f"/><path d="M21 35c5-2 12-6 16-13 5 6 14 9 22 11-1-13-9-19-19-19s-19 7-19 21z" fill="#d9d3cb"/><g fill="none" stroke="#2b2a55" stroke-width="2.400"><circle cx="32" cy="40" r="6"/><circle cx="48" cy="40" r="6"/><path d="M38 40h4"/><path d="M33 50c4 4 10 4 14 0" stroke-linecap="round"/></g><circle cx="32" cy="40" r="2" fill="#2b2a55"/><circle cx="48" cy="40" r="2" fill="#2b2a55"/></svg>';
+document.querySelectorAll('.cara').forEach(c => c.innerHTML = CARA);
+
+/* ---------- partida ---------- */
+function carga() { try { const g = JSON.parse(localStorage.getItem(LLAVE)); if (g?.v === 1) { const n = B.nuevo(); return { ...n, ...g, canal: { ...n.canal, ...g.canal } }; } } catch { /* empieza de cero */ } return B.nuevo(); }
+let e = carga(), hoja = null, sigue = null, apretado = false, previo = '', enfria = 0;
+const w = B.crear(e, avisa);
+const guarda = () => { e.sello = Date.now(); e.ganaba = Math.max(0, w.t > 40 ? w.ganancia() : e.ganaba || 0); try { localStorage.setItem(LLAVE, JSON.stringify(e)); } catch { /* sin espacio */ } };
+setInterval(guarda, 5000); document.addEventListener('visibilitychange', () => document.hidden && guarda());
+
+/* ---------- avisos y dinero que vuela ---------- */
+function aviso(t) { const d = document.createElement('div'); d.innerHTML = t; $('#avisos').append(d); while ($('#avisos').children.length > 2) $('#avisos').firstChild.remove(); setTimeout(() => d.remove(), 3600); }
+function flota(x, y, z, t, c = '') { if ($('#vuelo').children.length > 45) return; const [a, b] = M.aPantalla(x, y, z), d = document.createElement('div'); d.className = 'b ' + c; d.textContent = t; d.style.transform = `translate(${a - 30}px,${b - 12}px)`; $('#vuelo').append(d); setTimeout(() => d.remove(), 1150); }
+function confeti() { const cs = ['#ff7d5a', '#ffc23d', '#2fb5a5', '#4b7bec', '#f7678f']; for (let i = 0; i < 46; i++) { const d = document.createElement('i'), a = Math.random() * 6.3, r = 120 + Math.random() * 260; d.className = 'k'; d.style.cssText = `left:50%;top:42%;background:${cs[i % 5]};--x:${Math.cos(a) * r}px;--y:${Math.sin(a) * r + 160}px;--r:${Math.random() * 900}deg`; $('#vuelo').append(d); setTimeout(() => d.remove(), 2200); } }
+function avisa(q, d) {
+  if (q === 'venta') { flota(d.p.x, 1.9, d.p.z, d.gratis ? 'Gratis' : '+' + din(d.v), d.gr ? 'g' : ''); sfx('venta'); }
+  else if (q === 'fila') flota(d.x, 1.9, d.z, 'Se fue', 'n');
+  else if (q === 'prueba') { sfx('logro'); aviso('Terminó la prueba. Mira en Marketing cuál ganó.'); }
+  else if (q === 'sinCaja') aviso('Te quedaste sin dinero: apagué tus anuncios.');
+  else if (q === 'segundo') pinta();
+}
+
+/* ---------- Lupe ---------- */
+function platica(frases, boton = 'Va', al) { let i = 0; const pon = () => { $('#platica p').innerHTML = frases[i]; $('#platica button').textContent = i < frases.length - 1 ? 'Sigue' : boton; }; pon(); $('#platica').hidden = false; $('#platica button').onclick = () => { sfx('toque'); if (++i < frases.length) return pon(); $('#platica').hidden = true; al?.(); }; }
+const presenta = () => { const m = MIS[e.mision]; if (!m) return; e.visto = e.mision; if (m.rival && !e.rival) { e.rival = 1; M.actualiza(e); M.vista.mx = 6; M.vista.mz = 14; } platica(m.di, 'A darle', () => { if (m.rival) { M.vista.mx = 0.6; M.vista.mz = 2.6; } pinta(); }); };
+function cobraMision() {
+  const m = MIS[e.mision]; if (!m) return; e.dinero += m.premio; e.mision++; sfx('logro'); confeti(); abre(null);
+  platica([`¡Lo lograste! Aquí tienes <b>${din(m.premio)}</b>.<span class="sb"><b>${m.idea}</b><br>${m.sabe}</span>`], e.mision < MIS.length ? 'Siguiente' : 'Gracias, Lupe', () => e.mision < MIS.length ? presenta() : platica(['Con esto cierras la <b>licenciatura</b>. Levantaste una cafetería que la gente elige aunque enfrente sea más barato.', 'Puedes seguir creciendo el local todo lo que quieras.'], 'Seguir'));
+  guarda(); pinta();
+}
+$('#mision').onclick = () => { despierta(); const a = avance(e, w); if (a?.listo) cobraMision(); else if (MIS[e.mision]) { sfx('toque'); platica([MIS[e.mision].di.at(-1)], 'Ya', () => { const h = MIS[e.mision].abre; if (h && abiertas().includes(h)) abre(h); }); } };
+
+/* ---------- pestañas ---------- */
+const IC = { local: '<path d="M3 10l2-6h14l2 6M4 10v10h16V10M9 20v-6h6v6"/>', equipo: '<circle cx="9" cy="8" r="3.500"/><path d="M2.500 20c0-4 3-6 6.500-6s6.500 2 6.500 6M16 5a3.500 3.500 0 0 1 0 6.500M18 14.500c2.200.8 3.500 2.700 3.500 5.500"/>', marketing: '<path d="M4 10v5h4l9 5V5L8 10zM20.500 10v5M8 15l1.500 6"/>', datos: '<path d="M4 20V11M10 20V4M16 20v-6M21 20H3"/>' };
+const TIT = { local: 'Local', equipo: 'Equipo', marketing: 'Marketing', datos: 'Datos' }, DESDE = { equipo: 1, local: 2, marketing: 3, datos: 5 };
+const abiertas = () => ['local', 'equipo', 'marketing', 'datos'].filter(k => e.mision >= DESDE[k]);
+const nivel = k => k === 'barra' ? e.barra : e[k];
+function ficha(k, m) { const c = B.precioMej(e, k), n = nivel(k); return `<div class="f"><div><b>${m.n}</b><p>${m.d}</p><div class="niv">${Array.from({ length: m.max }, (_, i) => `<i class="${i < n ? 's' : ''}"></i>`).join('')}</div></div>${c ? `<button class="pr" data-a="compra:${k}" ${e.dinero < c ? 'disabled' : ''}>${din(c)}</button>` : '<button class="pr" disabled>Lleno</button>'}</div>`; }
+const linea = (n, k, v, c) => `<div class="li"><span>${n}</span><span class="barra"><u style="width:${Math.round(Math.min(1, k) * 100)}%;background:${c}"></u></span><span>${v}</span></div>`;
+const pt = s => `<i class="pt" style="background:${M.COLOR[s]}"></i>`;
+const VISTA = {
+  local: () => Object.entries(MEJ).filter(([, m]) => e.mision >= m.desde).map(([k, m]) => ficha(k, m)).join(''),
+  equipo: () => Object.entries(EQ).map(([k, m]) => ficha(k, m)).join('') + `<div class="blo"><h3>Lo que pagas siempre</h3><div class="cu"><span>Renta</span><span>${din(B.RENTA)}/min</span><span>Sueldos</span><span>${din(B.SUELDO * e.cajas)}/min</span><span class="to">Costos fijos</span><span class="to">${din(B.fijos(e))}/min</span></div></div>`,
+  marketing() {
+    let h = `<div class="blo"><h3>¿A quién le hablas?</h3><p>Tu elección cambia quién se anima a entrar y a quién le llegan tus anuncios.</p><div class="op">${Object.entries(SEG).map(([k, s]) => `<button data-a="seg:${k}" aria-pressed="${e.seg === k}" class="${e.seg === k ? 'on' : ''}">${pt(k)}${s.n}<small>${{ est: 'Muchos, poco dinero', ofi: 'Con prisa', fam: 'Pocas, pagan más' }[k]}</small></button>`).join('')}</div></div>`;
+    if (e.mision >= 4) { const p = e.prueba; h += '<div class="blo"><h3>Mensaje del letrero</h3>';
+      if (p) { const r = p.n.map((n, i) => n ? p.si[i] / n : 0), g = r[0] >= r[1] ? 0 : 1; h += `<p>${p.fin ? `Ganó «${MSJ[p.m[g]].n}». ${Math.abs(r[0] - r[1]) < 0.08 ? 'La diferencia es chica: podría ser suerte.' : 'La diferencia es clara.'}` : `La mitad de la gente ve A y la otra mitad B. Van ${p.n[0] + p.n[1]} de ${p.meta} personas.`}</p>` + p.m.map((m, i) => linea(MSJ[m].c, r[i], Math.round(r[i] * 100) + '%', p.fin && i === g ? '#3fae5c' : '#4b7bec')).join('') + '<p></p>'; } else h += '<p>Elige dos y ponlos a prueba con gente real.</p>';
+      if (!p || p.fin) h += `<div class="op">${Object.entries(MSJ).map(([k, m]) => `<button data-a="${p?.fin && !eligeAB ? 'msj' : 'ab'}:${k}" class="${(p?.fin && !eligeAB ? e.msj === k : ab.includes(k)) ? 'on' : ''}">${m.c}<small>${m.n}</small></button>`).join('')}</div><p></p>` + (p?.fin && !eligeAB ? '<p>Toca el mensaje que quieres dejar puesto.</p><button class="pr az" data-a="otra">Otra prueba</button>' : `<button class="pr az" data-a="prueba" ${ab.length < 2 ? 'disabled' : ''}>Poner a prueba</button>`); h += '</div>'; }
+    if (e.mision >= 5) h += `<div class="blo"><h3>Precio del café</h3><p>Te cuesta ${din(B.COSTO.cafe)}. Te quedan ${din(e.precio - B.COSTO.cafe)} por taza.</p><div class="precio"><span class="num" id="pv">$${e.precio}</span><button data-a="pr:-1" aria-label="Bajar">−</button><input type="range" id="pre" min="20" max="120" value="${e.precio}" aria-label="Precio del café"><button data-a="pr:1" aria-label="Subir">+</button></div><div id="ace">${aceptan()}</div></div>`;
+    if (e.mision >= 7) h += `<div class="blo"><h3>Anuncios</h3><p>Se pagan por minuto. Más nivel trae más gente, pero cada vez rinde menos.</p>${Object.entries(CAN).map(([k, c]) => { const x = B.cac(w, k); return `<div class="can"><b>${c.n}</b><small>${e.canal[k] ? `${din(c.costo * e.canal[k])}/min · ${x === null ? 'midiendo' : x === Infinity ? 'aún nadie' : din(x) + ' por cliente'}` : `${c.d}. ${din(c.costo)}/min`}</small><span class="sel">${[0, 1, 2, 3].map(n => `<button data-a="can:${k}:${n}" class="${e.canal[k] === n ? 'on' : ''}" aria-label="${c.n}, nivel ${n}">${n || 'No'}</button>`).join('')}</span></div>`; }).join('')}</div>`;
+    return h;
+  },
+  datos() {
+    const s = k => w.suma(k), m = w.minutos(), x = Math.max(1, s('pasan')), v = k => Math.round(k / m), c = B.cac(w), l = B.valorCliente(w, e), g = w.ganancia(), otros = Object.keys(CAN).reduce((a, k) => a + w.sumaDe('canal', k), 0);
+    let h = `<div class="blo"><h3>Embudo</h3><p>Lo que pasó en el último minuto y medio, más o menos.</p>${linea('Pasan', s('pasan') / x, s('pasan'), '#4b7bec')}${linea('Se fijan', s('fijan') / x, s('fijan'), '#2fb5a5')}${linea('Entran', s('entran') / x, s('entran'), '#ffc23d')}${linea('Compran', s('compran') / x, s('compran'), '#3fae5c')}${linea('Se van por la fila', s('fila') / x, s('fila'), '#e2503f')}<p></p><p>De quienes compraron, ${s('vuelven')} ya eran clientes y ${otros} llegaron por anuncios.</p></div>`;
+    h += `<div class="blo"><h3>Tu dinero por minuto</h3><div class="cu"><span>Ventas</span><span>${din(v(s('venta')))}</span><span>Café, pan y vasos</span><span>−${din(v(s('costo')))}</span><span>Renta y sueldos</span><span>−${din(v(s('fijo')))}</span><span>Anuncios</span><span>−${din(v(s('pub')))}</span><span class="to">Ganancia</span><span class="to ${g < 0 ? 'mal' : 'bien'}">${g < 0 ? '−' : ''}${din(Math.abs(g))}</span></div></div>`;
+    if (e.mision >= 7) h += `<div class="blo"><h3>¿Conviene traer clientes?</h3><div class="cu"><span>Traer uno nuevo te cuesta</span><span>${c === null ? 'sin anuncios' : c === Infinity ? 'aún nadie' : din(c)}</span><span>Cada cliente te deja en total</span><span>${s('compran') ? din(l) : '—'}</span>${c && c !== Infinity ? `<span class="to">Vale</span><span class="to ${l / c >= 3 ? 'bien' : 'mal'}">${(l / c).toFixed(1)} veces lo que cuesta</span>` : ''}<span>Clientes frecuentes</span><span>${Math.floor(e.leales)}</span></div></div>`;
+    if (e.mision) h += `<div class="blo glo"><h3>Lo que ya sabes</h3>${MIS.slice(0, e.mision).map(q => `<p>${q.sabe.replace(/^([^:]+):/, '<b>$1:</b>')}</p>`).join('')}</div>`;
+    return h;
+  }
+};
+const aceptan = () => Object.keys(SEG).map(s => linea(pt(s) + SEG[s].n, B.acepta(e, s), Math.round(B.acepta(e, s) * 100) + '%', M.COLOR[s])).join('');
+let ab = [], eligeAB = false;
+function abre(k) { hoja = k; $('#hoja').hidden = !k; previo = ''; if (k) { $('#hoja h2').textContent = TIT[k]; $('#cont').scrollTop = 0; } pinta(); }
+$('#cierra').onclick = () => { sfx('toque'); abre(null); };
+$('#nav').onclick = v => { const k = v.target.closest('button')?.dataset.k; if (!k) return; despierta(); sfx('toque'); abre(hoja === k ? null : k); };
+const HAZ = {
+  compra(k) { const c = B.precioMej(e, k); if (!c || e.dinero < c) return sfx('no'); e.dinero -= c; e[k]++; sfx('compra'); M.actualiza(e); },
+  seg(k) { e.seg = k; aviso(`Ahora le hablas a: ${SEG[k].n}.`); }, msj(k) { e.msj = k; M.actualiza(e); },
+  ab(k) { ab = ab.includes(k) ? ab.filter(x => x !== k) : [...ab.slice(-1), k]; }, otra() { eligeAB = true; ab = []; }, prueba() { if (ab.length < 2) return; e.prueba = { m: ab, n: [0, 0], si: [0, 0], meta: { ofi: 50, fam: 36 }[e.seg] || 60 }; ab = []; eligeAB = false; M.actualiza(e); },
+  pr(d) { precio(e.precio + +d); }, can(k, n) { e.canal[k] = +n; }
+};
+function precio(p) { e.precio = Math.max(20, Math.min(120, Math.round(p))); M.actualiza(e); }
+$('#cont').addEventListener('click', v => { const b = v.target.closest('[data-a]'); if (!b || b.disabled) return; despierta(); const [a, ...r] = b.dataset.a.split(':'); if (a !== 'compra') sfx('toque'); HAZ[a](...r); guarda(); pinta(true); });
+$('#cont').addEventListener('input', v => { if (v.target.id !== 'pre') return; precio(+v.target.value); $('#pv').textContent = '$' + e.precio; $('#ace').innerHTML = aceptan(); });
+addEventListener('pointerdown', () => apretado = true, true); for (const n of ['pointerup', 'pointercancel']) addEventListener(n, () => setTimeout(() => apretado = false, 30), true);
+
+/* ---------- lo que se ve en pantalla ---------- */
+let navPrevio = '';
+function pinta(ya) {
+  const g = w.ganancia(), gn = $('#gan'); gn.textContent = w.t < 12 ? 'Abriendo' : `${g < 0 ? '−' : '+'}${din(Math.abs(g))} por minuto`; gn.className = g < 0 && w.t >= 12 ? 'm' : '';
+  const m = MIS[e.mision], a = avance(e, w); $('#mision').hidden = !m;
+  if (m) { $('#mt').textContent = `Nivel ${e.mision + 1} de ${MIS.length} · ${m.t}`; $('#mp').textContent = a.listo ? 'Toca para cobrar' : m.pide; const u = x => m.u === '$' ? din(x) : x + (m.u || ''); $('#mn').textContent = a.listo ? '+' + din(m.premio) : m.dato ? m.dato(e, w) : m.y && !m.y(e) && a.a >= a.b ? 'Falta algo' : `${u(a.a)} / ${u(a.b)}`; $('#mb').style.width = a.k * 100 + '%'; $('#mision').classList.toggle('ya', a.listo); }
+  const ab2 = abiertas(), puede = k => (k === 'equipo' ? Object.keys(EQ) : k === 'local' ? Object.keys(MEJ).filter(x => e.mision >= MEJ[x].desde) : []).some(x => { const c = B.precioMej(e, x); return c && c <= e.dinero; }), nh = ab2.map(k => `<button data-k="${k}" class="${hoja === k ? 'on' : ''} ${puede(k) ? 'pu' : ''}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">${IC[k]}</svg>${TIT[k]}</button>`).join('');
+  if (nh !== navPrevio && (ya || !apretado)) { $('#nav').innerHTML = navPrevio = nh; document.body.classList.toggle('sin-nav', !nh); }
+  const ac = $('#accion'); ac.querySelector('span').textContent = e.cajas ? (w.apuro > 0 ? 'Rápido' : enfria > 0 ? Math.ceil(enfria) + ' s' : 'Apurar') : 'Preparar'; ac.disabled = !!e.cajas && enfria > 0;
+  if (hoja && (ya || !apretado)) { const h = VISTA[hoja](); if (h !== previo) { const f = document.activeElement, fa = f?.dataset?.a, fi = f?.id; $('#cont').innerHTML = previo = h; if (fa) $(`#cont [data-a="${fa}"]`)?.focus({ preventScroll: true }); else if (fi === 'pre') $('#pre')?.focus({ preventScroll: true }); } }
+}
+function barra() { if (e.cajas) { if (enfria > 0) return; w.apuro = 12; enfria = 45; aviso('¡A correr! Doce segundos a toda velocidad.'); sfx('compra'); } else { const listo = w.toca(); sfx('cafe'); if (listo) flota(-2.6, 1.6, -0.4, 'Listo', 'n'); } pinta(); }
+$('#accion').onclick = () => { despierta(); barra(); };
+$('#son').onclick = () => $('#son').classList.toggle('no', !alterna()); $('#son').classList.toggle('no', !suena());
+
+/* ---------- dedos y ratón ---------- */
+const cv = $('#c'), ded = new Map(); let movio = 0, sep = 0;
+cv.addEventListener('pointerdown', v => { despierta(); cv.setPointerCapture(v.pointerId); ded.set(v.pointerId, [v.clientX, v.clientY]); if (ded.size === 1) movio = 0; sep = 0; });
+cv.addEventListener('pointermove', v => { const p = ded.get(v.pointerId); if (!p) return; const dx = v.clientX - p[0], dy = v.clientY - p[1]; p[0] = v.clientX; p[1] = v.clientY; if (ded.size > 1) { movio = 99; const [a, b] = [...ded.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (sep) M.acerca(d / sep); sep = d; } else { movio += Math.abs(dx) + Math.abs(dy); if (movio > 7) M.arrastra(dx, dy); } });
+const suelta = v => { if (ded.delete(v.pointerId) && v.type === 'pointerup' && !ded.size && movio <= 7) toca(v.clientX, v.clientY); sep = 0; }; cv.addEventListener('pointerup', suelta); cv.addEventListener('pointercancel', suelta);
+cv.addEventListener('wheel', v => { v.preventDefault(); M.acerca(Math.exp(-v.deltaY * 0.0012)); }, { passive: false });
+function toca(x, y) {
+  let mejor = null, d = 34; for (const p of w.gente) { const [a, b] = M.aPantalla(p.x, 0.8, p.z), k = Math.hypot(a - x, (b - y) * 0.7); if (k < d) { d = k; mejor = p; } }
+  const [px, pz] = M.aPiso(x, y); if (Math.abs(px) < 6 && pz > -4.6 && pz < 0.35 && (!mejor || !e.cajas)) return barra();
+  sigue = mejor; if (mejor) { mejor.hasta = w.t + 4.5; sfx('toque'); $('#globo').innerHTML = `<small>${pt(mejor.s)}${{ est: 'Estudiante', ofi: 'Trabaja en oficina', fam: 'Familia del barrio' }[mejor.s]}</small><span></span>`; } else $('#globo').hidden = true;
+}
+addEventListener('keydown', v => { if (v.target.tagName === 'INPUT') return; const f = { ArrowLeft: [60, 0], ArrowRight: [-60, 0], ArrowUp: [0, 60], ArrowDown: [0, -60] }[v.key]; if (f) M.arrastra(...f); else if (v.key === 'Escape') abre(null); });
+
+/* ---------- arranque ---------- */
+let antes = 0, mostrado = e.dinero;
+function cuadro(t) {
+  requestAnimationFrame(cuadro); t /= 1000; let dt = Math.min(0.1, t - antes || 0.016); antes = t;
+  if ($('#platica').hidden) { for (let r = dt; r > 0; r -= 0.05) w.paso(Math.min(0.05, r)); enfria = Math.max(0, enfria - dt); }
+  mostrado += (e.dinero - mostrado) * Math.min(1, dt * 9); $('#din').textContent = din(Math.abs(mostrado - e.dinero) < 1 ? e.dinero : mostrado);
+  M.dibuja(w, dt, t);
+  if (sigue) { const gl = $('#globo'); if (!w.gente.includes(sigue) || w.t > sigue.hasta) { sigue = null; gl.hidden = true; } else { gl.hidden = false; const s = gl.querySelector('span'), tx = sigue.est === 'cola' ? (sigue.humor < 0.4 ? 'Esto va lentísimo…' : 'Ya casi me toca.') : sigue.idea; if (s.textContent !== tx) s.textContent = tx; const [a, b] = M.aPantalla(sigue.x, 2.1, sigue.z), wd = gl.offsetWidth; gl.style.transform = `translate(${Math.max(8, Math.min(innerWidth - wd - 8, a - wd / 2))}px,${b - gl.offsetHeight - 10}px)`; } }
+}
+try {
+  await M.iniciar(cv); const mide = () => M.medir(innerWidth, innerHeight); mide(); addEventListener('resize', mide); M.actualiza(e); pinta(); requestAnimationFrame(cuadro); $('#carga').classList.add('ya');
+  const min = Math.min(60, (Date.now() - e.sello) / 60000), junto = Math.round((e.ganaba || 0) * min * 0.15);
+  if (e.cajas && min > 3 && junto > 20) { e.dinero += junto; platica([`Mientras no estabas, el equipo siguió vendiendo y juntó <b>${din(junto)}</b>.`], 'Qué bien', () => e.visto < e.mision && presenta()); } else if (e.visto < e.mision) presenta();
+} catch (x) { console.error(x); $('#carga span').textContent = 'No se pudo abrir el 3D en este navegador. Prueba con Chrome o Safari actualizado.'; }
+window.__lupe = { w, e, M, pinta, abre };

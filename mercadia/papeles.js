@@ -45,7 +45,7 @@ export function clausulas(a, b, cambia) {
   return n;
 }
 export function firma(listo) {
-  const n = crea('div', 'firma', '<canvas width="640" height="180" aria-label="Espacio para firmar" tabindex="0"></canvas><span>Firma aquí</span><img class="pluma" src="escena/mano_pluma.webp" alt="" draggable="false">'), c = n.firstChild, mano = n.lastChild, x = c.getContext('2d');
+  const n = crea('div', 'firma', '<canvas width="640" height="180" aria-label="Espacio para firmar" tabindex="0"></canvas><span>Firma aquí</span><svg class="pluma" viewBox="0 0 170 170" aria-hidden="true"><g transform="rotate(45 4 166)"><path d="M4 166l-4-17h8z" fill="#8d8f96"/><path d="M3 166h2l-.500-4h-1z" fill="#1d3fc4"/><path d="M0 149l-4-16h16l-4 16z" fill="#c9cbd1"/><rect x="-5" y="30" width="18" height="103" fill="#1b1c20"/><rect x="-2" y="30" width="4" height="103" fill="#4a4c55"/><rect x="-5" y="26" width="18" height="5" fill="#c9cbd1"/><rect x="-5" y="-40" width="18" height="66" rx="6" fill="#1b1c20"/><rect x="-2" y="-34" width="4" height="60" rx="2" fill="#4a4c55"/><rect x="13" y="-32" width="4" height="44" rx="2" fill="#c9cbd1"/></g></svg>'), c = n.firstChild, mano = n.lastChild, x = c.getContext('2d');
   let p = null, largo = 0, ok = false; x.strokeStyle = '#1d3fc4'; x.lineWidth = 5; x.lineCap = x.lineJoin = 'round';
   const loc = ev => { const r = c.getBoundingClientRect(); return vista.girado ? [(ev.clientY - r.top) / r.height * 640, (1 - (ev.clientX - r.left) / r.width) * 180] : [(ev.clientX - r.left) / r.width * 640, (ev.clientY - r.top) / r.height * 180]; };
   const sigue = p => { mano.style.transform = `translate(${p[0] / 640 * c.clientWidth}px,${p[1] / 180 * c.clientHeight}px)`; mano.style.opacity = 1; };

@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<title>Café La Lupe</title>
+<meta name="claude:search" content="Juego de administrar una cafetería vista desde arriba para aprender marketing: segmentar, prueba A/B, precio, costo por cliente, retención y valor de vida">
+<meta name="theme-color" content="#2b2a55">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="estilo.css">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+</head><body>
+<canvas id="c" aria-label="La cafetería y su calle"></canvas>
+<div id="vuelo" aria-hidden="true"></div>
+<header>
+  <div id="caja"><svg viewBox="0 0 34 22"><rect x="1" y="1" width="32" height="20" rx="4" fill="#4fc46b" stroke="#2b2a55" stroke-width="2"/><circle cx="17" cy="11" r="5" fill="#d9f7c8"/></svg><b id="din">$0</b><small id="gan"></small></div>
+  <button id="son" aria-label="Sonido"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path class="onda" d="M16 8.5c2 2 2 5 0 7M18.6 6c3.3 3.4 3.3 8.600 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+</header>
+<button id="mision"><span class="cara"></span><span class="tx"><i id="mt"></i><b id="mp"></b><span class="fi"><span class="barra"><u id="mb"></u></span><em id="mn"></em></span></span></button>
+<div id="globo" hidden></div>
+<div id="avisos" aria-live="polite"></div>
+<button id="accion"><svg viewBox="0 0 32 32"><path d="M6 12h17v8a7 7 0 0 1-7 7h-3a7 7 0 0 1-7-7z" fill="#fff3dc"/><path d="M23 14h2.500a3.500 3.500 0 0 1 0 7H22" fill="none" stroke="#fff3dc" stroke-width="2.600"/><path d="M11 8c-1.500-2 1.500-3 0-5M17 8c-1.500-2 1.500-3 0-5" fill="none" stroke="#fff3dc" stroke-width="2" stroke-linecap="round"/></svg><span></span></button>
+<section id="hoja" hidden><div class="cab"><h2></h2><button id="cierra" aria-label="Cerrar">×</button></div><div id="cont"></div></section>
+<nav id="nav"></nav>
+<div id="platica" hidden><div class="tarj"><div class="cara grande"></div><div class="bur"><b>Lupe</b><p></p></div><button></button></div></div>
+<div id="carga"><b>LA LUPE</b><span>Abriendo la cafetería</span></div>
+<script type="module" src="juego.js"></script>
+</body></html>
