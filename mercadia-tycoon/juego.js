@@ -1,13 +1,16 @@
 import * as B from './barrio.js';
-import { MIS, avance, din } from './misiones.js';
+import { MIS, avance, din, nivel as nv, DE12 } from './misiones.js';
+import * as Tel from './telefono.js';
+import * as Br from './brujula.js';
+import { GENTE } from './tratos.js';
 import * as M from './mundo.js';
 import { despierta, alterna, suena, sfx } from './sonido.js';
 const $ = s => document.querySelector(s), { SEG, MSJ, CAN, MEJ, EQ } = B, LLAVE = 'lupe-partida';
-const CARA = '<svg viewBox="0 0 80 80"><path d="M12 80c0-17 12-24 28-24s28 7 28 24z" fill="#2fb5a5"/><circle cx="40" cy="14" r="11" fill="#d9d3cb"/><circle cx="40" cy="36" r="23" fill="#d9d3cb"/><path d="M22 38c0-14 8-17 18-17s18 3 18 17-8 21-18 21-18-7-18-21z" fill="#c98a5f"/><path d="M21 35c5-2 12-6 16-13 5 6 14 9 22 11-1-13-9-19-19-19s-19 7-19 21z" fill="#d9d3cb"/><g fill="none" stroke="#2b2a55" stroke-width="2.400"><circle cx="32" cy="40" r="6"/><circle cx="48" cy="40" r="6"/><path d="M38 40h4"/><path d="M33 50c4 4 10 4 14 0" stroke-linecap="round"/></g><circle cx="32" cy="40" r="2" fill="#2b2a55"/><circle cx="48" cy="40" r="2" fill="#2b2a55"/></svg>';
+const CARA = Tel.cara(['#f0c8a0', '#e4e0d8', 'canas', '#6b5a48']);
 document.querySelectorAll('.cara').forEach(c => c.innerHTML = CARA);
 
 /* ---------- partida ---------- */
-function carga() { try { const g = JSON.parse(localStorage.getItem(LLAVE)); if (g?.v === 1) { const n = B.nuevo(); return { ...n, ...g, canal: { ...n.canal, ...g.canal } }; } } catch { /* empieza de cero */ } return B.nuevo(); }
+function carga() { try { const g = JSON.parse(localStorage.getItem(LLAVE)); if (g?.v === 1) { const ya = g.visto === g.mision; g.mision = DE12[g.mision] ?? 0; g.visto = ya ? g.mision : g.mision - 1; g.v = 2; } if (g?.v === 2) { const n = B.nuevo(); return { ...n, ...g, canal: { ...n.canal, ...g.canal }, modulos: { ...n.modulos, ...g.modulos } }; } } catch { /* empieza de cero */ } return B.nuevo(); }
 let e = carga(), hoja = null, sigue = null, apretado = false, previo = '', enfria = 0;
 const w = B.crear(e, avisa);
 const guarda = () => { e.sello = Date.now(); e.ganaba = Math.max(0, w.t > 40 ? w.ganancia() : e.ganaba || 0); try { localStorage.setItem(LLAVE, JSON.stringify(e)); } catch { /* sin espacio */ } };
@@ -23,22 +26,27 @@ function avisa(q, d) {
   else if (q === 'prueba') { sfx('logro'); aviso('Terminó la prueba. Mira en Marketing cuál ganó.'); }
   else if (q === 'sinCaja') aviso('Te quedaste sin dinero: apagué tus anuncios.');
   else if (q === 'segundo') pinta();
+  else if (q === 'atraso') { sfx('no'); aviso(`No te alcanzó para pagarle a ${GENTE[d.id].q}. Crece tu deuda y baja tu historial.`); }
+  else if (q === 'pagado') { sfx('logro'); aviso(`Terminaste de pagarle a ${GENTE[d.id].q}. Sube tu historial.`); }
+  else if (q === 'cobro') { sfx('logro'); aviso(`Torre Norte pagó ${din(d.m)}.`); }
+  else if (q === 'campana') { sfx('compra'); aviso(`La campaña trajo ${d.n} clientes${d.n ? `, a ${din(d.pre / d.n)} cada uno` : ''}.`); }
+  else if (q === 'pronostico') { sfx('compra'); aviso(`Calculaste ${din(d.esp)} por minuto y fueron ${din(d.real)}.`); }
 }
 
-/* ---------- Lupe ---------- */
+/* ---------- Ernesto ---------- */
 function platica(frases, boton = 'Va', al) { let i = 0; const pon = () => { $('#platica p').innerHTML = frases[i]; $('#platica button').textContent = i < frases.length - 1 ? 'Sigue' : boton; }; pon(); $('#platica').hidden = false; $('#platica button').onclick = () => { sfx('toque'); if (++i < frases.length) return pon(); $('#platica').hidden = true; al?.(); }; }
 const presenta = () => { const m = MIS[e.mision]; if (!m) return; e.visto = e.mision; if (m.rival && !e.rival) { e.rival = 1; M.actualiza(e); M.vista.mx = 6; M.vista.mz = 14; } platica(m.di, 'A darle', () => { if (m.rival) { M.vista.mx = 0.6; M.vista.mz = 2.6; } pinta(); }); };
 function cobraMision() {
   const m = MIS[e.mision]; if (!m) return; e.dinero += m.premio; e.mision++; sfx('logro'); confeti(); abre(null);
-  platica([`¡Lo lograste! Aquí tienes <b>${din(m.premio)}</b>.<span class="sb"><b>${m.idea}</b><br>${m.sabe}</span>`], e.mision < MIS.length ? 'Siguiente' : 'Gracias, Lupe', () => e.mision < MIS.length ? presenta() : platica(['Con esto cierras la <b>licenciatura</b>. Levantaste una cafetería que la gente elige aunque enfrente sea más barato.', 'Puedes seguir creciendo el local todo lo que quieras.'], 'Seguir'));
+  platica([`¡Lo lograste! Aquí tienes <b>${din(m.premio)}</b>.<span class="sb"><b>${m.idea}</b><br>${m.sabe}</span>`], e.mision < MIS.length ? 'Siguiente' : 'Gracias, Ernesto', () => e.mision < MIS.length ? presenta() : platica(['Con esto cierras la <b>licenciatura</b>. Levantaste una cafetería que la gente elige aunque enfrente sea más barato.', 'Puedes seguir creciendo el local todo lo que quieras.'], 'Seguir'));
   guarda(); pinta();
 }
 $('#mision').onclick = () => { despierta(); const a = avance(e, w); if (a?.listo) cobraMision(); else if (MIS[e.mision]) { sfx('toque'); platica([MIS[e.mision].di.at(-1)], 'Ya', () => { const h = MIS[e.mision].abre; if (h && abiertas().includes(h)) abre(h); }); } };
 
 /* ---------- pestañas ---------- */
-const IC = { local: '<path d="M3 10l2-6h14l2 6M4 10v10h16V10M9 20v-6h6v6"/>', equipo: '<circle cx="9" cy="8" r="3.500"/><path d="M2.500 20c0-4 3-6 6.500-6s6.500 2 6.500 6M16 5a3.500 3.500 0 0 1 0 6.500M18 14.500c2.200.8 3.500 2.700 3.500 5.500"/>', marketing: '<path d="M4 10v5h4l9 5V5L8 10zM20.500 10v5M8 15l1.500 6"/>', datos: '<path d="M4 20V11M10 20V4M16 20v-6M21 20H3"/>' };
-const TIT = { local: 'Local', equipo: 'Equipo', marketing: 'Marketing', datos: 'Datos' }, DESDE = { equipo: 1, local: 2, marketing: 3, datos: 5 };
-const abiertas = () => ['local', 'equipo', 'marketing', 'datos'].filter(k => e.mision >= DESDE[k]);
+const IC = { contactos: '<path d="M7 3h10v18H7zM10.500 18h3"/>', local: '<path d="M3 10l2-6h14l2 6M4 10v10h16V10M9 20v-6h6v6"/>', equipo: '<circle cx="9" cy="8" r="3.500"/><path d="M2.500 20c0-4 3-6 6.500-6s6.500 2 6.500 6M16 5a3.500 3.500 0 0 1 0 6.500M18 14.500c2.200.8 3.500 2.700 3.500 5.500"/>', marketing: '<path d="M4 10v5h4l9 5V5L8 10zM20.500 10v5M8 15l1.500 6"/>', datos: '<path d="M4 20V11M10 20V4M16 20v-6M21 20H3"/>' };
+const TIT = { local: 'Local', equipo: 'Equipo', marketing: 'Marketing', contactos: 'Contactos', datos: 'Brújula' }, DESDE = { equipo: 1, local: 2, marketing: 3, datos: 5, contactos: nv('trato') }, ADS = MIS.findIndex(m => m.idea === 'Costo por cliente');
+const abiertas = () => ['local', 'equipo', 'marketing', 'contactos', 'datos'].filter(k => e.mision >= DESDE[k]);
 const nivel = k => k === 'barra' ? e.barra : e[k];
 function ficha(k, m) { const c = B.precioMej(e, k), n = nivel(k); return `<div class="f"><div><b>${m.n}</b><p>${m.d}</p><div class="niv">${Array.from({ length: m.max }, (_, i) => `<i class="${i < n ? 's' : ''}"></i>`).join('')}</div></div>${c ? `<button class="pr" data-a="compra:${k}" ${e.dinero < c ? 'disabled' : ''}>${din(c)}</button>` : '<button class="pr" disabled>Lleno</button>'}</div>`; }
 const linea = (n, k, v, c) => `<div class="li"><span>${n}</span><span class="barra"><u style="width:${Math.round(Math.min(1, k) * 100)}%;background:${c}"></u></span><span>${v}</span></div>`;
@@ -51,24 +59,17 @@ const VISTA = {
     if (e.mision >= 4) { const p = e.prueba; h += '<div class="blo"><h3>Mensaje del letrero</h3>';
       if (p) { const r = p.n.map((n, i) => n ? p.si[i] / n : 0), g = r[0] >= r[1] ? 0 : 1; h += `<p>${p.fin ? `Ganó «${MSJ[p.m[g]].n}». ${Math.abs(r[0] - r[1]) < 0.08 ? 'La diferencia es chica: podría ser suerte.' : 'La diferencia es clara.'}` : `La mitad de la gente ve A y la otra mitad B. Van ${p.n[0] + p.n[1]} de ${p.meta} personas.`}</p>` + p.m.map((m, i) => linea(MSJ[m].c, r[i], Math.round(r[i] * 100) + '%', p.fin && i === g ? '#3fae5c' : '#4b7bec')).join('') + '<p></p>'; } else h += '<p>Elige dos y ponlos a prueba con gente real.</p>';
       if (!p || p.fin) h += `<div class="op">${Object.entries(MSJ).map(([k, m]) => `<button data-a="${p?.fin && !eligeAB ? 'msj' : 'ab'}:${k}" class="${(p?.fin && !eligeAB ? e.msj === k : ab.includes(k)) ? 'on' : ''}">${m.c}<small>${m.n}</small></button>`).join('')}</div><p></p>` + (p?.fin && !eligeAB ? '<p>Toca el mensaje que quieres dejar puesto.</p><button class="pr az" data-a="otra">Otra prueba</button>' : `<button class="pr az" data-a="prueba" ${ab.length < 2 ? 'disabled' : ''}>Poner a prueba</button>`); h += '</div>'; }
-    if (e.mision >= 5) h += `<div class="blo"><h3>Precio del café</h3><p>Te cuesta ${din(B.COSTO.cafe)}. Te quedan ${din(e.precio - B.COSTO.cafe)} por taza.</p><div class="precio"><span class="num" id="pv">$${e.precio}</span><button data-a="pr:-1" aria-label="Bajar">−</button><input type="range" id="pre" min="20" max="120" value="${e.precio}" aria-label="Precio del café"><button data-a="pr:1" aria-label="Subir">+</button></div><div id="ace">${aceptan()}</div></div>`;
-    if (e.mision >= 7) h += `<div class="blo"><h3>Anuncios</h3><p>Se pagan por minuto. Más nivel trae más gente, pero cada vez rinde menos.</p>${Object.entries(CAN).map(([k, c]) => { const x = B.cac(w, k); return `<div class="can"><b>${c.n}</b><small>${e.canal[k] ? `${din(c.costo * e.canal[k])}/min · ${x === null ? 'midiendo' : x === Infinity ? 'aún nadie' : din(x) + ' por cliente'}` : `${c.d}. ${din(c.costo)}/min`}</small><span class="sel">${[0, 1, 2, 3].map(n => `<button data-a="can:${k}:${n}" class="${e.canal[k] === n ? 'on' : ''}" aria-label="${c.n}, nivel ${n}">${n || 'No'}</button>`).join('')}</span></div>`; }).join('')}</div>`;
+    if (e.mision >= 5) h += `<div class="blo"><h3>Precio del café</h3><p>Te cuesta ${din(e.prov.costo)}. Te quedan ${din(e.precio - e.prov.costo)} por taza.</p><div class="precio"><span class="num" id="pv">$${e.precio}</span><button data-a="pr:-1" aria-label="Bajar">−</button><input type="range" id="pre" min="20" max="120" value="${e.precio}" aria-label="Precio del café"><button data-a="pr:1" aria-label="Subir">+</button></div><div id="ace">${aceptan()}</div></div>`;
+    if (e.mision >= ADS) h += `<div class="blo"><h3>Anuncios</h3><p>Se pagan por minuto. Más nivel trae más gente, pero cada vez rinde menos.</p>${Object.entries(CAN).map(([k, c]) => { const x = B.cac(w, k); return `<div class="can"><b>${c.n}</b><small>${e.canal[k] ? `${din(c.costo * e.canal[k])}/min · ${x === null ? 'midiendo' : x === Infinity ? 'aún nadie' : din(x) + ' por cliente'}` : `${c.d}. ${din(c.costo)}/min`}</small><span class="sel">${[0, 1, 2, 3].map(n => `<button data-a="can:${k}:${n}" class="${e.canal[k] === n ? 'on' : ''}" aria-label="${c.n}, nivel ${n}">${n || 'No'}</button>`).join('')}</span></div>`; }).join('')}</div>`;
     return h;
   },
-  datos() {
-    const s = k => w.suma(k), m = w.minutos(), x = Math.max(1, s('pasan')), v = k => Math.round(k / m), c = B.cac(w), l = B.valorCliente(w, e), g = w.ganancia(), otros = Object.keys(CAN).reduce((a, k) => a + w.sumaDe('canal', k), 0);
-    let h = `<div class="blo"><h3>Embudo</h3><p>Lo que pasó en el último minuto y medio, más o menos.</p>${linea('Pasan', s('pasan') / x, s('pasan'), '#4b7bec')}${linea('Se fijan', s('fijan') / x, s('fijan'), '#2fb5a5')}${linea('Entran', s('entran') / x, s('entran'), '#ffc23d')}${linea('Compran', s('compran') / x, s('compran'), '#3fae5c')}${linea('Se van por la fila', s('fila') / x, s('fila'), '#e2503f')}<p></p><p>De quienes compraron, ${s('vuelven')} ya eran clientes y ${otros} llegaron por anuncios.</p></div>`;
-    h += `<div class="blo"><h3>Tu dinero por minuto</h3><div class="cu"><span>Ventas</span><span>${din(v(s('venta')))}</span><span>Café, pan y vasos</span><span>−${din(v(s('costo')))}</span><span>Renta y sueldos</span><span>−${din(v(s('fijo')))}</span><span>Anuncios</span><span>−${din(v(s('pub')))}</span><span class="to">Ganancia</span><span class="to ${g < 0 ? 'mal' : 'bien'}">${g < 0 ? '−' : ''}${din(Math.abs(g))}</span></div></div>`;
-    if (e.mision >= 7) h += `<div class="blo"><h3>¿Conviene traer clientes?</h3><div class="cu"><span>Traer uno nuevo te cuesta</span><span>${c === null ? 'sin anuncios' : c === Infinity ? 'aún nadie' : din(c)}</span><span>Cada cliente te deja en total</span><span>${s('compran') ? din(l) : '—'}</span>${c && c !== Infinity ? `<span class="to">Vale</span><span class="to ${l / c >= 3 ? 'bien' : 'mal'}">${(l / c).toFixed(1)} veces lo que cuesta</span>` : ''}<span>Clientes frecuentes</span><span>${Math.floor(e.leales)}</span></div></div>`;
-    if (e.mision) h += `<div class="blo glo"><h3>Lo que ya sabes</h3>${MIS.slice(0, e.mision).map(q => `<p>${q.sabe.replace(/^([^:]+):/, '<b>$1:</b>')}</p>`).join('')}</div>`;
-    return h;
-  }
+  contactos: () => Tel.html(e, w)
 };
 const aceptan = () => Object.keys(SEG).map(s => linea(pt(s) + SEG[s].n, B.acepta(e, s), Math.round(B.acepta(e, s) * 100) + '%', M.COLOR[s])).join('');
-let ab = [], eligeAB = false;
-function abre(k) { hoja = k; $('#hoja').hidden = !k; previo = ''; if (k) { $('#hoja h2').textContent = TIT[k]; $('#cont').scrollTop = 0; } pinta(); }
+let ab = [], eligeAB = false, bprevio = '', tipT = 0;
+function abre(k) { const br = k === 'datos'; $('#brujula').hidden = !br; $('#tip').hidden = true; bprevio = ''; if (br) k = null; hoja = k; $('#hoja').hidden = !k; previo = ''; if (k) { $('#hoja h2').textContent = k === 'contactos' ? Tel.titulo() : TIT[k]; $('#cont').scrollTop = 0; } pinta(true); }
 $('#cierra').onclick = () => { sfx('toque'); abre(null); };
-$('#nav').onclick = v => { const k = v.target.closest('button')?.dataset.k; if (!k) return; despierta(); sfx('toque'); abre(hoja === k ? null : k); };
+$('#nav').onclick = v => { const k = v.target.closest('button')?.dataset.k; if (!k) return; despierta(); sfx('toque'); abre(hoja === k || k === 'datos' && !$('#brujula').hidden ? null : k); };
 const HAZ = {
   compra(k) { const c = B.precioMej(e, k); if (!c || e.dinero < c) return sfx('no'); e.dinero -= c; e[k]++; sfx('compra'); M.actualiza(e); },
   seg(k) { e.seg = k; aviso(`Ahora le hablas a: ${SEG[k].n}.`); }, msj(k) { e.msj = k; M.actualiza(e); },
@@ -76,8 +77,14 @@ const HAZ = {
   pr(d) { precio(e.precio + +d); }, can(k, n) { e.canal[k] = +n; }
 };
 function precio(p) { e.precio = Math.max(20, Math.min(120, Math.round(p))); M.actualiza(e); }
-$('#cont').addEventListener('click', v => { const b = v.target.closest('[data-a]'); if (!b || b.disabled) return; despierta(); const [a, ...r] = b.dataset.a.split(':'); if (a !== 'compra') sfx('toque'); HAZ[a](...r); guarda(); pinta(true); });
-$('#cont').addEventListener('input', v => { if (v.target.id !== 'pre') return; precio(+v.target.value); $('#pv').textContent = '$' + e.precio; $('#ace').innerHTML = aceptan(); });
+$('#cont').addEventListener('click', v => { const b = v.target.closest('[data-a]'); if (!b || b.disabled) return; despierta(); const [a, ...r] = b.dataset.a.split(':'); if (a !== 'compra') sfx('toque');
+  if (HAZ[a]) HAZ[a](...r); else { const t = Tel.HAZ[a](e, w, ...r); if (t === 'ok') sfx('compra'); else if (typeof t === 'string') aviso(t); $('#hoja h2').textContent = Tel.titulo(); if (a === 'con' || a === 'lista') $('#cont').scrollTop = 0; }
+  guarda(); pinta(true); if (['arg', 'propone', 'cierra', 'lanza'].includes(a)) $('#cont .chat')?.scrollIntoView({ block: 'nearest' }); });
+$('#brujula').addEventListener('click', v => { const b = v.target.closest('[data-b]'); if (!b || b.disabled) return; despierta(); sfx('toque'); const [a, ...r] = b.dataset.b.split(':'), t = Br.HAZ[a](e, w, ...r); if (t) aviso(t); if (a === 'hoja') $('#bcont').scrollTop = 0; if (a === 'aplica') { M.actualiza(e); $('#bcont').scrollTop = 0; } guarda(); pinta(true); });
+$('#bcierra').onclick = () => { sfx('toque'); abre(null); };
+$('#brujula').addEventListener('input', v => { if (v.target.id === 'ypr') Br.mueve(e, +v.target.value); });
+$('#bcont').addEventListener('pointermove', Br.apunta); $('#bcont').addEventListener('pointerdown', Br.apunta); $('#bcont').addEventListener('pointerleave', v => { clearTimeout(tipT); tipT = setTimeout(() => { $('#tip').hidden = true; }, v.pointerType === 'mouse' ? 0 : 2500); }); $('#bcont').addEventListener('scroll', () => { $('#tip').hidden = true; });
+$('#cont').addEventListener('input', v => { if (v.target.id === 'ofe' || v.target.id === 'mon') return Tel.mueve(v.target.id, +v.target.value); if (v.target.id !== 'pre') return; precio(+v.target.value); $('#pv').textContent = '$' + e.precio; $('#ace').innerHTML = aceptan(); });
 addEventListener('pointerdown', () => apretado = true, true); for (const n of ['pointerup', 'pointercancel']) addEventListener(n, () => setTimeout(() => apretado = false, 30), true);
 
 /* ---------- lo que se ve en pantalla ---------- */
@@ -86,10 +93,11 @@ function pinta(ya) {
   const g = w.ganancia(), gn = $('#gan'); gn.textContent = w.t < 12 ? 'Abriendo' : `${g < 0 ? '−' : '+'}${din(Math.abs(g))} por minuto`; gn.className = g < 0 && w.t >= 12 ? 'm' : '';
   const m = MIS[e.mision], a = avance(e, w); $('#mision').hidden = !m;
   if (m) { $('#mt').textContent = `Nivel ${e.mision + 1} de ${MIS.length} · ${m.t}`; $('#mp').textContent = a.listo ? 'Toca para cobrar' : m.pide; const u = x => m.u === '$' ? din(x) : x + (m.u || ''); $('#mn').textContent = a.listo ? '+' + din(m.premio) : m.dato ? m.dato(e, w) : m.y && !m.y(e) && a.a >= a.b ? 'Falta algo' : `${u(a.a)} / ${u(a.b)}`; $('#mb').style.width = a.k * 100 + '%'; $('#mision').classList.toggle('ya', a.listo); }
-  const ab2 = abiertas(), puede = k => (k === 'equipo' ? Object.keys(EQ) : k === 'local' ? Object.keys(MEJ).filter(x => e.mision >= MEJ[x].desde) : []).some(x => { const c = B.precioMej(e, x); return c && c <= e.dinero; }), nh = ab2.map(k => `<button data-k="${k}" class="${hoja === k ? 'on' : ''} ${puede(k) ? 'pu' : ''}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">${IC[k]}</svg>${TIT[k]}</button>`).join('');
+  const ab2 = abiertas(), puede = k => (k === 'contactos' && Tel.nuevos(e)) || (k === 'equipo' ? Object.keys(EQ) : k === 'local' ? Object.keys(MEJ).filter(x => e.mision >= MEJ[x].desde) : []).some(x => { const c = B.precioMej(e, x); return c && c <= e.dinero; }), nh = ab2.map(k => `<button data-k="${k}" class="${hoja === k || k === 'datos' && !$('#brujula').hidden ? 'on' : ''} ${puede(k) ? 'pu' : ''}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">${IC[k]}</svg>${TIT[k]}</button>`).join('');
   if (nh !== navPrevio && (ya || !apretado)) { $('#nav').innerHTML = navPrevio = nh; document.body.classList.toggle('sin-nav', !nh); }
   const ac = $('#accion'); ac.querySelector('span').textContent = e.cajas ? (w.apuro > 0 ? 'Rápido' : enfria > 0 ? Math.ceil(enfria) + ' s' : 'Apurar') : 'Preparar'; ac.disabled = !!e.cajas && enfria > 0;
-  if (hoja && (ya || !apretado)) { const h = VISTA[hoja](); if (h !== previo) { const f = document.activeElement, fa = f?.dataset?.a, fi = f?.id; $('#cont').innerHTML = previo = h; if (fa) $(`#cont [data-a="${fa}"]`)?.focus({ preventScroll: true }); else if (fi === 'pre') $('#pre')?.focus({ preventScroll: true }); } }
+  if (hoja && (ya || !apretado)) { const h = VISTA[hoja](); if (h !== previo) { const f = document.activeElement, fa = f?.dataset?.a, fi = f?.id; $('#cont').innerHTML = previo = h; if (fa) $(`#cont [data-a="${fa}"]`)?.focus({ preventScroll: true }); else if (fi) document.getElementById(fi)?.focus({ preventScroll: true }); } }
+  if (!$('#brujula').hidden && (ya || !apretado)) { const h = Br.html(e, w), t = Object.entries(Br.HOJAS).map(([k, n]) => `<button data-b="hoja:${k}" class="${Br.enHoja() === k ? 'on' : ''}">${n}</button>`).join(''); if (h + t !== bprevio) { const f = document.activeElement?.dataset?.b, fi = document.activeElement?.id; bprevio = h + t; $('#btabs').innerHTML = t; $('#bcont').innerHTML = h; if (f) $(`#brujula [data-b="${f}"]`)?.focus({ preventScroll: true }); else if (fi === 'ypr') $('#ypr')?.focus({ preventScroll: true }); } }
 }
 function barra() { if (e.cajas) { if (enfria > 0) return; w.apuro = 12; enfria = 45; aviso('¡A correr! Doce segundos a toda velocidad.'); sfx('compra'); } else { const listo = w.toca(); sfx('cafe'); if (listo) flota(-2.6, 1.6, -0.4, 'Listo', 'n'); } pinta(); }
 $('#accion').onclick = () => { despierta(); barra(); };
@@ -122,7 +130,7 @@ function portada() {
   const n = e.mision, T = MIS.length, fin = n >= T, nueva = !n && !e.cuenta.ventas, m = MIS[n];
   const etapas = ETAPAS.map((t, i) => `<div class="${i ? '' : fin ? 'ok' : 'on'}">${t}<small>${i ? 'Pronto' : fin ? 'Terminada' : `${n} de ${T}`}</small></div>`).join('');
   const lista = MIS.map((q, i) => `<div class="nv ${i < n ? 'ok' : i === n ? 'on' : ''}"><i>${i + 1}</i><div><b>${i <= n ? q.t : q.idea}</b><p>${i < n ? q.sabe : i === n ? q.pide + (q.u === '$' ? `: ${din(q.mide(e, w)[1])}` : '') : 'Bloqueado. Termina el nivel anterior.'}</p></div></div>`).join('');
-  $('#inicio').innerHTML = `<div class="logo"><h1>LA LUPE</h1><span>Aprende marketing llevando un café</span></div><div class="ini"><div class="eta">${etapas}</div>${verNiveles ? `<div class="nvs">${lista}</div>` : ''}<button class="jugar" data-i="jugar">${nueva ? 'Abrir el café' : 'Continuar'}<small>${fin ? `Sigue creciendo. Tienes ${din(e.dinero)}` : `Nivel ${n + 1}: ${m.t}${nueva ? '' : ` · ${din(e.dinero)}`}`}</small></button><div class="dos">${seguro ? '<button data-i="no">Mejor no</button><button class="ojo" data-i="borra">Sí, borrar mi avance</button>' : `<button data-i="niveles" aria-expanded="${verNiveles}">${verNiveles ? 'Ocultar niveles' : 'Ver niveles'}</button><button data-i="sonido">${suena() ? 'Quitar sonido' : 'Poner sonido'}</button>${nueva ? '' : '<button data-i="reinicia">Empezar de cero</button>'}`}</div></div>`;
+  $('#inicio').innerHTML = `<div class="logo"><h1>MERCADIA</h1><span>Aprende marketing con Café Sereno</span></div><div class="ini"><div class="eta">${etapas}</div>${verNiveles ? `<div class="nvs">${lista}</div>` : ''}<button class="jugar" data-i="jugar">${nueva ? 'Abrir el café' : 'Continuar'}<small>${fin ? `Sigue creciendo. Tienes ${din(e.dinero)}` : `Nivel ${n + 1}: ${m.t}${nueva ? '' : ` · ${din(e.dinero)}`}`}</small></button><div class="dos">${seguro ? '<button data-i="no">Mejor no</button><button class="ojo" data-i="borra">Sí, borrar mi avance</button>' : `<button data-i="niveles" aria-expanded="${verNiveles}">${verNiveles ? 'Ocultar niveles' : 'Ver niveles'}</button><button data-i="sonido">${suena() ? 'Quitar sonido' : 'Poner sonido'}</button>${nueva ? '' : '<button data-i="reinicia">Empezar de cero</button>'}`}</div></div>`;
   $('#inicio').classList.toggle('lista', verNiveles); if (verNiveles) { const l = $('.nvs'), o = l.querySelector('.on'); if (o) l.scrollTop = o.offsetTop - l.offsetTop - 60; }
 }
 function entra() {
@@ -131,7 +139,7 @@ function entra() {
 }
 const INI = {
   jugar: entra, niveles() { verNiveles = !verNiveles; }, sonido() { $('#son').click(); }, reinicia() { seguro = true; }, no() { seguro = false; },
-  borra() { for (const k in e) delete e[k]; Object.assign(e, B.nuevo()); Object.assign(w, { gente: [], colas: [[], [], [], []], ocupado: [0, 0, 0, 0], sillas: [], cubo: [], proxCanal: {}, t: 0, prox: 1, apuro: 0, manual: 0, ultimo: 0 }); junto = enfria = 0; ab = []; eligeAB = false; M.actualiza(e); inicio(); }
+  borra() { for (const k in e) delete e[k]; Object.assign(e, B.nuevo()); Object.assign(w, { gente: [], colas: [[], [], [], []], ocupado: [0, 0, 0, 0], sillas: [], cubo: [], proxCanal: {}, t: 0, prox: 1, apuro: 0, manual: 0, ultimo: 0 }); junto = enfria = 0; Tel.limpia(); Br.limpia(); ab = []; eligeAB = false; M.actualiza(e); inicio(); }
 };
 $('#inicio').onclick = v => { const k = v.target.closest('[data-i]')?.dataset.i; if (!k) return; despierta(); sfx('toque'); INI[k](); if (muestra) portada(); };
 $('#casa').onclick = () => { despierta(); sfx('toque'); inicio(); };
@@ -149,4 +157,4 @@ try {
   await M.iniciar(cv); const mide = () => M.medir(innerWidth, innerHeight); mide(); addEventListener('resize', mide); M.actualiza(e); pinta(); requestAnimationFrame(cuadro); $('#carga').classList.add('ya');
   const min = Math.min(60, (Date.now() - e.sello) / 60000); junto = e.cajas && min > 3 ? Math.round((e.ganaba || 0) * min * 0.15) : 0; inicio();
 } catch (x) { console.error(x); $('#carga span').textContent = 'No se pudo abrir el 3D en este navegador. Prueba con Chrome o Safari actualizado.'; }
-window.__lupe = { w, e, M, pinta, abre };
+window.__juego = { w, e, M, pinta, abre };
