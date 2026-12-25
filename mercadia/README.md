@@ -1,14 +1,21 @@
 # Mercadia
 
-Simulador en primera persona para aprender marketing. Diriges Café Sereno desde una oficina 3D durante 8 semanas. Necesita un servidor web (no abre con doble clic).
+Juego en primera persona para aprender marketing. Diriges Café Sereno desde una oficina 3D durante 8 semanas. Necesita un servidor web (no abre con doble clic).
 
-- `oficina.js`: escena 3D, personas, cámara y movimiento (three.js desde jsDelivr).
-- `juego.js`: conversaciones, juntas, teléfono, computadora y semanas.
+Las decisiones se toman con las manos: levantas expedientes y bolsas de la mesa, regateas, tachas cláusulas, firmas y apagas la luz para terminar la semana. En las conversaciones, las frases en amarillo se pueden cuestionar.
+
+- `juego.js`: conversaciones, teléfono, computadora, sucesos y semanas.
+- `mesa.js`: la junta sobre la mesa 3D.
+- `papeles.js`: deslizar, regatear, tachar, firmar y el ticket.
+- `oficina.js`: escena, personas, cámara, luz y acabado de imagen (three.js desde jsDelivr).
+- `sonido.js`: sonidos generados en el navegador.
 - `simulacion.js`: la economía. No toca pantalla, se puede probar con Node.
-- `lic.js`: lecciones que se consultan en Academia. `mae.js`, `doc.js` y `esp.js`: temario investigado para las siguientes etapas; el juego aún no los usa.
-- `gente/`: personas y movimientos.
+- `lic.js`: lecciones de Academia. `mae.js`, `doc.js` y `esp.js`: temario de las siguientes etapas; el juego aún no lo usa.
+- `escena/`: la oficina, con la luz ya calculada en Blender. `gente/`: personas y movimientos.
+- `taller/`: scripts con los que se construyó, iluminó y exportó la oficina. Son referencia: necesitan los modelos originales de Poly Haven, que no están en el repositorio.
 
-Controles: WASD y ratón, E para usar. En celular, dedo izquierdo camina y derecho mira; siempre en horizontal.
+Controles: WASD y ratón, E para usar. En la junta, 1, 2, 3, flechas y Enter. En celular, el pulgar izquierdo camina y el derecho mira; siempre en horizontal.
 
 ## Créditos
 Personas y animaciones: [Microsoft Rocketbox](https://github.com/microsoft/Microsoft-Rocketbox), licencia MIT (`gente/LICENCIA-ROCKETBOX.md`). Se convirtieron a GLB y se redujeron las texturas.
+Muebles, materiales y vista de la ciudad: [Poly Haven](https://polyhaven.com), CC0.

@@ -3,22 +3,32 @@
 <head>
 <meta charset="utf-8">
 <title>Mercadia</title>
-<meta name="claude:search" content="Mercadia es un simulador en primera persona y en español para aprender marketing. Diriges una marca de café desde una oficina 3D: analizas datos en la computadora, llamas a proveedores y bancos, y defines la estrategia en juntas con tu equipo.">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="claude:search" content="Videojuego en español para aprender marketing. En primera persona y con aspecto realista, diriges la marca de café Café Sereno durante 8 semanas desde una oficina 3D: hablas con tu equipo, armas la estrategia sobre la mesa de juntas, regateas por teléfono, pides créditos y revisas los números en tu computadora. Simulador de negocios.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:ital,wght@0,400..700;1,400..700&family=Martian+Mono:wght@400..700&family=Reenie+Beanie&display=swap">
 <link rel="stylesheet" href="estilo.css">
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 </head>
 <body>
 <div id="raiz">
-  <canvas id="lienzo"></canvas>
+  <canvas id="lienzo" aria-label="Oficina en primera persona"></canvas>
   <div id="mira"></div>
-  <div id="barra"><span id="b-sem"></span><span id="b-caja"></span><span id="b-cli"></span></div>
+  <div id="barra"></div>
   <div id="objetivo"></div>
-  <button id="usar" hidden></button>
+  <button id="usar" type="button" hidden></button>
   <div id="joy" hidden><i></i></div>
-  <div id="charla" hidden></div>
+  <div id="murmullo" hidden aria-live="polite"></div>
+  <div id="guia" hidden></div>
+  <div id="charla" hidden aria-live="polite"></div>
+  <div id="mano" hidden></div>
   <div id="equipo" hidden></div>
-  <div id="velo"><div><h1>Mercadia</h1><p id="carga">Preparando la oficina…</p><div id="menu"></div></div></div>
+  <div id="velo"><div class="portada">
+    <h1>Café Sereno</h1>
+    <p id="como">Abriendo la oficina</p>
+    <div id="carga"></div>
+    <div id="menu"></div>
+  </div></div>
 </div>
 <script src="lic.js"></script>
 <script type="module" src="juego.js"></script>
