@@ -2,6 +2,7 @@
 import * as B from './barrio.js';
 import * as T from './tratos.js';
 import { din } from './misiones.js';
+import { abiertas as abZ, cuenta as cuentaZ, ZONAS } from './ciudad.js';
 const { SEG, CAN } = B, COL = { est: '#d99a00', ofi: '#4b7bec', fam: '#e0487a' }, AZUL = '#4b7bec';
 const sig = x => (x < 0 ? '−' : '') + din(Math.abs(x)), corto = x => (x < 0 ? '−' : '') + '$' + (Math.abs(x) >= 1000 ? (Math.abs(x) / 1000).toFixed(Math.abs(x) >= 10000 ? 0 : 1) + ' mil' : Math.round(Math.abs(x)));
 export const HOJAS = { resumen: 'Resumen', clientes: 'Clientes', anuncios: 'Anuncios', dinero: 'Dinero', ysi: '¿Y si…?' };
@@ -23,11 +24,12 @@ export function apunta(ev) {   // cursor sobre las gráficas
 const hace = (e, t) => { const s = Math.round(e.t - t); return s < 25 ? 'ahora' : s < 90 ? `hace ${s} s` : `hace ${Math.round(s / 60)} min`; };
 const modulo = (k, n, d) => `<section class="mod"><h3>${n}</h3><p>${d}</p><button class="pr az" data-b="modulo:${k}">Conectar por ${din(B.CUOTA[k])}/min</button></section>`;
 const quitar = k => `<p class="pie">Este módulo cobra ${din(B.CUOTA[k])} por minuto. <button data-b="modulo:${k}">Desconectar</button></p>`;
+function empresa(e, g) { const l = e.ciudad ? abZ(e) : []; if (!l.length) return ''; const f = [['Café Sereno', g], ...l.map(k => [ZONAS[k].n, cuentaZ(e, k).gan])]; return bloque('Toda la empresa', barras(f.map(([n, v]) => [n, Math.max(0, v), sig(v)])) + (e.ciudad.inv ? `<p></p><p>Además pones ${din(e.ciudad.inv)} por minuto en la marca.</p>` : ''), 'Ganancia por minuto de cada local.'); }
 const V = {
   resumen(e, w) {
     const s = k => w.suma(k), m = w.minutos(), g = w.ganancia(), h = e.hist, G = h.map(x => [hace(e, x[0]), x[1]]), C = h.map(x => [hace(e, x[0]), x[2]]);
     return `<div class="fichas"><div><small>Ganancia por minuto</small><b class="${g < 0 ? 'mal' : ''}">${sig(g)}</b></div><div><small>Ventas por minuto</small><b>${(s('compran') / m).toFixed(1)}</b></div><div><small>Cada venta te deja</small><b>${din(B.margenVisita(w))}</b></div><div><small>Clientes frecuentes</small><b>${Math.floor(e.leales)}</b></div></div>`
-      + bloque('Embudo', barras([['Pasan', s('pasan'), s('pasan')], ['Se fijan', s('fijan'), s('fijan')], ['Entran', s('entran'), s('entran')], ['Compran', s('compran'), s('compran')], ['Se van por la fila', s('fila'), s('fila'), '#c93a2b']]), `Último minuto y medio. «Entran» también cuenta a quien llegó por anuncios o ya te conocía: ${s('vuelven')} compras fueron de clientes que volvieron.`)
+      + empresa(e, g) + bloque(e.ciudad ? 'Embudo de Café Sereno' : 'Embudo', barras([['Pasan', s('pasan'), s('pasan')], ['Se fijan', s('fijan'), s('fijan')], ['Entran', s('entran'), s('entran')], ['Compran', s('compran'), s('compran')], ['Se van por la fila', s('fila'), s('fila'), '#c93a2b']]), `Último minuto y medio. «Entran» también cuenta a quien llegó por anuncios o ya te conocía: ${s('vuelven')} compras fueron de clientes que volvieron.`)
       + bloque('Ganancia por minuto', linea('gan', G)) + bloque('Dinero en caja', linea('caja', C))
       + (h.length > 2 ? `<button class="ver" data-b="tabla">${tabla ? 'Ocultar tabla' : 'Ver como tabla'}</button>${tabla ? `<table><tr><th>Cuándo</th><th>Ganancia/min</th><th>Caja</th></tr>${h.slice().reverse().slice(0, 15).map(x => `<tr><td>${hace(e, x[0])}</td><td>${sig(x[1])}</td><td>${din(x[2])}</td></tr>`).join('')}</table>` : ''}` : '');
   },

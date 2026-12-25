@@ -94,16 +94,17 @@ function multitud() {
   const l = c => new T.MeshLambertMaterial({ color: c || '#fff' }), nueva = (n, g, m = l()) => { const i = new T.InstancedMesh(g, m, MAX); i.castShadow = true; i.receiveShadow = false; i.frustumCulled = false; i.count = 0; i.setColorAt(0, col.set('#fff')); escena.add(i); cuerpo[n] = i; };
   nueva('torso', new T.CapsuleGeometry(0.235, 0.3, 5, 14)); nueva('cabeza', new T.SphereGeometry(0.25, 18, 14)); const pelo = new T.SphereGeometry(0.272, 18, 12, 0, 6.29, 0, 1.75); nueva('pelo', pelo.rotateX(-0.5)); nueva('pierna', new T.CapsuleGeometry(0.085, 0.24, 3, 8).translate(0, -0.16, 0)); nueva('brazo', new T.CapsuleGeometry(0.065, 0.28, 3, 8).translate(0, -0.17, 0)); const oj = new T.SphereGeometry(0.03, 8, 6); nueva('ojos', mergeGeometries([oj.clone().translate(-0.085, 0.01, 0.235), oj.clone().translate(0.085, 0.01, 0.235)]), l('#2b2a3a'));
   nueva('mochila', new RoundedBoxGeometry(0.3, 0.38, 0.16, 2, 0.06)); nueva('maletin', new RoundedBoxGeometry(0.08, 0.24, 0.32, 2, 0.03), l('#6b4632')); nueva('sombrero', mergeGeometries([new T.CylinderGeometry(0.4, 0.4, 0.04, 20), new T.CylinderGeometry(0.2, 0.25, 0.2, 18).translate(0, 0.1, 0)]), l('#fff1c9')); nueva('vaso', mergeGeometries([new T.CylinderGeometry(0.075, 0.055, 0.17, 12), new T.CylinderGeometry(0.082, 0.082, 0.03, 12).translate(0, 0.09, 0)]), l('#fff'));
-  const c = new T.Shape(); c.moveTo(0, -0.16); c.bezierCurveTo(-0.28, 0.04, -0.13, 0.24, 0, 0.1); c.bezierCurveTo(0.13, 0.24, 0.28, 0.04, 0, -0.16); nueva('corazon', new T.ExtrudeGeometry(c, { depth: 0.07, bevelEnabled: false }), new T.MeshBasicMaterial({ color: '#ff3f6e' })); nueva('mandil', new RoundedBoxGeometry(0.36, 0.42, 0.05, 2, 0.02), l('#fff')); nueva('enojo', new T.OctahedronGeometry(0.11), new T.MeshBasicMaterial({ color: '#e23b3b' }));
+  const c = new T.Shape(); c.moveTo(0, -0.16); c.bezierCurveTo(-0.28, 0.04, -0.13, 0.24, 0, 0.1); c.bezierCurveTo(0.13, 0.24, 0.28, 0.04, 0, -0.16); nueva('corazon', new T.ExtrudeGeometry(c, { depth: 0.07, bevelEnabled: false }), new T.MeshBasicMaterial({ color: '#ff3f6e' })); nueva('mandil', new RoundedBoxGeometry(0.36, 0.42, 0.05, 2, 0.02), l('#fff')); nueva('ficha', new T.CylinderGeometry(0.13, 0.13, 0.05, 18)); nueva('enojo', new T.OctahedronGeometry(0.11), new T.MeshBasicMaterial({ color: '#e23b3b' }));
 }
 const mete = (n, x, y, z, rx = 0, ry = 0, rz = 0, c, e = 1) => { const i = cuerpo[n], k = i.count; if (k >= MAX) return; M.compose(v.set(x, y, z), q.setFromEuler(eu.set(rx, ry, rz)), uno.set(e, e, e)).premultiply(base); i.setMatrixAt(k, M); i.setColorAt(k, col.set(c || '#fff')); i.count++; };
 const el = (a, t) => a[Math.floor(t * 997) % a.length];
 function persona(p, t) {
-  const a = p.anda ? Math.sin(t * 10.5 + p.fase) : 0, br = p.anda ? Math.abs(Math.cos(t * 10.5 + p.fase)) * 0.05 : Math.sin(t * 2 + p.fase) * 0.008, s = p.sentado ? -0.2 : 0, h = 0.94 + (p.tono * 7 % 1) * 0.14; base.compose(v.set(p.x, br + s, p.z), q.setFromEuler(eu.set(0, p.giro, 0)), uno.set(h, h, h)); uno.set(1, 1, 1);
-  const piel = el(PIEL, p.tono), ropa = p.barista ? C.tinta : el(ROPA[p.s], p.tono + 0.3), pelo = el(PELO, p.tono + 0.61);
+  const a = p.anda ? Math.sin(t * 10.5 + p.fase) : 0, br = p.anda ? Math.abs(Math.cos(t * 10.5 + p.fase)) * 0.05 : Math.sin(t * 2 + p.fase) * 0.008, s = p.sentado ? -0.2 : 0, h = (0.94 + (p.tono * 7 % 1) * 0.14) * (p.esc || 1); base.compose(v.set(p.x, br + s, p.z), q.setFromEuler(eu.set(0, p.giro, 0)), uno.set(h, h, h)); uno.set(1, 1, 1);
+  const piel = p.eq ? p.eq[0] : el(PIEL, p.tono), ropa = p.eq ? p.eq[2] : p.barista ? C.tinta : el(ROPA[p.s], p.tono + 0.3), pelo = p.eq ? p.eq[1] : el(PELO, p.tono + 0.61);
   mete('torso', 0, 0.68, 0, 0, 0, 0, ropa); mete('cabeza', 0, 1.24, 0, 0, 0, a * 0.03, piel); mete('pelo', 0, 1.275, -0.02, 0, 0, a * 0.03, pelo); mete('ojos', 0, 1.24, 0);
   if (p.sentado) { mete('pierna', 0.1, 0.55, 0.05, -1.5, 0, 0, '#454673'); mete('pierna', -0.1, 0.55, 0.05, -1.5, 0, 0, '#454673'); } else { mete('pierna', 0.1, 0.42, 0, a * 0.75, 0, 0, '#454673'); mete('pierna', -0.1, 0.42, 0, -a * 0.75, 0, 0, '#454673'); }
-  const lleva = p.compro || p.barista; mete('brazo', 0.27, 0.86, 0, lleva ? -1.1 + a * 0.1 : -a * 0.7, 0, 0.18, ropa); mete('brazo', -0.27, 0.86, 0, p.barista ? -1.1 + Math.sin(t * 9 + p.fase) * 0.3 * p.ocupa : a * 0.7, 0, -0.18, ropa);
+  const lleva = p.compro || p.barista || p.eq; mete('brazo', 0.27, 0.86, 0, lleva ? -1.1 + a * 0.1 + (p.habla ? Math.sin(t * 7) * 0.35 - 0.3 : 0) : -a * 0.7, 0, 0.18, ropa); mete('brazo', -0.27, 0.86, 0, p.barista ? -1.1 + Math.sin(t * 9 + p.fase) * 0.3 * p.ocupa : a * 0.7, 0, -0.18, ropa);
+  if (p.eq) { for (let i = 0; i < p.fichas; i++) mete('ficha', -0.05, 1.01 + i * 0.06, 0.72, 0, 0, 0, C.mostaza); return; }
   if (p.compro) mete('vaso', 0.27, 0.86, 0.33, 0, 0, 0, C.crema);
   if (p.barista) { mete('mandil', 0, 0.62, 0.225, 0, 0, 0, p.color); mete('sombrero', 0, 1.44, 0, 0.1, 0, 0, p.color, 0.72); } else if (p.s === 'est') mete('mochila', 0, 0.76, -0.27, 0, 0, 0, el(['#2fb5a5', '#ff7d5a', '#7a6be0'], p.tono)); else if (p.s === 'ofi') mete('maletin', -0.34, 0.45, 0.02); else mete('sombrero', 0, 1.44, -0.02);
   if (p.leal || p.nuevoLeal) mete('corazon', 0, 1.82 + Math.sin(t * 3 + p.fase) * 0.05, 0, 0, Math.PI / 4 - p.giro, 0); if (p.enojo > 0) mete('enojo', 0, 1.85, 0, 0, t * 4, 0);
@@ -120,14 +121,60 @@ function mueveAutos(dt) { for (const c of coches) { let v = c.v; for (const o of
 /* ---------- cámara y dibujo ---------- */
 export function medir(w, h) { ancho = w; alto = h; render.setPixelRatio(Math.min(devicePixelRatio, 2) * dens); render.setSize(w, h, false); }
 const der = new T.Vector3(1, 0, -1).normalize(), fre = new T.Vector3(1, 0, 1).normalize();
+// En la junta y en la ciudad la cámara encuadra una maqueta dentro del hueco que deja libre el panel
+let foco = null, hueco = [0, 0, 1, 1];
+export const libre = (...a) => { hueco = a; }, miraZona = k => { if (foco) foco.z0 = k; }, enfocado = () => foco?.k || null;
 function encuadra(dt) {
+  if (foco) { const [x, y, a, b] = hueco, u = Math.max((foco.aw || foco.w) / a, (foco.ah || foco.h) / b), cx = (x + a / 2) * u, cy = (y + b / 2) * u; Object.assign(cam, { left: -cx, right: ancho * u - cx, top: cy, bottom: cy - alto * u }); const k = 1 - Math.exp(-dt * 9), d = foco.z0 ? CEN[foco.z0] : null; for (const [n, v] of [['ax', d ? foco.x + d[0] : foco.x], ['az', d ? d[1] : foco.z], ['aw', d ? 13.5 : foco.w], ['ah', d ? 11 : foco.h]]) foco[n] = foco[n] === undefined ? v : foco[n] + (v - foco[n]) * k;
+    cam.position.set(foco.ax, foco.y, foco.az).addScaledVector(DIR, 40); cam.lookAt(foco.ax, foco.y, foco.az); cam.updateProjectionMatrix(); cam.updateMatrixWorld(); return; }
   const k = 1 - Math.exp(-dt * 12); vista.x += (vista.mx - vista.x) * k; vista.z += (vista.mz - vista.z) * k; vista.zoom += (vista.mzoom - vista.zoom) * k; const h = Math.max(ancho / alto < 1 ? 11.2 : 8, 7.4 * alto / ancho) / vista.zoom, a = h * ancho / alto; Object.assign(cam, { left: -a, right: a, top: h, bottom: -h }); cam.position.set(vista.x, 0, vista.z).addScaledVector(DIR, 40); cam.lookAt(vista.x, 0, vista.z); cam.updateProjectionMatrix(); cam.updateMatrixWorld(); vista.h = h;
 }
-export function arrastra(dx, dy) { const k = 2 * vista.h / alto; vista.mx -= der.x * dx * k + fre.x * dy * k * 1.75; vista.mz -= der.z * dx * k + fre.z * dy * k * 1.75; vista.mx = Math.max(-13, Math.min(13, vista.mx)); vista.mz = Math.max(-9, Math.min(18, vista.mz)); }
+export function arrastra(dx, dy) { if (foco) return; const k = 2 * vista.h / alto; vista.mx -= der.x * dx * k + fre.x * dy * k * 1.75; vista.mz -= der.z * dx * k + fre.z * dy * k * 1.75; vista.mx = Math.max(-13, Math.min(13, vista.mx)); vista.mz = Math.max(-9, Math.min(18, vista.mz)); }
 export const acerca = f => { vista.mzoom = Math.max(0.6, Math.min(2.6, vista.mzoom * f)); };
 export function aPantalla(x, y, z) { v.set(x, y, z).project(cam); return [(v.x + 1) / 2 * ancho, (1 - v.y) / 2 * alto]; }
 const rayo = new T.Raycaster(), piso = new T.Plane(new T.Vector3(0, 1, 0), -0.6);
 export function aPiso(px, py) { rayo.setFromCamera(new T.Vector2(px / ancho * 2 - 1, 1 - py / alto * 2), cam); const r = rayo.ray.intersectPlane(piso, new T.Vector3()); return r ? [r.x, r.z] : [99, 99]; }
+/* ---------- maquetas: sala de juntas y ciudad ---------- */
+const XJ = 200, XC = -200, PUESTO = { ines: 2.75, kenji: 3.5, rodrigo: 4.35, amara: 5.1 }; let sala, ciudad, tren; const tiendas = {};
+const enPuesto = k => { const a = PUESTO[k]; return [XJ + Math.cos(a) * 2.05, Math.sin(a) * 2.05, -Math.PI / 2 - a]; };
+export const cabezaDe = k => { const [x, z] = enPuesto(k); return aPantalla(x, 1.75, z); };
+function haceSala() {
+  const o = new Obra(); o.caja(9, 0.3, 9, C.tinta, XJ, -0.36, 0); for (let i = 0; i < 9; i++) o.caja(0.94, 0.06, 8.8, i % 2 ? '#d9a066' : '#e2ad74', XJ - 3.92 + i * 0.98, -0.06, 0);
+  o.caja(9, 3.3, 0.24, '#5b7fd9', XJ, 0, -4.4); o.caja(0.24, 3.3, 9, '#6d8fe3', XJ - 4.4, 0, 0); o.caja(9.1, 0.14, 0.4, C.tinta, XJ, 3.3, -4.4); o.caja(0.4, 0.14, 9.1, C.tinta, XJ - 4.4, 3.3, 0); o.caja(8.8, 0.3, 0.08, '#fff', XJ, 0, -4.26); o.caja(0.08, 0.3, 8.8, '#fff', XJ - 4.26, 0, 0);
+  for (const z of [-1.7, 1.9]) { o.caja(0.1, 1.7, 2.2, '#fff', XJ - 4.27, 1.1, z); o.caja(0.12, 1.5, 0.95, '#aee9f5', XJ - 4.25, 1.2, z - 0.52); o.caja(0.12, 1.5, 0.95, '#aee9f5', XJ - 4.25, 1.2, z + 0.52); }
+  o.suave(4.1, 2, 0.1, C.tinta, XJ + 0.9, 0.95, -4.22, 0, 0.05); o.caja(3.9, 1.8, 0.04, '#fff', XJ + 0.9, 1.05, -4.17);
+  for (const [w, h, c, x, y] of [[0.42, 0.5, C.menta, -0.6, 1.3], [0.42, 0.8, C.mostaza, -0.05, 1.3], [0.42, 1.15, C.coral, 0.5, 1.3], [1, 0.1, '#9aa3bf', 1.8, 2.3], [1.2, 0.1, '#9aa3bf', 1.9, 2], [0.8, 0.1, '#9aa3bf', 1.7, 1.7]]) o.caja(w, h, 0.03, c, XJ + x, y, -4.14);
+  o.pon(new T.CylinderGeometry(1.75, 1.75, 0.03, 40), '#f7678f', XJ, 0.02, 0).pon(new T.CylinderGeometry(2.9, 2.9, 0.02, 48), '#fbd3dc', XJ, 0.01, 0); o.cil(0.25, 0.75, C.tinta, XJ, 0, 0, 0.18); o.cil(1.45, 0.13, '#f0c48e', XJ, 0.75, 0, 1.45, 40); o.cil(1.47, 0.05, C.madera, XJ, 0.74, 0, 1.47, 40);
+  for (const k in PUESTO) { const [x, z, g] = enPuesto(k); silla(o, x, z, g, C.crema); } silla(o, XJ + 1.45, 1.45, Math.PI * 1.25, C.coral);
+  o.suave(0.6, 0.03, 0.42, '#cfd5df', XJ + 0.55, 0.89, 0.5, Math.PI / 4, 0.01); o.pon(new RoundedBoxGeometry(0.6, 0.4, 0.03, 2, 0.01), '#cfd5df', XJ + 0.42, 1.08, 0.37, Math.PI / 4, -0.25); for (const [x, z, c] of [[0.9, -0.15, '#fff'], [-0.25, 0.85, C.menta], [0.1, -0.35, C.rosa]]) o.cil(0.07, 0.14, c, XJ + x, 0.88, z, 0.085, 12); o.caja(0.5, 0.015, 0.36, '#fff', XJ - 0.15, 0.89, 0.2, 0.4);
+  o.cil(0.3, 0.5, C.coral, XJ - 3.6, 0, -3.6, 0.38); for (let i = 0; i < 7; i++) o.bola(0.36, ['#5fbf6b', '#78cf74', '#54b265'][i % 3], XJ - 3.6 + Math.cos(i * 0.9) * 0.3, 0.85 + (i % 3) * 0.32, -3.6 + Math.sin(i * 0.9) * 0.3, 1.1); o.suave(0.9, 1.5, 0.5, C.madera, XJ + 3.8, 0, -3.95, 0, 0.04); for (let i = 0; i < 6; i++) o.caja(0.1, 0.36, 0.3, [C.coral, C.mostaza, C.menta][i % 3], XJ + 3.5 + i * 0.12, 1.5, -3.95);
+  return o.hecha();
+}
+const CEN = { fin: [-6, -6], uni: [6, -6], tren: [-6, 6], jar: [6, 6] };
+function haceCiudad() {
+  const o = new Obra(), g = new T.Group(); o.caja(26, 0.5, 26, '#7fbf66', XC, -0.75, 0); o.caja(25.6, 0.1, 25.6, C.calle, XC, -0.27, 0); for (let i = -11; i < 12; i += 2.2) { if (Math.abs(i) < 2) continue; o.caja(1, 0.02, 0.14, '#ffe9a8', XC + i, -0.17, 0); o.caja(0.14, 0.02, 1, '#ffe9a8', XC, -0.17, i); }
+  for (const k in CEN) { const [x, z] = CEN[k]; o.suave(10, 0.24, 10, C.banq, XC + x, -0.2, z, 0, 0.1); o.caja(8, 0.04, 8, { fin: '#dfe3ee', uni: '#a9dd86', tren: '#ddd0bd', jar: '#9ed979' }[k], XC + x, 0.03, z); }
+  const X = XC; const torre = (x, z, w, h, c, c2) => { o.caja(w, h, w, c, X + x, 0, z); for (let y = 0.7; y < h - 0.5; y += 0.8) { o.caja(w - 0.4, 0.42, 0.05, c2, X + x, y, z + w / 2); o.caja(0.05, 0.42, w - 0.4, c2, X + x + w / 2, y, z); } o.caja(w + 0.12, 0.14, w + 0.12, C.tinta, X + x, h, z); };
+  torre(-8.2, -8.2, 2.6, 7.4, '#6d8fe3', '#c5ecf7'); torre(-4.4, -8.6, 2.1, 5.4, '#2fb5a5', '#c9f3e8'); torre(-8.7, -4.4, 2.1, 4.6, '#8b7be0', '#d9d2ff'); o.cil(0.05, 1.6, '#d8343f', X - 8.2, 7.4, -8.2, 0.03, 6);
+  o.caja(5.6, 2, 2.4, '#ffe0b0', X + 5.6, 0, -8.6); o.caja(5.9, 0.2, 2.7, '#c65d49', X + 5.6, 2, -8.6); for (let i = 0; i < 6; i++) o.cil(0.13, 1.8, '#fff', X + 3.4 + i * 0.88, 0.1, -7.1, 0.13, 10); o.caja(5.2, 0.24, 0.9, '#fff', X + 5.6, 1.9, -7.1); o.cil(1, 0.5, '#ffe0b0', X + 5.6, 2.2, -8.6, 1, 20); o.pon(new T.SphereGeometry(1, 20, 10, 0, 6.29, 0, 1.57), C.coral, X + 5.6, 2.7, -8.6); torre(9.3, -4.6, 1.8, 2.8, '#f7a531', '#fff1c9');
+  for (const [x, z, c] of [[3.6, 3.6, C.rosa], [6.6, 3.4, C.mostaza], [9.4, 4, C.azul], [3.4, 7, C.menta]]) { o.caja(1.7, 1.2, 1.6, '#fff8ea', X + x, 0, z); o.pon(new T.ConeGeometry(1.45, 1, 4), c, X + x, 1.7, z, Math.PI / 4); o.caja(0.36, 0.7, 0.05, '#8a5534', X + x, 0, z + 0.8); }
+  for (const [x, z, e] of [[8, 6.4, 0.8], [9.6, 7.6, 0.9], [5, 5.2, 0.65], [9.7, 9.6, 0.8], [3, 9.4, 0.7], [2.8, -3.4, 0.6], [9.6, -9.6, 0.8], [2.6, -9.6, 0.7], [3.8, -4.6, 0.55], [-2.6, -5.6, 0.55], [-3, 9.6, 0.7], [-9.6, 9.6, 0.7]]) arbol(o, X + x, z, e);
+  o.caja(9.6, 0.05, 1.3, '#8f7f6d', X - 6, 0.06, 2.7); for (const z of [2.35, 3.05]) o.caja(9.6, 0.06, 0.08, '#dfe3ee', X - 6, 0.1, z); for (let i = 0; i < 12; i++) o.caja(0.16, 0.04, 1.1, '#6b4632', X - 10.4 + i * 0.8, 0.08, 2.7); o.caja(7, 0.35, 1.5, '#fff3dc', X - 6, 0.05, 4.4); o.caja(3.2, 1.7, 1.6, '#e0745a', X - 8.6, 0, 6.4); o.caja(3.5, 0.2, 1.9, C.tinta, X - 8.6, 1.7, 6.4); o.caja(0.8, 3, 0.8, '#e0745a', X - 9.6, 0, 6.4); o.pon(new T.ConeGeometry(0.75, 0.8, 4), C.tinta, X - 9.6, 3.4, 6.4, Math.PI / 4); for (const x of [-9, -6, -3]) o.cil(0.06, 1.3, C.tinta, X + x, 0.4, 4.7, 0.06, 6); o.caja(7, 0.1, 1.2, C.menta, X - 6, 1.7, 4.6);
+  o.cil(1.5, 0.2, '#e6ded2', X, -0.2, 0, 1.4, 28); tienda(o, X, 0, 1, 0.85); g.add(o.hecha()); const t = new Obra(); for (let i = 0; i < 3; i++) { t.suave(2.1, 0.85, 0.85, i ? '#fff' : C.coral, i * -2.25, 0.2, 0, 0, 0.12); t.caja(1.7, 0.3, 0.88, '#69c3dd', i * -2.25, 0.62, 0); t.caja(2, 0.12, 0.9, C.coral, i * -2.25, 0.3, 0); } tren = t.hecha(); tren.position.set(X - 6, 0.08, 2.7); g.add(tren); return g;
+}
+function tienda(o, x, z, niv, e = 1) { const w = (1.7 + niv * 0.42) * e, h = (1.1 + niv * 0.24) * e; o.caja(w, h, w, C.coral, x, 0, z); o.caja(w + 0.14, 0.12, w + 0.14, C.tinta, x, h, z); o.caja(w * 0.7, h * 0.5, 0.05, '#bff0f7', x, 0.25, z + w / 2); o.caja(0.05, h * 0.5, w * 0.7, '#bff0f7', x + w / 2, 0.25, z); const n = 6; for (let i = 0; i < n; i++) { const c = i % 2 ? '#fff' : C.menta, q = -w / 2 + w / n * (i + 0.5); o.caja(w / n, 0.07, 0.4, c, x + q, h * 0.72, z + w / 2 + 0.2); o.caja(0.4, 0.07, w / n, c, x + w / 2 + 0.2, h * 0.72, z + q); } o.cil(0.3 * e, 0.42 * e, '#fff', x, h + 0.12, z, 0.38 * e); o.cil(0.33 * e, 0.05, '#7b4b34', x, h + 0.12 + 0.4 * e, z, 0.33 * e); }
+const LUGAR = k => [XC + CEN[k][0] + 1.6, CEN[k][1] + 1.7];
+export const pinDe = k => { const [x, z] = LUGAR(k); return aPantalla(x, (tiendas[k]?.niv ? 2.3 + tiendas[k].niv * 0.3 : 1.7), z); };
+export function pone(k, e) {
+  if ((foco?.k || null) !== k) { foco = k === 'junta' ? { k, x: XJ, z: -0.5, y: 0.9, w: 7.6, h: 6.2 } : k === 'ciudad' ? { k, x: XC, z: 0, y: 1.4, w: 34, h: 21 } : null; const x = foco?.x || 0; sol.position.x = x - 9; sol.target.position.x = x; sol.target.position.z = foco ? 0 : 4; sol.position.z = foco ? 5 : 9; if (k === 'junta' && !sala) escena.add(sala = haceSala()); if (k === 'ciudad' && !ciudad) escena.add(ciudad = haceCiudad()); }
+  if (k !== 'ciudad') return; for (const q in CEN) { const niv = e.ciudad.z[q].niv, t = tiendas[q]; if (t && t.niv === niv) continue; if (t) { ciudad.remove(t.m); t.m.geometry.dispose(); } const o = new Obra(), [x, z] = LUGAR(q); if (niv) tienda(o, 0, 0, niv); else { o.cil(0.06, 1.3, C.madera, 0, 0, 0, 0.06, 8); o.pon(new RoundedBoxGeometry(1.2, 0.7, 0.08, 2, 0.03), '#fff', 0, 1.2, 0, Math.PI / 4); o.pon(new RoundedBoxGeometry(0.8, 0.12, 0.09, 2, 0.03), C.coral, 0.01, 1.2, 0.01, Math.PI / 4); } const m = o.hecha(); m.position.set(x, 0.06, z); if (t) m.userData.brinca = 1; tiendas[q] = { niv, m }; ciudad.add(m); }
+}
+export function zonaEn(px, py) { const [x, z] = aPiso(px, py), a = x - XC; if (Math.abs(a) > 12 || Math.abs(z) > 12) return null; return Object.keys(CEN).find(k => Math.sign(CEN[k][0]) === Math.sign(a) && Math.sign(CEN[k][1]) === Math.sign(z)); }
+const andan = Array.from({ length: 64 }, (_, i) => ({ tono: i * 0.377 % 1, fase: i * 1.7, anda: 1, esc: 0.72, v: 0.55 + (i % 5) * 0.09, d: i % 2 ? 1 : -1 }));
+function genteCiudad(e, t, gente, ventas) {
+  const L = 9.2, P = L * 4; let i = 0; for (const k in CEN) { const n = Math.min(15, 5 + Math.round(ventas(k) / 8)), [cx, cz] = CEN[k]; for (let j = 0; j < n && i < andan.length; j++, i++) { const p = andan[i]; let u = ((p.fase * 7 + t * p.v * p.d) % P + P) % P; const l = Math.floor(u / L); u = u % L - L / 2; const q = L / 2; [p.x, p.z] = [[u, -q], [q, u], [-u, q], [-q, -u]][l]; p.x += XC + cx; p.z += cz; p.giro = [1.57, 0, -1.57, Math.PI][l] + (p.d < 0 ? Math.PI : 0); p.s = gente[k][j % 4]; p.compro = ventas(k) > 0 && j % 3 === 0; persona(p, t); } }
+  tren.position.x = XC - 6 + Math.max(-1, Math.min(1, Math.sin(t * 0.35) * 2.2)) * 1.9;
+}
 export async function iniciar(canvas) {
   render = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }); render.shadowMap.enabled = true; render.shadowMap.type = T.PCFSoftShadowMap;
   escena.add(new T.HemisphereLight('#eaf4ff', '#e9c9a0', 2.1)); sol = new T.DirectionalLight('#fff0d0', 2.3); sol.position.set(-9, 19, 9); sol.target.position.set(0, 0, 4); sol.castShadow = true; sol.shadow.mapSize.set(2048, 2048); sol.shadow.bias = -0.0008; sol.shadow.normalBias = 0.03; Object.assign(sol.shadow.camera, { left: -24, right: 24, top: 20, bottom: -20, near: 1, far: 60 }); escena.add(sol, sol.target);
@@ -135,11 +182,13 @@ export async function iniciar(canvas) {
   barrio(); local(); multitud(); autos();
 }
 let tiempos = [];
-export function dibuja(w, dt, t) {
-  encuadra(dt); mueveAutos(dt); for (const n in cuerpo) cuerpo[n].count = 0;
-  for (const p of w.gente) persona(p, t); for (let i = 0; i < w.e.cajas; i++) { baristas[i].ocupa = w.colas[i][0]?.listo ? 1 : 0; persona(baristas[i], t); }
-  for (const n in cuerpo) { cuerpo[n].instanceMatrix.needsUpdate = true; if (cuerpo[n].instanceColor) cuerpo[n].instanceColor.needsUpdate = true; }
-  for (const m of [...Object.values(partes), rotulo.m, rivalG]) if (m?.userData.brinca) { const k = m.userData.brinca -= dt * 1.6; if (k <= 0) { m.userData.brinca = 0; m.scale.setScalar(1); } else { const s = 1 + Math.sin(k * 16) * 0.12 * k; m.scale.set(1, s, 1); } }
-  render.render(escena, cam);
+export function dibuja(w, dt, t, x) {
   if (dt < 0.1) { tiempos.push(dt); if (tiempos.length > 70) { const m = tiempos.sort((a, b) => a - b)[35]; tiempos = []; if (m > 0.027 && dens > 0.55) { dens -= 0.15; medir(ancho, alto); } } }
+  encuadra(dt); if (!foco) mueveAutos(dt); for (const n in cuerpo) cuerpo[n].count = 0;
+  if (foco?.k === 'junta') for (const k in x.equipo) { const [a, b, g] = enPuesto(k); persona({ x: a, z: b, giro: g, tono: 0.02, fase: a, sentado: 1, eq: x.equipo[k], habla: x.habla === k, fichas: x.fichas(k), s: 'est' }, t); }
+  else if (foco) genteCiudad(w.e, t, x.gente, x.ventas);
+  else for (const p of w.gente) persona(p, t); if (!foco) for (let i = 0; i < w.e.cajas; i++) { baristas[i].ocupa = w.colas[i][0]?.listo ? 1 : 0; persona(baristas[i], t); }
+  for (const n in cuerpo) { cuerpo[n].instanceMatrix.needsUpdate = true; if (cuerpo[n].instanceColor) cuerpo[n].instanceColor.needsUpdate = true; }
+  for (const m of [...Object.values(partes), ...Object.values(tiendas).map(q => q.m), rotulo.m, rivalG]) if (m?.userData.brinca) { const k = m.userData.brinca -= dt * 1.6; if (k <= 0) { m.userData.brinca = 0; m.scale.setScalar(1); } else { const s = 1 + Math.sin(k * 16) * 0.12 * k; m.scale.set(1, s, 1); } }
+  render.render(escena, cam);
 }
