@@ -1,0 +1,87 @@
+'use strict';
+const DOC = {
+  id: 'doc', nombre: 'Doctorado', icono: '🔬', color: '#c792ff', lema: 'Crear conocimiento nuevo',
+  intro: 'El doctorado no es «saber más marketing», es investigar: dominar teoría y métodos, aprobar un examen de candidatura y producir una tesis original. Aquí jugarás ese camino.',
+  niveles: [
+    { t: 'El lenguaje de la teoría', tipo: 'parejas', cliente: 'Tu directora de tesis: «Define bien antes de medir».',
+      lec: ['Un <b>constructo</b> es un concepto que no se ve directo (lealtad, confianza) y se mide con indicadores.',
+        '<b>Confiabilidad</b>: la medida es consistente. <b>Validez</b>: mide lo que dice medir.',
+        '<b>Mediador</b>: explica cómo o por qué X afecta a Y. <b>Moderador</b>: cambia cuándo o cuánto lo afecta.'],
+      pares: [['Constructo', 'Concepto abstracto que se mide con indicadores'], ['Confiabilidad', 'La medida da resultados consistentes'], ['Validez de constructo', 'La medida capta el concepto que dice captar'],
+        ['Mediador', 'Explica el mecanismo entre causa y efecto'], ['Moderador', 'Cambia la fuerza o el sentido del efecto'], ['Validez interna', 'Se puede atribuir el efecto a la causa'],
+        ['Validez externa', 'El resultado se generaliza a otros contextos'], ['Hipótesis', 'Predicción que los datos pueden contradecir'], ['Operacionalización', 'Definir cómo se medirá un concepto']] },
+    { t: 'Grandes teorías del consumidor', tipo: 'quiz', cliente: 'Seminario de lectura: defiende qué teoría explica cada caso.',
+      lec: ['<b>Teoría prospectiva</b> (Kahneman y Tversky): juzgamos ganancias y pérdidas desde un punto de referencia; las pérdidas pesan más.',
+        '<b>Procesos duales</b>: un sistema rápido e intuitivo y otro lento y deliberado.',
+        '<b>ELM</b> (Petty y Cacioppo): persuasión por ruta central (argumentos, alta implicación) o periférica (señales, baja implicación).',
+        '<b>Nivel de construcción</b> (Trope y Liberman): lo lejano se piensa abstracto («por qué»); lo cercano, concreto («cómo»).'],
+      pool: [
+        ['«No pierdas tu descuento» funciona más que «gana un descuento». Teoría:', ['Prospectiva (aversión a la pérdida)', 'Nivel de construcción', 'Difusión'], 'El encuadre como pérdida puede pesar más, según el contexto.'],
+        ['Alguien compara especificaciones de un auto con lupa. Ruta:', ['Central', 'Periférica', 'Ninguna'], 'Alta implicación: pesan los argumentos.'],
+        ['Eliges un chicle porque el envase es bonito. Ruta:', ['Periférica', 'Central', 'Analítica'], 'Baja implicación: basta una señal.'],
+        ['Un viaje dentro de un año se piensa en «aventura»; el de mañana en «maletas». Es…', ['Nivel de construcción', 'Aversión a la pérdida', 'Efecto halo'], 'La distancia psicológica cambia la abstracción.'],
+        ['Comprar por impulso sin pensar encaja con…', ['El sistema rápido', 'El sistema lento', 'La ruta central'], 'Intuitivo y automático.'],
+        ['Una teoría científica útil debe…', ['Poder ser contradicha por datos', 'Explicar cualquier resultado posible', 'No hacer predicciones'], 'Falsabilidad.'],
+        ['Una contribución teórica es…', ['Explicar algo nuevo: mecanismo, condición o relación', 'Repetir una encuesta sin pregunta', 'Un eslogan'], 'Las revistas exigen avanzar la teoría.']
+      ] },
+    { t: 'Detective de diseños', tipo: 'quiz', n: 6, cliente: 'Eres revisor anónimo de una revista. Encuentra la falla.',
+      lec: ['Un experimento necesita <b>asignación aleatoria</b>, grupo de control y manipular una sola cosa a la vez.',
+        '<b>Confusor</b>: variable que cambia junto con tu causa y puede explicar el efecto.',
+        '<b>Diseño factorial</b> (2×2): permite ver efectos principales e <b>interacciones</b>.'],
+      pool: [
+        ['El grupo con anuncio nuevo respondió en diciembre y el control en marzo. Falla:', ['La temporada se confunde con el anuncio', 'Hay grupo de control', 'El anuncio es nuevo'], 'No sabes si fue el anuncio o la Navidad.'],
+        ['Quienes eligieron ver el video compraron más. Falla:', ['Autoselección', 'Falta de video', 'Demasiado azar'], 'Quizá ya estaban más interesados.'],
+        ['Cambian precio y color a la vez en el tratamiento. Falla:', ['No se puede separar qué causó el efecto', 'Faltan colores', 'Nada'], 'Dos manipulaciones confundidas.'],
+        ['En un 2×2, el humor ayuda a marcas conocidas y daña a desconocidas. Hay…', ['Interacción', 'Solo efecto principal', 'Error de medida'], 'El efecto depende del otro factor.'],
+        ['Los participantes adivinan la hipótesis y «ayudan». Problema:', ['Características de la demanda', 'Endogamia', 'Atrición'], 'Responden a lo que creen que se busca.'],
+        ['Abandonan muchos más del grupo tratamiento que del control. Riesgo:', ['Atrición diferencial', 'Exceso de poder', 'Ninguno'], 'Los grupos dejan de ser comparables.'],
+        ['Solo estudiantes de una universidad. Limita sobre todo…', ['La validez externa', 'La aleatorización', 'La aritmética'], 'Puede no generalizarse.'],
+        ['Muestra diminuta y efecto pequeño esperado. Problema:', ['Poco poder estadístico', 'Demasiada precisión', 'Sobra control'], 'Probablemente no detectes el efecto, o lo exageres.']
+      ] },
+    { t: 'Causalidad sin experimento', tipo: 'clasificar', cliente: 'No puedes aleatorizar. Elige el método correcto.',
+      lec: ['<b>Endogeneidad</b>: la variable explicativa se correlaciona con el error (variables omitidas, medición con error, causalidad inversa).',
+        '<b>Variables instrumentales</b>: algo que mueve X y solo afecta a Y a través de X.',
+        '<b>Diferencias en diferencias</b>: compara el cambio antes/después de un grupo afectado contra uno no afectado (supone tendencias paralelas).',
+        '<b>Regresión discontinua</b>: compara justo arriba y abajo de un umbral. <b>Experimento</b>: tú asignas al azar.'],
+      pregunta: '¿Qué diseño es el más natural?', cats: ['Experimento aleatorio', 'Diferencias en diferencias', 'Regresión discontinua', 'Variable instrumental'],
+      items: [['Puedes mostrar al azar dos versiones de la app', 0], ['Puedes sortear quién recibe un cupón', 0], ['Puedes asignar al azar mensajes en tu correo', 0],
+        ['Una ciudad prohíbe un tipo de anuncio y la vecina no', 1], ['Una cadena cambia empaques solo en el norte a partir de junio', 1], ['Una ley sube un impuesto en un estado y no en el de al lado', 1],
+        ['El envío es gratis a partir de $500 de compra y quieres ver su efecto en recompra', 2, 'Umbral. Ojo: si la gente acomoda su carrito para pasarlo, el supuesto falla.'], ['Nivel VIP automático al llegar a 1,000 puntos', 2], ['Una reseña de 4.25 se muestra como 4.5 estrellas y 4.24 como 4', 2],
+        ['El precio depende de la demanda, pero un choque en el costo de la materia prima lo mueve por fuera', 3], ['La lluvia al azar cambia cuánta gente ve tu anuncio exterior y no afecta la compra por otra vía', 3], ['El tipo de cambio mueve el costo de importar, y con él el precio, sin tocar los gustos', 3]] },
+    { t: 'Modelos cuantitativos', tipo: 'calculo', cliente: 'Tu comité pide que modeles la elección y la adopción.',
+      lec: ['<b>Logit multinomial</b>: probabilidad de elegir i = exp(Uᵢ) ÷ suma de exp(Uⱼ). Si te doy directamente los valores exp(U), basta dividir.',
+        '<b>Bass</b>: adoptantes del periodo = (p + q × N/M) × (M − N), con M = mercado potencial y N = quienes ya adoptaron.',
+        'En un modelo log-log, el coeficiente del precio es la <b>elasticidad</b>.'],
+      gens: [
+        () => { const a = azar(2, 6), b = azar(1, 4), c = 10 - a - b > 0 ? 10 - a - b : 1, t = a + b + c; return { q: `Logit: exp(U) de tres marcas = ${a}, ${b}, ${c}. ¿Probabilidad de elegir la primera?`, r: a / t * 100, u: '%', mal: [a * 10 + 5, a / (b + c) * 100], e: `${a} ÷ (${a}+${b}+${c}).` }; },
+        () => { const M = 10000, N = uno([1000, 2000, 4000, 5000]), p = uno([0.01, 0.02, 0.03]), q = uno([0.3, 0.4, 0.5]); return { q: `Bass: M=10,000, N=${N}, p=${p}, q=${q}. ¿Nuevos adoptantes este periodo?`, r: (p + q * N / M) * (M - N), mal: [p * (M - N), (p + q) * (M - N), q * N], e: `(${p} + ${q}×${N / M}) × ${M - N}.` }; },
+        () => { const e = uno([1.2, 1.5, 2, 2.5, 3]), s = uno([4, 10, 20]); return { q: `Elasticidad precio = −${e}. Si subes ${s / 2}% el precio, ¿cuánto caen las ventas (aprox.)?`, r: e * s / 2, u: '%', mal: [s / 2, s / 2 / e], e: `${e} × ${s / 2}%.` }; }
+      ] },
+    { t: 'Ciencia honesta', tipo: 'rapido', seg: 18, cliente: 'Tus datos «casi» salen. La tentación toca la puerta.',
+      lec: ['<b>p-hacking</b>: probar análisis hasta que algo salga significativo. <b>HARKing</b>: inventar la hipótesis después de ver resultados y presentarla como previa.',
+        '<b>Prerregistro</b>: escribir hipótesis y análisis antes de los datos. <b>Replicación</b>: repetir para ver si se sostiene.',
+        'El <b>valor p</b> es la probabilidad de datos así o más extremos <i>si la hipótesis nula fuera cierta</i>. No es la probabilidad de que tu hipótesis sea verdad.'],
+      pool: [
+        vf('p = 0.03 significa que hay 97% de probabilidad de que tu teoría sea cierta.', false, 'El valor p no mide eso.'),
+        vf('Prerregistrar el análisis reduce el margen para p-hacking.', true, 'Las decisiones quedan escritas antes.'),
+        vf('Quitar participantes hasta que p baje de .05 es válido si no lo dices.', false, 'Es mala conducta.'),
+        vf('Un resultado significativo puede ser demasiado pequeño para importar.', true, 'Reporta el tamaño del efecto.'),
+        vf('Probar 20 resultados sin efecto real hace probable que alguno salga «significativo».', true, 'Comparaciones múltiples.'),
+        vf('Una replicación fallida prueba que hubo fraude.', false, 'Puede ser azar, contexto o poder insuficiente.'),
+        vf('No encontrar efecto significativo demuestra que no existe.', false, 'Puede faltar poder.'),
+        vf('Explorar datos está bien si se reporta como exploratorio.', true, 'La clave es la transparencia.'),
+        vf('Los intervalos de confianza informan sobre la incertidumbre de la estimación.', true, 'Complementan al valor p.'),
+        vf('Un metaanálisis combina resultados de varios estudios.', true, 'Aunque sufre si solo se publica lo positivo.')
+      ] },
+    { t: 'Defensa de tesis', tipo: 'jefe', cliente: 'El sínodo entra. Respira.',
+      lec: ['Preguntas del sínodo: teoría, método, causalidad y honestidad. <b>3 vidas.</b>'],
+      pool: [
+        ['«¿Cuál es su contribución?» La mejor respuesta:', ['Qué sabemos ahora que antes no, y por qué importa', 'Que la tesis tiene muchas páginas', 'Que usé software caro'], 'Contribución = avance de conocimiento.'],
+        ['«¿No podría ser causalidad inversa?»', ['Explico mi estrategia de identificación y sus supuestos', 'Digo que la correlación basta', 'Cambio de tema'], 'Hay que defender cómo aíslas la causa.'],
+        ['Un instrumento válido debe ser…', ['Relevante y ajeno al error del resultado', 'Cualquier variable disponible', 'Igual a Y'], 'Relevancia y exclusión.'],
+        ['«Su mediación es solo correlacional.» Lo fortalecería…', ['Manipular también el mediador', 'Quitar el mediador', 'Repetir la frase'], 'Da evidencia causal del mecanismo.'],
+        ['Una limitación de tu tesis:', ['La reconozco y propongo cómo estudiarla', 'No tiene ninguna', 'La oculto'], 'Toda investigación tiene límites.'],
+        ['En diferencias en diferencias, el supuesto clave es…', ['Tendencias paralelas sin el tratamiento', 'Grupos idénticos en nivel', 'Que no pase el tiempo'], 'Los niveles pueden diferir; las tendencias no deberían.']
+      ] }
+  ]
+};
