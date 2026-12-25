@@ -102,24 +102,51 @@ cv.addEventListener('pointermove', v => { const p = ded.get(v.pointerId); if (!p
 const suelta = v => { if (ded.delete(v.pointerId) && v.type === 'pointerup' && !ded.size && movio <= 7) toca(v.clientX, v.clientY); sep = 0; }; cv.addEventListener('pointerup', suelta); cv.addEventListener('pointercancel', suelta);
 cv.addEventListener('wheel', v => { v.preventDefault(); M.acerca(Math.exp(-v.deltaY * 0.0012)); }, { passive: false });
 function toca(x, y) {
+  if (muestra) return;
   let mejor = null, d = 34; for (const p of w.gente) { const [a, b] = M.aPantalla(p.x, 0.8, p.z), k = Math.hypot(a - x, (b - y) * 0.7); if (k < d) { d = k; mejor = p; } }
   const [px, pz] = M.aPiso(x, y); if (Math.abs(px) < 6 && pz > -4.6 && pz < 0.35 && (!mejor || !e.cajas)) return barra();
   sigue = mejor; if (mejor) { mejor.hasta = w.t + 4.5; sfx('toque'); $('#globo').innerHTML = `<small>${pt(mejor.s)}${{ est: 'Estudiante', ofi: 'Trabaja en oficina', fam: 'Familia del barrio' }[mejor.s]}</small><span></span>`; } else $('#globo').hidden = true;
 }
-addEventListener('keydown', v => { if (v.target.tagName === 'INPUT') return; const f = { ArrowLeft: [60, 0], ArrowRight: [-60, 0], ArrowUp: [0, 60], ArrowDown: [0, -60] }[v.key]; if (f) M.arrastra(...f); else if (v.key === 'Escape') abre(null); });
+addEventListener('keydown', v => { if (muestra || v.target.tagName === 'INPUT') return; const f = { ArrowLeft: [60, 0], ArrowRight: [-60, 0], ArrowUp: [0, 60], ArrowDown: [0, -60] }[v.key]; if (f) M.arrastra(...f); else if (v.key === 'Escape') abre(null); });
+
+/* ---------- panel de inicio ---------- */
+let muestra = null, junto = 0, verNiveles = false, seguro = false;
+const ETAPAS = ['Licenciatura', 'Maestría', 'Doctorado', 'Especialidad'];
+function inicio() {
+  abre(null); sigue = null; $('#globo').hidden = true; verNiveles = seguro = false; guarda();
+  // el negocio de verdad se queda en pausa; de fondo se ve una copia trabajando
+  const copia = structuredClone(e); copia.cajas = Math.max(1, copia.cajas); copia.dinero = 1e6; muestra = B.crear(copia); for (let i = 0; i < 500; i++) muestra.paso(0.05);
+  document.body.classList.add('inicio'); $('#inicio').hidden = false; M.vista.mx = innerWidth > innerHeight ? -2.5 : 0.6; M.vista.mz = innerWidth > innerHeight ? 4.5 : 5.5; M.vista.mzoom = 1; portada();
+}
+function portada() {
+  const n = e.mision, T = MIS.length, fin = n >= T, nueva = !n && !e.cuenta.ventas, m = MIS[n];
+  const etapas = ETAPAS.map((t, i) => `<div class="${i ? '' : fin ? 'ok' : 'on'}">${t}<small>${i ? 'Pronto' : fin ? 'Terminada' : `${n} de ${T}`}</small></div>`).join('');
+  const lista = MIS.map((q, i) => `<div class="nv ${i < n ? 'ok' : i === n ? 'on' : ''}"><i>${i + 1}</i><div><b>${i <= n ? q.t : q.idea}</b><p>${i < n ? q.sabe : i === n ? q.pide + (q.u === '$' ? `: ${din(q.mide(e, w)[1])}` : '') : 'Bloqueado. Termina el nivel anterior.'}</p></div></div>`).join('');
+  $('#inicio').innerHTML = `<div class="logo"><h1>LA LUPE</h1><span>Aprende marketing llevando un café</span></div><div class="ini"><div class="eta">${etapas}</div>${verNiveles ? `<div class="nvs">${lista}</div>` : ''}<button class="jugar" data-i="jugar">${nueva ? 'Abrir el café' : 'Continuar'}<small>${fin ? `Sigue creciendo. Tienes ${din(e.dinero)}` : `Nivel ${n + 1}: ${m.t}${nueva ? '' : ` · ${din(e.dinero)}`}`}</small></button><div class="dos">${seguro ? '<button data-i="no">Mejor no</button><button class="ojo" data-i="borra">Sí, borrar mi avance</button>' : `<button data-i="niveles" aria-expanded="${verNiveles}">${verNiveles ? 'Ocultar niveles' : 'Ver niveles'}</button><button data-i="sonido">${suena() ? 'Quitar sonido' : 'Poner sonido'}</button>${nueva ? '' : '<button data-i="reinicia">Empezar de cero</button>'}`}</div></div>`;
+  $('#inicio').classList.toggle('lista', verNiveles); if (verNiveles) { const l = $('.nvs'), o = l.querySelector('.on'); if (o) l.scrollTop = o.offsetTop - l.offsetTop - 60; }
+}
+function entra() {
+  muestra = null; $('#inicio').hidden = true; document.body.classList.remove('inicio'); M.vista.mx = 0.6; M.vista.mz = 2.6; mostrado = e.dinero; pinta(true);
+  const j = junto; junto = 0; if (j > 20) { e.dinero += j; platica([`Mientras no estabas, el equipo siguió vendiendo y juntó <b>${din(j)}</b>.`], 'Qué bien', () => e.visto < e.mision && presenta()); } else if (e.visto < e.mision) presenta();
+}
+const INI = {
+  jugar: entra, niveles() { verNiveles = !verNiveles; }, sonido() { $('#son').click(); }, reinicia() { seguro = true; }, no() { seguro = false; },
+  borra() { for (const k in e) delete e[k]; Object.assign(e, B.nuevo()); Object.assign(w, { gente: [], colas: [[], [], [], []], ocupado: [0, 0, 0, 0], sillas: [], cubo: [], proxCanal: {}, t: 0, prox: 1, apuro: 0, manual: 0, ultimo: 0 }); junto = enfria = 0; ab = []; eligeAB = false; M.actualiza(e); inicio(); }
+};
+$('#inicio').onclick = v => { const k = v.target.closest('[data-i]')?.dataset.i; if (!k) return; despierta(); sfx('toque'); INI[k](); if (muestra) portada(); };
+$('#casa').onclick = () => { despierta(); sfx('toque'); inicio(); };
 
 /* ---------- arranque ---------- */
 let antes = 0, mostrado = e.dinero;
 function cuadro(t) {
   requestAnimationFrame(cuadro); t /= 1000; let dt = Math.min(0.1, t - antes || 0.016); antes = t;
-  if ($('#platica').hidden) { for (let r = dt; r > 0; r -= 0.05) w.paso(Math.min(0.05, r)); enfria = Math.max(0, enfria - dt); }
+  if (muestra) muestra.paso(dt / 2), muestra.paso(dt / 2); else if ($('#platica').hidden) { for (let r = dt; r > 0; r -= 0.05) w.paso(Math.min(0.05, r)); enfria = Math.max(0, enfria - dt); }
   mostrado += (e.dinero - mostrado) * Math.min(1, dt * 9); $('#din').textContent = din(Math.abs(mostrado - e.dinero) < 1 ? e.dinero : mostrado);
-  M.dibuja(w, dt, t);
+  M.dibuja(muestra || w, dt, t);
   if (sigue) { const gl = $('#globo'); if (!w.gente.includes(sigue) || w.t > sigue.hasta) { sigue = null; gl.hidden = true; } else { gl.hidden = false; const s = gl.querySelector('span'), tx = sigue.est === 'cola' ? (sigue.humor < 0.4 ? 'Esto va lentísimo…' : 'Ya casi me toca.') : sigue.idea; if (s.textContent !== tx) s.textContent = tx; const [a, b] = M.aPantalla(sigue.x, 2.1, sigue.z), wd = gl.offsetWidth; gl.style.transform = `translate(${Math.max(8, Math.min(innerWidth - wd - 8, a - wd / 2))}px,${b - gl.offsetHeight - 10}px)`; } }
 }
 try {
   await M.iniciar(cv); const mide = () => M.medir(innerWidth, innerHeight); mide(); addEventListener('resize', mide); M.actualiza(e); pinta(); requestAnimationFrame(cuadro); $('#carga').classList.add('ya');
-  const min = Math.min(60, (Date.now() - e.sello) / 60000), junto = Math.round((e.ganaba || 0) * min * 0.15);
-  if (e.cajas && min > 3 && junto > 20) { e.dinero += junto; platica([`Mientras no estabas, el equipo siguió vendiendo y juntó <b>${din(junto)}</b>.`], 'Qué bien', () => e.visto < e.mision && presenta()); } else if (e.visto < e.mision) presenta();
+  const min = Math.min(60, (Date.now() - e.sello) / 60000); junto = e.cajas && min > 3 ? Math.round((e.ganaba || 0) * min * 0.15) : 0; inicio();
 } catch (x) { console.error(x); $('#carga span').textContent = 'No se pudo abrir el 3D en este navegador. Prueba con Chrome o Safari actualizado.'; }
 window.__lupe = { w, e, M, pinta, abre };
