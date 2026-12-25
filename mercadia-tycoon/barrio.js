@@ -22,14 +22,14 @@ export const CAN = {
 export const MEJ = {
   barra: { n: 'Barra de espresso', d: 'Mejor café: la gente acepta pagar más y sale más rápido', base: 180, k: 1.62, max: 12, desde: 0 },
   letrero: { n: 'Letrero', d: 'Más gente que pasa se fija en ti', base: 160, k: 1.75, max: 8, desde: 2 },
-  pan: { n: 'Pastelería', d: 'Muchos clientes suman un pan a su café', base: 700, k: 1.7, max: 8, desde: 8 },
-  mesas: { n: 'Mesas y terraza', d: 'Quien se sienta espera con más calma y vuelve más', base: 520, k: 1.8, max: 5, desde: 15 },
-  tarjeta: { n: 'Tarjeta de cliente', d: 'Al décimo café, uno gratis: más gente regresa', base: 900, k: 1.9, max: 5, desde: 15 },
-  grano: { n: 'Café para llevar a casa', d: 'Pocas ventas, pero grandes', base: 1600, k: 1.8, max: 6, desde: 16 }
+  pan: { n: 'Pastelería', d: 'Muchos clientes suman un pan a su café', base: 700, k: 1.7, max: 8, desde: 9 },
+  mesas: { n: 'Mesas y terraza', d: 'Quien se sienta espera con más calma y vuelve más', base: 520, k: 1.8, max: 5, desde: 16 },
+  tarjeta: { n: 'Tarjeta de cliente', d: 'Al décimo café, uno gratis: más gente regresa', base: 900, k: 1.9, max: 5, desde: 16 },
+  grano: { n: 'Café para llevar a casa', d: 'Pocas ventas, pero grandes', base: 1600, k: 1.8, max: 6, desde: 17 }
 };
 export const EQ = { cajas: { n: 'Barista', d: 'Abre otra caja. Cobra sueldo aunque no haya nadie', base: 420, k: 2.3, max: 4, desde: 1 }, curso: { n: 'Curso de barista', d: 'Atienden más rápido', base: 380, k: 1.7, max: 8, desde: 1 } };
 export const COSTO = { pan: 13, grano: 95 }, SUELDO = 45, RENTA = 40, CAJAS = [-2.6, -0.6, 1.4, 3.4];
-export const nuevo = () => ({ v: 3, mk: 'ganancia', dinero: 120, mision: 0, visto: -1, barra: 1, letrero: 0, pan: 0, mesas: 0, tarjeta: 0, grano: 0, cajas: 0, curso: 0, precio: 40, seg: null, msj: null, canal: { volantes: 0, redes: 0, mapa: 0, creador: 0 }, leales: 0, fama: 0, rival: 0, t: 0, prueba: null, cuenta: {}, prov: { id: 'chuy', costo: 14, cal: 0 }, prestamos: [], porCobrar: [], cotiza: {}, tratos: {}, credito: 50, camp: null, modulos: { clientes: 0, futuro: 0 }, marca: null, pron: null, hist: [], visita: {}, plan: null, habito: {}, animo: { ines: 60, kenji: 60, rodrigo: 60, amara: 60 }, ciudad: null, arte: arteNuevo(), vio: {}, hice: {}, guia: 1, sello: Date.now() });
+export const nuevo = () => ({ v: 3, mk: 'ganancia', dinero: 120, mision: 0, visto: -1, barra: 1, letrero: 0, pan: 0, mesas: 0, tarjeta: 0, grano: 0, cajas: 0, curso: 0, precio: 40, seg: null, msj: null, canal: { volantes: 0, redes: 0, mapa: 0, creador: 0 }, leales: 0, fama: 0, rival: 0, t: 0, prueba: null, cuenta: {}, prov: { id: 'chuy', costo: 14, cal: 0 }, prestamos: [], porCobrar: [], cotiza: {}, tratos: {}, credito: 50, camp: null, modulos: { clientes: 0, futuro: 0 }, marca: null, pron: null, hist: [], visita: {}, plan: null, habito: {}, animo: { ines: 60, kenji: 60, rodrigo: 60, amara: 60 }, ciudad: null, arte: arteNuevo(), vio: {}, hice: {}, guia: 1, enc: null, sabe: {}, origen: {}, his: {}, sello: Date.now() });
 export const precioMej = (e, k) => { const m = MEJ[k] || EQ[k], n = k === 'barra' ? e.barra - 1 : e[k]; return n >= m.max - (k === 'barra' ? 1 : 0) ? null : Math.round(m.base * m.k ** n / 10) * 10; };
 export const paga = (e, s) => SEG[s].paga * (1 + 0.055 * (e.barra - 1)) * (1 + e.prov.cal) * (e.rival ? 1 - (s === 'est' ? 0.32 : 0.16) * (1 - 0.7 * distinto(e)) : 1);
 // frente a un rival barato, lo que pesa es tener otra razón para venir
@@ -51,6 +51,7 @@ export const fijos = e => RENTA + SUELDO * e.cajas + (e.modulos.clientes ? CUOTA
 const llegan = 62;   // personas por minuto en la banqueta
 
 /* ---------- mundo en movimiento ---------- */
+export const cadaPaso = [];   // otros módulos (encuesta.js) se apuntan aquí; importarlos daría un ciclo
 export function crear(e, avisa = () => {}, azar = Math.random) {
   const w = { e, gente: [], colas: [[], [], [], []], ocupado: [0, 0, 0, 0], sillas: [], t: 0, prox: 1, proxLeal: 3, proxCanal: {}, cubo: [], apuro: 0, manual: 0, ultimo: 0 };
   let n = 0; const LADOS = [-19, 19];
@@ -65,7 +66,7 @@ export function crear(e, avisa = () => {}, azar = Math.random) {
     if (leal) { entra = azar() < 0.55 + 0.45 * a; p.idea = entra ? 'Vengo seguido. Ya me conocen.' : 'Subieron los precios… hoy no.'; }
     else if (canal) { entra = azar() < 0.35 + 0.65 * a * Math.min(1, m); p.idea = entra ? `Los vi en ${({ volantes: 'un volante', redes: 'redes', mapa: 'el mapa', creador: 'un video de Nat', agencia: 'la campaña' })[canal]}.` : a < 0.5 ? 'En persona se ve caro.' : 'El anuncio prometía otra cosa.'; }
     else { c.pasan++; c.seg[s] = (c.seg[s] || 0) + 1; if (e.mision === 0 && !w.colas[0].length && !w.gente.some(g => g.est === 'entra') || azar() < conoce(e)) { c.fijan++; const q = e.mision ? azar() : 0; entra = q < a * Math.min(1, m); p.idea = entra ? '¡Un café! Justo lo que quería.' : a < 0.45 ? 'Se ve bien, pero está caro para mí.' : m < 0.6 ? (e.msj ? `«${frase(e, e.msj)}» no es lo que busco.` : 'No entiendo qué tiene de especial.') : 'Hoy no se me antoja.'; if (!entra) { const r = q >= a ? 'caro' : 'msj'; c.no[r] = (c.no[r] || 0) + 1; } } else { p.idea = '¿Había una cafetería aquí?'; c.no.ver = (c.no.ver || 0) + 1; } }
-    if (e.prueba && !leal && !canal && !e.prueba.fin && s === (e.seg || s)) { const pr = e.prueba, k = pr.n[0] <= pr.n[1] ? 0 : 1; pr.n[k]++; p.cartel = k; if (azar() < Math.min(0.95, encaja(e, s, pr.m[k]) * 0.55)) pr.si[k]++; if (pr.n[0] + pr.n[1] >= pr.meta) { pr.fin = 1; avisa('prueba', pr); } }
+    if (e.prueba && !leal && !canal && !e.prueba.fin && s === (e.seg || s)) { const pr = e.prueba, k = pr.n[0] <= pr.n[1] ? 0 : 1; pr.n[k]++; p.cartel = k; if (azar() < Math.min(0.95, encaja(e, s, pr.m[k]) * 0.55)) pr.si[k]++; if (pr.n[0] + pr.n[1] >= pr.meta) { pr.fin = 1; e.cuenta.pruebas = (e.cuenta.pruebas || 0) + 1; avisa('prueba', pr); } }
     if (entra) { p.est = 'entra'; p.ruta = [[(azar() - 0.5) * 0.8, 5.4], [0, 3.9]]; } else p.ruta = [[LADOS[1 - lado], z]];
     w.gente.push(p); return p;
   }
@@ -75,7 +76,7 @@ export function crear(e, avisa = () => {}, azar = Math.random) {
     const b = cubo(), pan = e.pan && azar() < 0.26 + 0.05 * e.pan + 0.06 * empuje(e, 'cruzada'), gr = e.grano && azar() < 0.05 + 0.015 * e.grano, gratis = p.leal && e.tarjeta && azar() < 0.1; let v = gratis ? 0 : e.precio, k = taza(e);
     if (pan) { v += Math.round(34 * (1 + 0.07 * (e.pan - 1))); k += COSTO.pan; } const lleva = e.arte?.bebida.venta ? e.arte.bebida.lleva : null, beb = lleva && azar() < pide(lleva, p.s); if (beb) { v += VALE; k += CUESTA; e.cuenta.bebidas = (e.cuenta.bebidas || 0) + 1; } if (gr) { v += 210; k += COSTO.grano; }
     b.compran++; b.compro[p.s] = (b.compro[p.s] || 0) + 1; b.deja[p.s] = (b.deja[p.s] || 0) + v - k; if (p.canal === 'agencia' && e.camp) e.camp.n++; b.venta += v; b.costo += k; e.dinero += v - k; if (p.leal) b.vuelven++; else { b.nuevos++; if (p.canal) b.canal[p.canal] = (b.canal[p.canal] || 0) + 1; }
-    e.cuenta.ventas = (e.cuenta.ventas || 0) + 1; p.compro = { pan, gr, beb: beb ? lleva.color : null }; e.fama = Math.min(100, e.fama + 0.05);
+    const og = e.origen[p.leal ? 'leal' : p.canal || 'calle'] ??= {}; og[p.s] = (og[p.s] || 0) + 1; e.cuenta.ventas = (e.cuenta.ventas || 0) + 1; p.compro = { pan, gr, beb: beb ? lleva.color : null }; e.fama = Math.min(100, e.fama + 0.05);
     const pac = SEG[p.s].paciencia * (1 + 0.08 * e.mesas), bien = p.espera < pac * 0.55; p.idea = bien ? (beb && azar() < 0.7 ? `¡Qué buena está «${lleva.n}»!` : gratis ? '¡Me tocó gratis! Así sí regreso.' : pan ? 'El pan se veía irresistible.' : 'Rápido y rico.') : 'Rico, pero esperé mucho.';
     if (!p.leal && azar() < (bien ? 0.13 : 0.03) + 0.03 * empuje(e, 'trato') + 0.055 * e.tarjeta + 0.02 * e.mesas) { e.leales++; p.nuevoLeal = true; }
     avisa('venta', { p, v, c, pan, gr, gratis });
@@ -84,7 +85,7 @@ export function crear(e, avisa = () => {}, azar = Math.random) {
   // tocar la barra: tú también preparas café
   w.toca = () => { const c = w.colas.findIndex(q => q[0]?.listo); w.manual = Math.min(3, w.manual + 1); return c >= 0; };
   w.paso = dt => {
-    w.t += dt; e.t += dt; const b = cubo(), fi = fijos(e) * dt / 60, pu = gastoCanales(e) * dt / 60; b.fijo += fi; b.pub += pu; e.dinero -= fi + pu; b.interes += corre(e, dt, avisa); correCiudad(e, dt, avisa, azar); correPlan(e, w, dt, avisa); for (const c in CAN) b.gasto[c] = (b.gasto[c] || 0) + CAN[c].costo * e.canal[c] * dt / 60;
+    w.t += dt; e.t += dt; const b = cubo(), fi = fijos(e) * dt / 60, pu = gastoCanales(e) * dt / 60; b.fijo += fi; b.pub += pu; e.dinero -= fi + pu; b.interes += corre(e, dt, avisa); correCiudad(e, dt, avisa, azar); correPlan(e, w, dt, avisa); for (const f of cadaPaso) f(e, dt, avisa, azar); for (const c in CAN) b.gasto[c] = (b.gasto[c] || 0) + CAN[c].costo * e.canal[c] * dt / 60;
     if (e.dinero < 0) { e.dinero = 0; if (gastoCanales(e)) { for (const c in e.canal) e.canal[c] = 0; avisa('sinCaja'); } }
     e.fama = Math.max(0, e.fama - dt * 0.012 + dt * 0.02 * Math.sqrt(e.canal.creador + e.canal.redes * 0.5)); e.leales = Math.max(0, e.leales - e.leales * dt / 60 * Math.max(0.045, 0.14 - 0.012 * e.tarjeta - 0.008 * e.mesas));
     if ((w.prox -= dt) <= 0) { w.prox = 60 / llegan * (0.5 + azar()); nace(elige()); }

@@ -2,6 +2,7 @@
 import * as B from './barrio.js';
 import * as T from './tratos.js';
 import { din } from './misiones.js';
+import { porCanal } from './encuesta.js';
 import { abiertas as abZ, cuenta as cuentaZ, ZONAS } from './ciudad.js';
 const { SEG, CAN } = B, COL = { est: '#d99a00', ofi: '#4b7bec', fam: '#e0487a' }, AZUL = '#4b7bec';
 const sig = x => (x < 0 ? '−' : '') + din(Math.abs(x)), corto = x => (x < 0 ? '−' : '') + '$' + (Math.abs(x) >= 1000 ? (Math.abs(x) / 1000).toFixed(Math.abs(x) >= 10000 ? 0 : 1) + ' mil' : Math.round(Math.abs(x)));
@@ -42,6 +43,7 @@ const V = {
   anuncios(e, w) {
     const l = B.valorCliente(w, e), c = B.cac(w), fs = Object.keys(CAN).filter(k => w.sumaDe('gasto', k) > 0).map(k => { const x = B.cac(w, k); return [CAN[k].n, x === Infinity || x === null ? 0 : x, x === null ? 'midiendo' : x === Infinity ? 'nadie aún' : din(x), AZUL, `${CAN[k].n}: ${din(w.sumaDe('gasto', k))} gastados, ${w.sumaDe('canal', k)} clientes`]; });
     return bloque('Lo que cuesta cada cliente nuevo', fs.length ? barras(fs) : '<p class="vacio">No tienes anuncios prendidos. Se encienden en Marketing.</p>', 'Entre más corta la barra, mejor.')
+      + bloque('Quién llega por cada canal', porCanal(e), 'Compras desde que abriste, incluida la gente que llegó sin anuncio.')
       + bloque('¿Conviene?', `<div class="cu"><span>Traer uno nuevo cuesta</span><span>${c === null ? 'sin anuncios' : c === Infinity ? 'aún nadie' : din(c)}</span><span>Un cliente te deja en total</span><span>${w.suma('compran') ? din(l) : '—'}</span>${c && c !== Infinity ? `<span class="to">Vale</span><span class="to ${l / c >= 3 ? 'bien' : 'mal'}">${(l / c).toFixed(1)} veces lo que cuesta</span>` : ''}</div>`, 'Que valga al menos 3 veces lo que cuesta.')
       + (e.camp ? bloque('Campaña de la agencia', `<div class="cu"><span>${SEG[e.camp.seg].n}, ${CAN[e.camp.can].n.toLowerCase()}</span><span>${din(e.camp.pre)}</span><span>Clientes</span><span>${e.camp.n}</span><span>Costo de cada uno</span><span>${e.camp.n ? din(e.camp.pre / e.camp.n) : '—'}</span></div>`) : '');
   },

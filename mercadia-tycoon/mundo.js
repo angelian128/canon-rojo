@@ -4,6 +4,7 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { CAJAS, SILLAS, frase } from './barrio.js';
 import { dibuja as dibujaCartel } from './taller.js';
+import { COLC } from './encuesta.js';
 export const C = { tinta: '#2b2a55', coral: '#ff7d5a', crema: '#fff3dc', menta: '#2fb5a5', mostaza: '#ffc23d', azul: '#4b7bec', rosa: '#f7678f', madera: '#c98a55', pasto: '#a6d977', calle: '#6a6c93', banq: '#f3e4cb', blanco: '#ffffff' };
 export const COLOR = { est: C.mostaza, ofi: C.azul, fam: C.rosa };
 export const escena = new T.Scene(); escena.background = new T.Color('#9ddc8c');
@@ -96,7 +97,7 @@ function multitud() {
   const l = c => new T.MeshLambertMaterial({ color: c || '#fff' }), nueva = (n, g, m = l()) => { const i = new T.InstancedMesh(g, m, MAX); i.castShadow = true; i.receiveShadow = false; i.frustumCulled = false; i.count = 0; i.setColorAt(0, col.set('#fff')); escena.add(i); cuerpo[n] = i; };
   nueva('torso', new T.CapsuleGeometry(0.235, 0.3, 5, 14)); nueva('cabeza', new T.SphereGeometry(0.25, 18, 14)); const pelo = new T.SphereGeometry(0.272, 18, 12, 0, 6.29, 0, 1.75); nueva('pelo', pelo.rotateX(-0.5)); nueva('pierna', new T.CapsuleGeometry(0.085, 0.24, 3, 8).translate(0, -0.16, 0)); nueva('brazo', new T.CapsuleGeometry(0.065, 0.28, 3, 8).translate(0, -0.17, 0)); const oj = new T.SphereGeometry(0.03, 8, 6); nueva('ojos', mergeGeometries([oj.clone().translate(-0.085, 0.01, 0.235), oj.clone().translate(0.085, 0.01, 0.235)]), l('#2b2a3a'));
   nueva('mochila', new RoundedBoxGeometry(0.3, 0.38, 0.16, 2, 0.06)); nueva('maletin', new RoundedBoxGeometry(0.08, 0.24, 0.32, 2, 0.03), l('#6b4632')); nueva('sombrero', mergeGeometries([new T.CylinderGeometry(0.4, 0.4, 0.04, 20), new T.CylinderGeometry(0.2, 0.25, 0.2, 18).translate(0, 0.1, 0)]), l('#fff1c9')); nueva('vaso', mergeGeometries([new T.CylinderGeometry(0.075, 0.055, 0.17, 12), new T.CylinderGeometry(0.082, 0.082, 0.03, 12).translate(0, 0.09, 0)]), l('#fff'));
-  const c = new T.Shape(); c.moveTo(0, -0.16); c.bezierCurveTo(-0.28, 0.04, -0.13, 0.24, 0, 0.1); c.bezierCurveTo(0.13, 0.24, 0.28, 0.04, 0, -0.16); nueva('corazon', new T.ExtrudeGeometry(c, { depth: 0.07, bevelEnabled: false }), new T.MeshBasicMaterial({ color: '#ff3f6e' })); nueva('mandil', new RoundedBoxGeometry(0.36, 0.42, 0.05, 2, 0.02), l('#fff')); nueva('ficha', new T.CylinderGeometry(0.13, 0.13, 0.05, 18)); nueva('enojo', new T.OctahedronGeometry(0.11), new T.MeshBasicMaterial({ color: '#e23b3b' }));
+  const c = new T.Shape(); c.moveTo(0, -0.16); c.bezierCurveTo(-0.28, 0.04, -0.13, 0.24, 0, 0.1); c.bezierCurveTo(0.13, 0.24, 0.28, 0.04, 0, -0.16); nueva('corazon', new T.ExtrudeGeometry(c, { depth: 0.07, bevelEnabled: false }), new T.MeshBasicMaterial({ color: '#ff3f6e' })); nueva('mandil', new RoundedBoxGeometry(0.36, 0.42, 0.05, 2, 0.02), l('#fff')); nueva('bandera', new RoundedBoxGeometry(0.3, 0.2, 0.05, 2, 0.02).translate(0.15, 0, 0)); nueva('asta', new T.CylinderGeometry(0.018, 0.018, 0.42, 6), l('#2b2a55')); nueva('ficha', new T.CylinderGeometry(0.13, 0.13, 0.05, 18)); nueva('enojo', new T.OctahedronGeometry(0.11), new T.MeshBasicMaterial({ color: '#e23b3b' }));
 }
 const mete = (n, x, y, z, rx = 0, ry = 0, rz = 0, c, e = 1) => { const i = cuerpo[n], k = i.count; if (k >= MAX) return; M.compose(v.set(x, y, z), q.setFromEuler(eu.set(rx, ry, rz)), uno.set(e, e, e)).premultiply(base); i.setMatrixAt(k, M); i.setColorAt(k, col.set(c || '#fff')); i.count++; };
 const el = (a, t) => a[Math.floor(t * 997) % a.length];
@@ -109,6 +110,7 @@ function persona(p, t) {
   if (p.eq) { for (let i = 0; i < p.fichas; i++) mete('ficha', -0.05, 1.01 + i * 0.06, 0.72, 0, 0, 0, C.mostaza); return; }
   if (p.compro) mete('vaso', 0.27, 0.86, 0.33, 0, 0, 0, p.compro.beb || C.crema, p.compro.beb ? 1.7 : 1);
   if (p.barista) { mete('mandil', 0, 0.62, 0.225, 0, 0, 0, p.color); mete('sombrero', 0, 1.44, 0, 0.1, 0, 0, p.color, 0.72); } else if (p.s === 'est') mete('mochila', 0, 0.76, -0.27, 0, 0, 0, el(['#2fb5a5', '#ff7d5a', '#7a6be0'], p.tono)); else if (p.s === 'ofi') mete('maletin', -0.34, 0.45, 0.02); else mete('sombrero', 0, 1.44, -0.02);
+  if (p.canal && !p.nuevoLeal && COLC[p.canal]) { const g = Math.PI / 4 - p.giro; mete('asta', 0, 1.76, 0); mete('bandera', 0, 1.9, 0, 0, g, 0, COLC[p.canal], 1.25); }
   if (p.leal || p.nuevoLeal) mete('corazon', 0, 1.82 + Math.sin(t * 3 + p.fase) * 0.05, 0, 0, Math.PI / 4 - p.giro, 0); if (p.enojo > 0) mete('enojo', 0, 1.85, 0, 0, t * 4, 0);
 }
 const baristas = CAJAS.map((x, i) => ({ barista: 1, x: x + 0.1, z: -1.35, giro: 0, tono: [0.13, 0.47, 0.82, 0.29][i], fase: i * 2, color: [C.coral, C.mostaza, C.menta, C.rosa][i], ocupa: 0, anda: 0, s: 'est' }));
@@ -121,7 +123,8 @@ function autos() {
 function mueveAutos(dt) { for (const c of coches) { let v = c.v; for (const o of coches) if (o !== c && o.d === c.d) { const g = (o.m.position.x - c.m.position.x) * c.d; if (g > 0 && g < 4.6) v = Math.min(v, o.a * 0.9); } c.a += (v - c.a) * Math.min(1, dt * 3); c.m.position.x += c.d * c.a * dt; if (c.m.position.x * c.d > 40) c.m.position.x = -40 * c.d; } }
 
 /* ---------- cámara y dibujo ---------- */
-export function medir(w, h) { ancho = w; alto = h; render.setPixelRatio(Math.min(devicePixelRatio, 2) * dens); render.setSize(w, h, false); }
+const TELE = matchMedia('(pointer:coarse)').matches; export const memoria = () => ({ ...render.info.memory });
+export function medir(w, h) { ancho = w; alto = h; render.setPixelRatio(Math.min(devicePixelRatio, TELE ? 1.75 : 2) * dens); render.setSize(w, h, false); }
 const der = new T.Vector3(1, 0, -1).normalize(), fre = new T.Vector3(1, 0, 1).normalize();
 // En la junta y en la ciudad la cámara encuadra una maqueta dentro del hueco que deja libre el panel
 let foco = null, hueco = [0, 0, 1, 1];
@@ -179,7 +182,7 @@ function genteCiudad(e, t, gente, ventas) {
 }
 export async function iniciar(canvas) {
   render = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }); render.shadowMap.enabled = true; render.shadowMap.type = T.PCFSoftShadowMap;
-  escena.add(new T.HemisphereLight('#eaf4ff', '#e9c9a0', 2.1)); sol = new T.DirectionalLight('#fff0d0', 2.3); sol.position.set(-9, 19, 9); sol.target.position.set(0, 0, 4); sol.castShadow = true; sol.shadow.mapSize.set(2048, 2048); sol.shadow.bias = -0.0008; sol.shadow.normalBias = 0.03; Object.assign(sol.shadow.camera, { left: -24, right: 24, top: 20, bottom: -20, near: 1, far: 60 }); escena.add(sol, sol.target);
+  escena.add(new T.HemisphereLight('#eaf4ff', '#e9c9a0', 2.1)); sol = new T.DirectionalLight('#fff0d0', 2.3); sol.position.set(-9, 19, 9); sol.target.position.set(0, 0, 4); sol.castShadow = true; sol.shadow.mapSize.setScalar(TELE ? 1024 : 2048); sol.shadow.bias = -0.0008; sol.shadow.normalBias = 0.03; Object.assign(sol.shadow.camera, { left: -24, right: 24, top: 20, bottom: -20, near: 1, far: 60 }); escena.add(sol, sol.target);
   try { await Promise.all([document.fonts.load('40px "Lilita One"'), document.fonts.load('700 20px "Nunito"')]); } catch { /* sin fuente, sigue */ }
   barrio(); local(); multitud(); autos();
 }
