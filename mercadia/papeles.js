@@ -45,13 +45,14 @@ export function clausulas(a, b, cambia) {
   return n;
 }
 export function firma(listo) {
-  const n = crea('div', 'firma', '<canvas width="640" height="180" aria-label="Espacio para firmar" tabindex="0"></canvas><span>Firma aquí</span>'), c = n.firstChild, x = c.getContext('2d');
+  const n = crea('div', 'firma', '<canvas width="640" height="180" aria-label="Espacio para firmar" tabindex="0"></canvas><span>Firma aquí</span><img class="pluma" src="escena/mano_pluma.webp" alt="" draggable="false">'), c = n.firstChild, mano = n.lastChild, x = c.getContext('2d');
   let p = null, largo = 0, ok = false; x.strokeStyle = '#1d3fc4'; x.lineWidth = 5; x.lineCap = x.lineJoin = 'round';
   const loc = ev => { const r = c.getBoundingClientRect(); return vista.girado ? [(ev.clientY - r.top) / r.height * 640, (1 - (ev.clientX - r.left) / r.width) * 180] : [(ev.clientX - r.left) / r.width * 640, (ev.clientY - r.top) / r.height * 180]; };
+  const sigue = p => { mano.style.transform = `translate(${p[0] / 640 * c.clientWidth}px,${p[1] / 180 * c.clientHeight}px)`; mano.style.opacity = 1; };
   const basta = () => { if (!ok) { ok = true; n.classList.add('lista'); listo(); } };
-  c.onpointerdown = ev => { if (n.classList.contains('cerrada')) return; c.setPointerCapture(ev.pointerId); p = loc(ev); };
-  c.onpointermove = ev => { if (!p) return; const q = loc(ev), d = Math.hypot(q[0] - p[0], q[1] - p[1]); if (d < 3) return; x.beginPath(); x.moveTo(...p); x.lineTo(...q); x.stroke(); largo += d; if (Math.random() < 0.3) S.pluma(); p = q; };
-  c.onpointerup = c.onpointercancel = () => { p = null; if (largo > 260) basta(); };
+  c.onpointerdown = ev => { if (n.classList.contains('cerrada')) return; c.setPointerCapture(ev.pointerId); p = loc(ev); sigue(p); };
+  c.onpointermove = ev => { if (!p) { if (ev.pointerType === 'mouse' && !n.classList.contains('cerrada')) sigue(loc(ev)); return; } const q = loc(ev); sigue(q); const d = Math.hypot(q[0] - p[0], q[1] - p[1]); if (d < 3) return; x.beginPath(); x.moveTo(...p); x.lineTo(...q); x.stroke(); largo += d; if (Math.random() < 0.3) S.pluma(); p = q; };
+  c.onpointerup = c.onpointercancel = ev => { p = null; if (largo > 260) basta(); if (ev?.pointerType !== 'mouse') mano.style.opacity = 0; }; c.onpointerleave = () => { if (!p) mano.style.opacity = 0; };
   c.onkeydown = ev => { if (ev.key === 'Enter') { x.beginPath(); x.moveTo(90, 120); x.bezierCurveTo(180, 10, 210, 190, 300, 80); x.bezierCurveTo(360, 20, 380, 160, 540, 70); x.stroke(); basta(); } };
   return n;
 }

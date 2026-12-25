@@ -3,12 +3,16 @@ import * as T from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 
+import { uDia, uTono, uLamp, uGente, uPuerta, clima, cielo, ventanal, puerta, pasoClima } from './clima.js';
+import { cargarPersona, preparar, vivir, gente, FICHAS, rostro } from './personas.js';
+export { ponerHora, abrirPuerta, clima } from './clima.js';
+
 export { T };
 export const tactil = matchMedia('(pointer:coarse)').matches;
 export const escena = new T.Scene();
 export const camara = new T.PerspectiveCamera(62, 1, 0.05, 120);
 let render;
-const std = o => new T.MeshStandardMaterial(o);
+export const std = o => new T.MeshStandardMaterial(o);
 
 /* ---------- dibujos que cambian durante la partida ---------- */
 export function lienzo(w, h) {
@@ -64,29 +68,35 @@ function grafico(i) {
 }
 
 /* ---------- escena horneada ---------- */
-const colisiones = [];
+export const colisiones = [];
 export const usables = [];
-const choca = (x, z, w, d) => colisiones.push([x - w / 2, x + w / 2, z - d / 2, z + d / 2]);
+export const choca = (x, z, w, d) => colisiones.push([x - w / 2, x + w / 2, z - d / 2, z + d / 2]);
 const X0 = -7, X1 = 7, Z0 = -5, Z1 = 5;
-const uDia = { value: 1 }, uMapa = { value: null };
+const lim = (x, a) => Math.max(-a, Math.min(a, x));
+const uMapa = { value: null }, uNocheMapa = { value: null };
 export let bolsaBase;
 let fondoMat, sol;
+// la gente y lo que se mueve no está horneado: toma el color de la hora
+export function tenido(m, extra) {
+  m.onBeforeCompile = s => { extra?.(s); s.uniforms.uGente = uGente; s.fragmentShader = s.fragmentShader.replace('void main() {', 'uniform vec3 uGente;\nvoid main() {').replace('#include <lights_fragment_maps>', '#include <lights_fragment_maps>\niblIrradiance *= uGente; radiance *= uGente;'); };
+  m.customProgramCacheKey = () => 't' + (extra ? extra.toString().length : 0); return m;
+}
 // La luz que rebota ya viene calculada: en un mapa para la construcción y en cada vértice para los muebles.
-function horneado(m, enMapa) {
+export function horneado(m, enMapa) {
   m.onBeforeCompile = s => {
-    s.uniforms.uDia = uDia; if (enMapa) s.uniforms.uMapa = uMapa;
-    s.vertexShader = s.vertexShader.replace('void main() {', enMapa ? 'varying vec2 vLm;void main(){vLm=uv1;' : 'attribute vec3 luz;varying vec3 vLuz;void main(){vLuz=luz;');
+    Object.assign(s.uniforms, { uDia, uTono, uLamp, uGente, uPuerta }); if (enMapa) Object.assign(s.uniforms, { uMapa, uNocheMapa });
+    s.vertexShader = s.vertexShader.replace('void main() {', enMapa ? 'varying vec2 vLm;void main(){vLm=uv1;' : 'attribute vec4 luz;varying vec4 vLuz;void main(){vLuz=luz;');
     s.vertexShader = s.vertexShader.replace('void main(){', 'varying vec3 vMundo;void main(){').replace('#include <project_vertex>', '#include <project_vertex>\nvMundo = (modelMatrix * vec4(transformed, 1.0)).xyz;');
-    s.fragmentShader = s.fragmentShader.replace('void main() {', `varying vec3 vMundo;uniform float uDia;${enMapa ? 'uniform sampler2D uMapa;varying vec2 vLm;' : 'varying vec3 vLuz;'}void main(){`)
+    s.fragmentShader = s.fragmentShader.replace('void main() {', `varying vec3 vMundo;uniform float uDia,uLamp,uPuerta;uniform vec3 uTono,uGente;${enMapa ? 'uniform sampler2D uMapa,uNocheMapa;varying vec2 vLm;' : 'varying vec4 vLuz;'}void main(){ if (uPuerta > 0.0 && vMundo.z > 4.87 && abs(vMundo.x - 0.95) < 0.486 && vMundo.y < 2.11 && vMundo.y > 0.004) discard;`)
       .replace('#include <lights_fragment_begin>', `#include <lights_fragment_begin>
         // por la altura de la ventana, el sol nunca pasa de este plano inclinado
         float sol = 1.0 - smoothstep(0.0, 0.06, vMundo.y - 2.7 + (vMundo.z + 5.0) * 0.682);
         reflectedLight.directDiffuse *= sol; reflectedLight.directSpecular *= sol;`)
       .replace('#include <lights_fragment_maps>', `
-        vec3 hor = ${enMapa ? 'texture2D(uMapa, vLm).rgb' : 'vLuz'}; hor = (hor * hor * 4.0 + vec3(0.03, 0.028, 0.026)) * uDia;
+        vec4 hor4 = ${enMapa ? 'vec4(texture2D(uMapa, vLm).rgb, texture2D(uNocheMapa, vLm).g)' : 'vLuz'}; vec3 hor = ((hor4.rgb * hor4.rgb * 4.0 + vec3(0.03, 0.028, 0.026)) * uTono + hor4.a * hor4.a * 4.0 * vec3(1.18, 0.96, 0.66) * uLamp) * uDia;
         irradiance += hor * PI;
         float tapado = smoothstep(0.0, 0.42, dot(hor, vec3(0.33)));
-        radiance += min(getIBLRadiance(geometryViewDir, geometryNormal, material.roughness), vec3(${enMapa ? '0.55' : '3.0'})) * tapado;`);
+        radiance += min(getIBLRadiance(geometryViewDir, geometryNormal, material.roughness), vec3(${enMapa ? '0.55' : '3.0'})) * tapado * uGente;`);
   };
   m.customProgramCacheKey = () => 'h' + enMapa;
   return m;
@@ -98,10 +108,11 @@ function derecho(o) {
   const [a0, a1, b0, b1] = [Math.min(...a), Math.max(...a), Math.min(...b), Math.max(...b)];
   o.geometry.setAttribute('uv', new T.BufferAttribute(new Float32Array(a.flatMap((x, i) => [(x - a0) / (a1 - a0), 1 - (b[i] - b0) / (b1 - b0)])), 2));
 }
-const lgltf = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder), ltex = new T.TextureLoader();
+export const lgltf = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+export const ltex = new T.TextureLoader();
 async function construir() {
-  const [g, mapa, ciudad] = await Promise.all([lgltf.loadAsync('escena/oficina.glb'), ltex.loadAsync('escena/luz.webp'), ltex.loadAsync('escena/ciudad.webp')]);
-  mapa.flipY = false; mapa.colorSpace = T.NoColorSpace; mapa.generateMipmaps = false; mapa.minFilter = T.LinearFilter; uMapa.value = mapa;
+  const [g, mapa, noche, ciudad] = await Promise.all([lgltf.loadAsync('escena/oficina.glb'), ltex.loadAsync('escena/luz.webp'), ltex.loadAsync('escena/lamparas.webp'), ltex.loadAsync('escena/ciudad.webp')]);
+  for (const m of [mapa, noche]) { m.flipY = false; m.colorSpace = T.NoColorSpace; m.generateMipmaps = false; m.minFilter = T.LinearFilter; } uMapa.value = mapa; uNocheMapa.value = noche;
   const vivos = { monitor: pantalla.tx, pizarron: pizarron.tx, cartel0: cartel(0), cartel1: cartel(1), cartel2: cartel(2) };
   for (let i = 0; i < 4; i++) vivos['pantalla' + i] = grafico(i);
   const et = [0, 1, 2].map(etiqueta), hechos = new Map();
@@ -116,7 +127,7 @@ async function construir() {
     if (o.geometry.attributes.color) { o.geometry.setAttribute('luz', o.geometry.attributes.color); o.geometry.deleteAttribute('color'); }
     if (vivos[n]) derecho(o);
     if (/^(monitor|pantalla|telpantalla)/.test(n)) { o.material = new T.MeshBasicMaterial(n.startsWith('tel') ? { color: '#26407f' } : { map: vivos[n] }); if (o.material.map) { o.material.map.flipY = false; o.material.color.setScalar(1.15); } o.castShadow = false; continue; }
-    if (/^(pizarron|cartel)/.test(n)) o.geometry.setAttribute('luz', new T.BufferAttribute(new Float32Array(o.geometry.attributes.position.count * 3).fill(0.33), 3));
+    if (/^(pizarron|cartel)/.test(n)) o.geometry.setAttribute('luz', new T.BufferAttribute(new Float32Array(o.geometry.attributes.position.count * 4).fill(0.33), 4));
     const clave = o.material.name + mapeado + (vivos[n] || n.startsWith('bolsa') ? n.slice(0, 7) : '');
     if (!hechos.has(clave)) {
       const m = o.material.clone(); m.vertexColors = false; m.envMapIntensity = 1;
@@ -132,10 +143,10 @@ async function construir() {
   }
   bolsaBase.removeFromParent(); escena.add(g.scene);
   // vista de la ciudad
-  ciudad.colorSpace = T.SRGBColorSpace; ciudad.wrapS = T.RepeatWrapping; ciudad.repeat.x = -1;
+  ciudad.colorSpace = T.SRGBColorSpace;
   const R = 40, y0 = 1.6 + R * Math.tan(-15 * Math.PI / 180), y1 = 1.6 + R * Math.tan(27 * Math.PI / 180);
-  fondoMat = new T.MeshBasicMaterial({ map: ciudad, side: T.BackSide, color: new T.Color(1.7, 1.7, 1.75) });
-  const f = new T.Mesh(new T.CylinderGeometry(R, R, y1 - y0, 60, 1, true, Math.PI - Math.PI * 105 / 180, Math.PI * 210 / 180), fondoMat); f.position.y = (y0 + y1) / 2; escena.add(f);
+  fondoMat = cielo(ciudad); ventanal(escena, Z0); const mat = n => lista.map(o => o.material).find(m => new RegExp(n).test(m.name)); puerta(escena, mat('roble').clone(), std({ color: '#b9bbbe', metalness: 1, roughness: 0.35 }), m => horneado(m, false));
+  const bajo = 60, f = new T.Mesh(new T.CylinderGeometry(R, R, y1 - y0 + bajo, 60, 1, true, Math.PI - Math.PI * 105 / 180, Math.PI * 210 / 180), fondoMat); { const uv = f.geometry.attributes.uv; for (let i = 0; i < uv.count; i++) if (uv.getY(i) < 0.5) uv.setY(i, -bajo / (y1 - y0)); } f.position.y = (y0 - bajo + y1) / 2; escena.add(f);
   // vidrio de la sala y del ventanal
   const vid = std({ color: '#0a0d0d', roughness: 0.03, transparent: true, opacity: 0.07, depthWrite: false }), vidrio = (w, h, x, y, z, g) => { const o = new T.Mesh(new T.PlaneGeometry(w, h), vid); o.position.set(x, y, z); o.rotation.y = g; o.material.side = T.DoubleSide; escena.add(o); };
   vidrio(2.2, 2.6, 1.9, 1.3, -3.9, Math.PI / 2); vidrio(2.28, 2.6, 1.9, 1.3, -1.66, Math.PI / 2); vidrio(5.1, 2.6, 4.45, 1.3, 0.9, 0); vidrio(14, 2.1, 0, 1.58, Z0 - 0.08, 0);
@@ -154,84 +165,16 @@ export const SILLAS = [{ x: 3.9, z: -3, g: 0 }, { x: 5.1, z: -3, g: 0 }, { x: 3.
 export const CABECERA = new T.Vector3(2.85, 1.3, -2);
 export const VISITA = { x: -2.6, z: 2.6, g: -2.2 };
 
-/* ---------- personas ---------- */
-export const FICHAS = {
-  ines: { n: 'Inés', rol: 'Análisis', tex: 'f005', mov: 'f' }, kenji: { n: 'Kenji', rol: 'Diseño', tex: 'm017', mov: 'm' },
-  rodrigo: { n: 'Rodrigo', rol: 'Ventas', tex: 'm025', mov: 'm' }, amara: { n: 'Amara', rol: 'Finanzas', tex: 'f014', mov: 'f' },
-  ernesto: { n: 'Ernesto', rol: 'Socio inversionista', tex: 'm004', mov: 'm' }, helena: { n: 'Helena', rol: 'Banco Meridiano', tex: 'f015', mov: 'f' }
-};
-export const gente = {};
-const textura = async (n, color) => { const t = await ltex.loadAsync('gente/' + n); if (color) t.colorSpace = T.SRGBColorSpace; t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = 4; return t; };
-// la piel deja pasar algo de luz: el borde de la sombra se vuelve rojizo en vez de cortarse en negro
-function piel(m) {
-  m.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <lights_physical_pars_fragment>', T.ShaderChunk.lights_physical_pars_fragment.replace('vec3 irradiance = dotNL * directLight.color;', 'float crudo = dot( geometryNormal, directLight.direction ); vec3 irradiance = ( vec3( dotNL ) + vec3( 0.32, 0.09, 0.05 ) * ( smoothstep( -0.45, 0.25, crudo ) - smoothstep( 0.05, 0.75, crudo ) ) ) * directLight.color;')); };
-}
-async function cargarPersona(id, movs) {
-  const f = FICHAS[id], g = (await lgltf.loadAsync(`gente/${id}.glb`)).scene, k = f.tex;
-  const mats = {};
-  const pieles = [];
-  g.traverse(o => { if (o.isMesh) pieles.push(o); });
-  for (const o of pieles) {
-    const n = o.material.name;
-    if (!mats[n]) {
-      if (/opacity|glasses/.test(n)) mats[n] = std({ map: await textura(`${n}_color.png`.replace('glasses_color', 'glasses_opacity_color'), true), transparent: true, alphaTest: /glasses/.test(n) ? 0 : 0.35, side: T.DoubleSide, roughness: 0.7, depthWrite: !/glasses/.test(n) });
-      else mats[n] = std({ map: await textura(n + '_color.jpg', true), normalMap: await textura(n + '_normal.jpg'), roughness: /head/.test(n) ? 0.5 : 0.8 }); if (/head/.test(n)) piel(mats[n]);
-    }
-    o.material = mats[n]; o.castShadow = o.receiveShadow = true; o.frustumCulled = false;
-  }
-  g.scale.setScalar(0.01);
-  const cont = new T.Group(); cont.add(g); escena.add(cont);
-  const mezcla = new T.AnimationMixer(g), acc = {};
-  movs[f.mov].forEach(c => { const a = mezcla.clipAction(c); a.setLoop(T.LoopPingPong, Infinity); acc[c.name] = a; });
-  const hueso = n => g.getObjectByName('Bip01_' + n);
-  const p = { id, ...f, cont, g, mezcla, acc, actual: null, cabeza: hueso('Head'), cuello: hueso('Neck'), quijada: hueso('MJaw'), parpados: [hueso('REyeBlinkTop'), hueso('LEyeBlinkTop')], hablando: false, mira: 0, giroY: 0, giroX: 0, fase: Math.random() * 5, choque: null };
-  p.mats = Object.values(mats); gente[id] = p;
-  hacer(p, 'parado');
-  return p;
-}
-export function hacer(p, n) {
-  if (p.actual === n) return;
-  const a = p.acc[n], v = p.acc[p.actual];
-  a.reset().play(); a.time = Math.random() * 3; a.timeScale = 0.9 + Math.random() * 0.15;
-  if (v) a.crossFadeFrom(v, 0.4); 
-  p.actual = n;
-}
-export function poner(p, x, z, giro, sentado) {
-  p.cont.visible = true; p.cont.position.set(x, 0, z); p.cont.rotation.y = giro; p.sentado = sentado;
-  p.mezcla.stopAllAction(); p.actual = null; hacer(p, sentado ? 'sentado' : 'parado');
-}
-export const quitar = p => { p.cont.visible = false; };
-const q1 = new T.Quaternion(), q2 = new T.Quaternion(), v1 = new T.Vector3(), v2 = new T.Vector3(), ejeY = new T.Vector3(0, 1, 0), ejeX = new T.Vector3();
-const lim = (x, a) => Math.max(-a, Math.min(a, x));
-const ang = a => Math.atan2(Math.sin(a), Math.cos(a));
-function girarMundo(h, eje, a) { h.parent.getWorldQuaternion(q1); h.getWorldQuaternion(q2); q2.premultiply(new T.Quaternion().setFromAxisAngle(eje, a)); h.quaternion.copy(q1.invert().multiply(q2)); h.updateMatrixWorld(true); }
-export const ajuste = { quijada: 0.16, parpado: 0.35 };
-function vivir(p, dt, t) {
-  if (!p.cont.visible) return;
-  p.mezcla.update(dt);
-  p.g.updateMatrixWorld(true);
-  // voltear la cabeza hacia ti
-  p.cabeza.getWorldPosition(v1); v2.copy(camara.position).sub(v1);
-  const dist = v2.length(), rel = ang(Math.atan2(v2.x, v2.z) - p.cont.rotation.y);
-  const quiere = p.mirar !== undefined ? p.mirar : dist < 4 && Math.abs(rel) < 1.7;
-  const my = quiere ? lim(rel, 1.0) : 0, mx = quiere ? lim(-Math.atan2(v2.y, Math.hypot(v2.x, v2.z)), 0.3) : 0;
-  const s = 1 - Math.exp(-dt * 4);
-  p.giroY += (my - p.giroY) * s; p.giroX += (mx - p.giroX) * s;
-  const a = p.cont.rotation.y + p.giroY; ejeX.set(Math.cos(a), 0, -Math.sin(a));
-  girarMundo(p.cuello, ejeY, p.giroY * 0.4); girarMundo(p.cabeza, ejeY, p.giroY * 0.5); girarMundo(p.cabeza, ejeX, p.giroX * 0.8);
-  if (p.hablando && p.quijada) p.quijada.rotateZ(-ajuste.quijada * Math.max(0, Math.sin(t * 13 + p.fase) * 0.5 + Math.sin(t * 7.3) * 0.5 + 0.25));
-  const b = (t + p.fase) % 3.7;
-  if (b < 0.14) p.parpados.forEach(h => h && h.rotateZ(-ajuste.parpado * Math.sin(b / 0.14 * Math.PI)));
-}
+export { FICHAS, gente, hacer, poner, quitar, ir, entrarPor, junto, taza, rehacerMapa, rostro } from './personas.js';
 
 /* ---------- cámara y movimiento ---------- */
 export const jugador = { x: -3.1, z: 0.4, giro: -1.0, alza: -0.05, paso: 0, bloqueado: true, toma: null };
 export const mando = { x: 0, z: 0 };
 const libre = (x, z) => x > X0 + 0.3 && x < X1 - 0.3 && z > Z0 + 0.3 && z < Z1 - 0.3 &&
   !colisiones.some(([a, b, c, d]) => x > a - 0.24 && x < b + 0.24 && z > c - 0.24 && z < d + 0.24) &&
-  !Object.values(gente).some(p => p.cont.visible && Math.hypot(p.cont.position.x - x, p.cont.position.z - z) < 0.5);
+  !Object.values(gente).some(p => { if (!p.cont.visible) return false; const a = p.cont.position, d = Math.hypot(a.x - x, a.z - z); return d < 0.5 && d < Math.hypot(a.x - jugador.x, a.z - jugador.z); });
 const meta = new T.Vector3(), mirando = new T.Vector3(), antesMira = new T.Vector3();
-let enToma = false;
+let enToma = false, alto = 1.64;
 function andar(dt) {
   if (jugador.toma) {
     const k = 1 - Math.exp(-dt * 4);
@@ -239,7 +182,7 @@ function andar(dt) {
     camara.position.lerp(jugador.toma.ojo, k); mirando.lerp(jugador.toma.a, k); camara.lookAt(mirando);
     return;
   }
-  if (enToma) { enToma = false; camara.getWorldDirection(meta); jugador.giro = Math.atan2(-meta.x, -meta.z); jugador.alza = Math.asin(lim(meta.y, 0.99)); }
+  if (enToma) { enToma = false; alto = camara.position.y; camara.getWorldDirection(meta); jugador.giro = Math.atan2(-meta.x, -meta.z); jugador.alza = Math.asin(lim(meta.y, 0.99)); }
   if (!jugador.bloqueado) {
     const l = Math.hypot(mando.x, mando.z), v = 2.3 * Math.min(1, l);
     if (l > 0.08) {
@@ -250,11 +193,10 @@ function andar(dt) {
       jugador.paso += v * dt * 4.2;
     }
   }
-  camara.position.set(jugador.x, 1.64 + Math.sin(jugador.paso) * 0.018, jugador.z);
+  alto += (1.64 - alto) * (1 - Math.exp(-dt * 5)); camara.position.set(jugador.x, alto + Math.sin(jugador.paso) * 0.018, jugador.z);
   camara.rotation.set(jugador.alza, jugador.giro, 0, 'YXZ');
 }
 export function mirarA(ojo, a) { jugador.toma = { ojo, a }; }
-export function rostro(p) { p.g.updateMatrixWorld(true); return p.cabeza.getWorldPosition(new T.Vector3()).add(new T.Vector3(0, 0.05, 0)); }
 // lo que tienes enfrente: objetos y personas
 export function enfrente(filtro) {
   const d = camara.getWorldDirection(new T.Vector3());
@@ -273,6 +215,20 @@ export function enfrente(filtro) {
 let blanco, final, lienzoFinal, camFinal, calidad = 1, tiempos = [];
 export const foco = { fuerza: 0, meta: 0, dist: 2 };
 export const dia = v => { uDia.value = v; };
+/* ---------- calidad de imagen ---------- */
+const NIVELES = { baja: { px: 1, sombra: 1024, cada: 10, muestras: 0, bokeh: 0, fino: 0 }, media: { px: 1.35, sombra: 1536, cada: 4, muestras: 2, bokeh: 12, fino: 0 }, alta: { px: 1.75, sombra: 3072, cada: 2, muestras: 4, bokeh: 23, fino: 1 } };
+let elegida = 'auto'; try { elegida = localStorage.getItem('sereno-calidad') || 'auto'; } catch (x) {}
+if (!NIVELES[elegida]) elegida = 'auto';
+let real = elegida === 'auto' ? (tactil ? 'media' : 'alta') : elegida;
+export const calidadElegida = () => [elegida, real];
+export const fino = () => real === 'alta' && !tactil;
+export function ponerCalidad(q) { elegida = q; try { localStorage.setItem('sereno-calidad', q); } catch (x) {} real = q === 'auto' ? (tactil ? 'media' : 'alta') : q; calidad = 1; tiempos = []; aplicarNivel(); medir(AN, AL); }
+function aplicarNivel() {
+  const n = NIVELES[real]; if (blanco.samples !== n.muestras) { blanco.samples = n.muestras; blanco.dispose(); }
+  if (sol.shadow.mapSize.x !== n.sombra) { sol.shadow.mapSize.set(n.sombra, n.sombra); sol.shadow.map?.dispose(); sol.shadow.map = null; render.shadowMap.needsUpdate = true; }
+  final.defines = { MUESTRAS: Math.max(1, n.bokeh), BRILLO: real === 'baja' ? 0 : 1 }; final.needsUpdate = true;
+}
+export const ritmo = { ms: 16, cuadros: 0 };
 const FINAL = `
 uniform sampler2D tColor, tDepth; uniform vec2 px; uniform float cerca, lejos, foco, fuerza, t; varying vec2 vUv;
 float dist(vec2 u){ float z = texture2D(tDepth, u).x * 2.0 - 1.0; return 2.0 * cerca * lejos / (lejos + cerca - z * (lejos - cerca)); }
@@ -280,18 +236,20 @@ float disco(float d){ return clamp(abs(d - foco) / d * fuerza, 0.0, 1.0); }
 float azar(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233)) + t) * 43758.5453); }
 void main(){
   vec3 c = texture2D(tColor, vUv).rgb;
-  if (fuerza > 0.01) {
+  if (fuerza > 0.01 && MUESTRAS > 1) {
     float d0 = dist(vUv), r0 = disco(d0); float w = 1.0 / (1.0 + dot(c, vec3(0.33))), giro = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) * 6.283; vec3 s = c * w;
-    for (int i = 1; i < 23; i++) {
-      float k = float(i), r = sqrt(k / 22.0), a = k * 2.39996 + giro; vec2 u = vUv + vec2(cos(a), sin(a)) * r * 1.0 * px * 10.0;
+    for (int i = 1; i < MUESTRAS; i++) {
+      float k = float(i), r = sqrt(k / float(MUESTRAS - 1)), a = k * 2.39996 + giro; vec2 u = vUv + vec2(cos(a), sin(a)) * r * 1.0 * px * 10.0;
       float d1 = dist(u), r1 = disco(d1); float p = d1 > d0 ? min(r1, r0 * 1.2) : r1; p = smoothstep(r - 0.12, r + 0.12, p);
       vec3 m = textureLod(tColor, u, r0 * 1.6).rgb; p /= 1.0 + dot(m, vec3(0.33)); s += m * p; w += p;
     }
     c = s / w;
   }
   // resplandor de la ventana y las lámparas
+#if BRILLO
   vec3 b = vec3(0.0); for (int i = 0; i < 6; i++) { float a = float(i) * 1.047 + 0.3; b += max(textureLod(tColor, vUv + vec2(cos(a), sin(a)) * px * 26.0, 4.0).rgb - 1.1, 0.0) + max(textureLod(tColor, vUv + vec2(sin(a), cos(a)) * px * 70.0, 5.5).rgb - 1.1, 0.0); }
-  c += min(b / 12.0, vec3(3.0)) * 0.22;
+  c += min(b / 12.0, vec3(0.9)) * 0.22;
+#endif
   vec2 q = vUv - 0.5; c *= 1.0 - dot(q, q) * 0.55;
   gl_FragColor = vec4(c, 1.0);
   #include <tonemapping_fragment>
@@ -303,7 +261,7 @@ void main(){
 let AN = 1, AL = 1;
 export function medir(w, h) {
   AN = w; AL = h;
-  render.setPixelRatio(Math.min(devicePixelRatio, tactil ? 1.5 : 1.75) * calidad);
+  render.setPixelRatio(Math.min(devicePixelRatio, NIVELES[real].px) * calidad);
   render.setSize(w, h, false);
   const v = render.getDrawingBufferSize(new T.Vector2()); blanco.setSize(v.x, v.y); final.uniforms.px.value.set(1 / h * v.y / v.x, 1 / h);
   camara.aspect = w / h; camara.fov = w / h < 1.2 ? 72 : 58; camara.updateProjectionMatrix();
@@ -322,7 +280,7 @@ export async function iniciar(canvas, avance) {
   render = new T.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
   render.shadowMap.enabled = true; render.shadowMap.type = T.PCFSoftShadowMap; render.shadowMap.autoUpdate = false;
   render.toneMapping = T.AgXToneMapping; render.toneMappingExposure = 1.7;
-  blanco = new T.WebGLRenderTarget(4, 4, { type: T.HalfFloatType, samples: tactil ? 2 : 4, generateMipmaps: true, minFilter: T.LinearMipmapLinearFilter, depthTexture: new T.DepthTexture(4, 4, T.UnsignedIntType) });
+  blanco = new T.WebGLRenderTarget(4, 4, { type: T.HalfFloatType, samples: NIVELES[real].muestras, generateMipmaps: true, minFilter: T.LinearMipmapLinearFilter, depthTexture: new T.DepthTexture(4, 4, T.UnsignedIntType) });
   final = new T.ShaderMaterial({ uniforms: { tColor: { value: blanco.texture }, tDepth: { value: blanco.depthTexture }, px: { value: new T.Vector2() }, cerca: { value: camara.near }, lejos: { value: camara.far }, foco: { value: 2 }, fuerza: { value: 0 }, t: { value: 0 } }, vertexShader: 'varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}', fragmentShader: FINAL, depthTest: false, depthWrite: false });
   lienzoFinal = new T.Scene(); const pl = new T.Mesh(new T.PlaneGeometry(2, 2), final); pl.frustumCulled = false; lienzoFinal.add(pl); camFinal = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1);
   escena.background = new T.Color('#1d1a17');
@@ -332,21 +290,20 @@ export async function iniciar(canvas, avance) {
   escena.environment = env;
   sol = new T.DirectionalLight(new T.Color(1, 0.86, 0.68), 9);
   sol.position.set(-5, 7, -13.5); sol.target.position.set(0.5, -0.5, -2.5); sol.castShadow = true;
-  sol.shadow.mapSize.set(tactil ? 1536 : 3072, tactil ? 1536 : 3072); sol.shadow.bias = -0.0003; sol.shadow.normalBias = 0.02; sol.shadow.radius = 2.5;
-  Object.assign(sol.shadow.camera, { left: -10, right: 10, top: 9, bottom: -8, near: 1, far: 34 }); escena.add(sol, sol.target);
+  sol.shadow.mapSize.set(NIVELES[real].sombra, NIVELES[real].sombra); sol.shadow.bias = -0.0003; sol.shadow.normalBias = 0.02; sol.shadow.radius = 2.5;
+  Object.assign(sol.shadow.camera, { left: -10, right: 10, top: 9, bottom: -8, near: 1, far: 34 }); escena.add(sol, sol.target); aplicarNivel();
   const movs = {};
-  await listo(Promise.all(['f', 'm'].map(async s => { movs[s] = (await lgltf.loadAsync(`gente/mov_${s}.glb`)).animations; movs[s].forEach(c => c.tracks = c.tracks.filter(k => k.name.startsWith('Bip01'))); })));
-  await Promise.all(Object.keys(FICHAS).map(id => listo(cargarPersona(id, movs))));
+  await listo(Promise.all(['f', 'm'].map(async s => { movs[s] = (await lgltf.loadAsync(`gente/mov_${s}.glb`)).animations; movs[s].forEach(c => c.tracks = c.tracks.filter(k => k.name.startsWith('Bip01'))); movs[s] = preparar(movs[s]); })));
+  await Promise.all(Object.keys(FICHAS).map(id => listo(cargarPersona(id, movs[FICHAS[id].mov]))));
 }
+export function simular(dt, t) { andar(dt); for (const id in gente) vivir(gente[id], dt, t); pasoClima(dt, t); }
 export function paso(dt, t) {
-  andar(dt);
-  for (const id in gente) vivir(gente[id], dt, t);
-  const v = uDia.value; sol.intensity = 9 * v; fondoMat.color.setRGB(1.7 * v, 1.7 * v, 1.75 * v); render.toneMappingExposure = 1.7;
+  simular(dt, t); const v = uDia.value; sol.intensity = clima.sol; sol.color.copy(clima.color); sol.position.x = clima.x; render.toneMappingExposure = 1.7;
   Object.values(gente).forEach(p => p.cont.visible && p.mats.forEach(m => m.envMapIntensity = v * 3.3));
   foco.fuerza += (foco.meta - foco.fuerza) * (1 - Math.exp(-dt * 3));
   final.uniforms.fuerza.value = foco.fuerza; final.uniforms.foco.value += (foco.dist - final.uniforms.foco.value) * (1 - Math.exp(-dt * 5)); final.uniforms.t.value = t % 10;
-  if (cuadroN++ % (tactil ? 4 : 2) === 0) render.shadowMap.needsUpdate = true;
+  if (cuadroN++ % NIVELES[real].cada === 0) render.shadowMap.needsUpdate = true;
   render.setRenderTarget(blanco); render.render(escena, camara); render.setRenderTarget(null); render.render(lienzoFinal, camFinal);
   // si el equipo va justo, baja la resolución antes que la fluidez
-  if (dt > 0 && dt <= 0.05 && cuadroN > 60) { tiempos.push(dt); if (tiempos.length === 50) { const m = tiempos.sort((a, b) => a - b)[25]; tiempos = []; if (m > 0.03 && calidad > 0.55) { calidad = Math.max(0.55, calidad - 0.15); medir(AN, AL); } } }
+  ritmo.cuadros++; if (elegida === 'auto' && dt > 0 && dt <= 0.05 && cuadroN > 60) { tiempos.push(dt); if (tiempos.length === 50) { const m = tiempos.sort((a, b) => a - b)[25]; tiempos = []; if (m > 0.03) { if (calidad > 0.7) { calidad -= 0.15; medir(AN, AL); } else if (real !== 'baja') { real = real === 'alta' ? 'media' : 'baja'; calidad = 0.85; aplicarNivel(); medir(AN, AL); } else if (calidad > 0.55) { calidad = 0.55; medir(AN, AL); } } } }
 }

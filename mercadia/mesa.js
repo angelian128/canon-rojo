@@ -9,7 +9,7 @@ const grupo = new T.Group(); grupo.visible = false; O.escena.add(grupo);
 const plano = (q => (z = 0) => new T.Quaternion().setFromEuler(new T.Euler(-Math.PI / 2, -Math.PI / 2, z, 'YXZ')))();
 const rayo = new T.Raycaster(), tablero = new T.Plane(new T.Vector3(0, 1, 0), -(ALTO + 0.07));
 let cosas = [], plan, puestas = {}, tomada = null, leyendo = null, abajo = null, ui, tiempo = 0, bajado = false;
-const papelMat = (tx, r = 0.75) => new T.MeshStandardMaterial({ map: tx, roughness: r, side: T.DoubleSide, envMapIntensity: 3.2, emissive: '#fff', emissiveMap: tx, emissiveIntensity: 0.16 });
+const papelMat = (tx, r = 0.75) => O.tenido(new T.MeshStandardMaterial({ map: tx, roughness: r, side: T.DoubleSide, envMapIntensity: 4.6, emissive: '#fff', emissiveMap: tx, emissiveIntensity: 0.16 }));
 function hoja(l, w, h) { const g = new T.PlaneGeometry(w, h, 8, 8), p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setZ(i, Math.pow(p.getX(i) / w, 2) * 0.012 + Math.pow(Math.max(0, p.getY(i) / h), 3) * 0.02); g.computeVertexNormals(); const m = new T.Mesh(g, papelMat(l.tx)); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; return m; }
 const quita = o => { grupo.remove(o); o.traverse(m => { if (m.isMesh) { m.geometry !== O.bolsaBase.geometry && m.geometry.dispose(); m.material.map?.dispose(); m.material.dispose(); } }); };
 
@@ -50,7 +50,7 @@ export async function publico(e, fotos) {
   pintaPlan(1); const k = await decide(); puestas.seg = SEGMENTOS[k].n; deja(k, 0, 0.42); pintaPlan(2); return k;
 }
 export async function mensaje() {
-  ['precio', 'practico', 'origen'].forEach((k, i) => { const o = O.bolsaBase.clone(); o.material = new T.MeshStandardMaterial({ map: O.etiqueta(i), roughness: 0.4 }); o.material.map.flipY = false; o.castShadow = o.receiveShadow = true; o.frustumCulled = false; cosa(o, casaDe(i).setX(3.95), new T.Quaternion().setFromEuler(new T.Euler(0, -Math.PI / 2 + (i - 1) * 0.16, 0)), { k, bolsa: true, alto: 0.12 }); });
+  ['precio', 'practico', 'origen'].forEach((k, i) => { const o = O.bolsaBase.clone(); o.material = O.tenido(new T.MeshStandardMaterial({ map: O.etiqueta(i), roughness: 0.4, envMapIntensity: 3.4 })); o.material.map.flipY = false; o.castShadow = o.receiveShadow = true; o.frustumCulled = false; cosa(o, casaDe(i).setX(3.95), new T.Quaternion().setFromEuler(new T.Euler(0, -Math.PI / 2 + (i - 1) * 0.16, 0)), { k, bolsa: true, alto: 0.12 }); });
   const k = await decide(); puestas.msj = { precio: 'que sí les alcanza', practico: 'sin salir', origen: 'origen único' }[k]; deja(k, 1, 0.8); pintaPlan(3); return k;
 }
 // La etiqueta: deslizas a los lados y el precio corre; Amara hace la cuenta en su libreta.
@@ -95,6 +95,8 @@ export function sube() {
   if (c && !leyendo?.dial) { if (leyendo === c) suelta(c); else leer(c); }
 }
 const v = new T.Vector3(), d = new T.Vector3(), lado = new T.Vector3(), arriba = new T.Vector3();
+// por dónde agarras lo que traes en la mano
+export function agarre() { const c = tomada || leyendo; if (!c || c.fija) return null; const der = new T.Vector3(1, 0, 0).applyQuaternion(O.camara.quaternion), arr = new T.Vector3(0, 1, 0).applyQuaternion(O.camara.quaternion), b = new T.Box3().setFromObject(c.o).getSize(new T.Vector3()), w = c.w ? c.w * 0.47 : Math.max(b.x, b.z) * 0.4; return c.o.position.clone().addScaledVector(der, w).addScaledVector(arr, c.w ? -c.w * 0.32 : 0.02); }
 export function paso(dt) {
   if (!grupo.visible) return; tiempo += dt; const k = 1 - Math.exp(-dt * 9), cam = O.camara, f = cam.aspect < 1.9 ? 1 : 0.94;
   cam.getWorldDirection(d); lado.set(1, 0, 0).applyQuaternion(cam.quaternion); arriba.set(0, 1, 0).applyQuaternion(cam.quaternion);
