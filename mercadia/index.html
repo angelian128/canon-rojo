@@ -3,17 +3,24 @@
 <head>
 <meta charset="utf-8">
 <title>Mercadia</title>
-<meta name="claude:search" content="Mercadia es un juego en español para aprender marketing por niveles: licenciatura, maestría, doctorado y especialidades. Incluye lecciones cortas, casos, retos de clasificar y ordenar, cálculos y simuladores de precios, presupuesto y pruebas A/B.">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="claude:search" content="Mercadia es un juego 3D en español para aprender marketing. Caminas con tu personaje por una ciudad, hablas con clientes y resuelves retos en el escenario, desde licenciatura hasta especialidades.">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <link rel="stylesheet" href="estilo.css">
 </head>
 <body>
-<header><button id="atras" hidden aria-label="Volver">‹</button><h1 id="titulo">Mercadia</h1><span id="marcador"></span></header>
-<main id="app"></main>
+<canvas id="lienzo"></canvas>
+<div id="arriba"><button id="salir" hidden>‹ Salir</button><b id="titulo">Mercadia</b><span id="marcador"></span><button id="sonido" aria-label="Sonido">🔊</button></div>
+<div id="panel" hidden></div>
+<div id="joy" hidden><i></i></div>
+<div id="acciones"><button id="accion" hidden></button><button id="salto" aria-label="Saltar">⤒</button></div>
+<div id="dialogo" hidden></div>
+<div id="aviso" hidden></div>
+<script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js"></script>
 <script src="lic.js"></script>
 <script src="mae.js"></script>
 <script src="doc.js"></script>
 <script src="esp.js"></script>
-<script src="motor.js"></script>
+<script src="mundo3d.js"></script>
+<script src="juego.js"></script>
 </body>
 </html>
