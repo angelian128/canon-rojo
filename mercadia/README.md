@@ -8,7 +8,8 @@ Las decisiones se toman con las manos: levantas expedientes y bolsas de la mesa,
 - `mesa.js`: la junta sobre la mesa 3D.
 - `papeles.js`: deslizar, regatear, tachar, firmar y el ticket.
 - `oficina.js`: escena, personas, cámara, luz y acabado de imagen (three.js desde jsDelivr).
-- `sonido.js`: sonidos generados en el navegador.
+- `libreta.js`: palabras del oficio, explicadas al tocarlas. `retos.js`: meta corta de cada semana y pista de la siguiente.
+- `sonido.js`: efectos, ambiente y música generados en el navegador. M silencia.
 - `simulacion.js`: la economía. No toca pantalla, se puede probar con Node.
 - `lic.js`: lecciones de Academia. `mae.js`, `doc.js` y `esp.js`: temario de las siguientes etapas; el juego aún no lo usa.
 - `escena/`: la oficina, con la luz ya calculada en Blender. `gente/`: personas y movimientos.

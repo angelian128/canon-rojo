@@ -1,7 +1,9 @@
 import * as O from './oficina.js';
 import * as E from './simulacion.js';
 import * as Mesa from './mesa.js';
-import { S, despertar } from './sonido.js';
+import { S, despertar, silencio } from './sonido.js';
+import * as Libreta from './libreta.js';
+import * as Retos from './retos.js';
 import { $, din, pct, espera, crea, boton, vista, punto, limita, conMarcas, deslizar, regateo, clausulas, firma, ticket } from './papeles.js';
 const { SEGMENTOS, MENSAJES, CANALES, SEMANAS, META } = E;
 const V = (x, y, z) => new O.T.Vector3(x, y, z), raiz = $('raiz'), CLAVE = 'sereno-v3';
@@ -24,7 +26,7 @@ function pendiente() {
 }
 function pintar() {
   $('barra').hidden = $('objetivo').hidden = modo === 'menu'; $('barra').innerHTML = `<span>Sem ${Math.min(e.semana, SEMANAS)}/${SEMANAS}</span><span class="${e.caja < 40000 ? 'rojo' : ''}">${din(e.caja)}</span><span>${E.total(e)} clientes</span>`;
-  $('objetivo').textContent = pendiente();
+  if (e.reto?.s !== e.semana && !e.fin) e.reto = Retos.nuevo(e); $('objetivo').innerHTML = pendiente() + (e.reto && e.hechos.compu ? `<small>Reto: ${Retos.texto(e.reto)}</small>` : '');
   const x = O.pantalla.ctx, h = e.historial; x.fillStyle = '#fbfbf9'; x.fillRect(0, 0, 1024, 594); x.fillStyle = O.TINTA; x.fillRect(0, 0, 1024, 54); O.sello(x, 34, 27, 14, '#fbfbf9', O.TINTA); x.fillStyle = '#fbfbf9'; x.font = `700 26px ${O.LETRA.titulo}`; x.fillText('Brújula', 60, 36);
   x.fillStyle = O.TINTA; x.font = `700 88px ${O.LETRA.titulo}`; x.fillText(din(e.caja), 44, 168); x.font = `500 28px ${O.LETRA.titulo}`; x.fillText(`en caja, ${E.total(e)} clientes`, 48, 214);
   const d = h.map(r => r.ganancia), m = Math.max(20000, ...d.map(Math.abs)); x.fillRect(48, 410, 930, 3); d.forEach((v, i) => { x.fillStyle = v >= 0 ? O.AZUL : O.ROJO; const a = Math.abs(v) / m * 150; x.fillRect(60 + i * 115, v >= 0 ? 410 - a : 413, 78, a); }); O.pantalla.tx.needsUpdate = true;
@@ -66,6 +68,7 @@ async function ernesto() {
     await di('ernesto', 'Por fin llegas. Esta oficina ya es tuya: yo pongo el dinero, tú diriges el marketing de Café Sereno.');
     await di('ernesto', `Vendemos café por suscripción, una bolsa a la semana. Son ${E.total(e)} clientes y [[perdemos dinero::Pagamos ${din(E.FIJOS)} de nómina y renta cada semana, vendas o no vendas. Con tan pocos clientes no alcanza.]].`);
     await di('ernesto', `Tienes ${SEMANAS} semanas. Al final quiero [[${din(META)} de ganancia semanal::Promedio de las últimas tres semanas. Una semana buena la tiene cualquiera.]] y [[clientes que se queden::Si apagas los anuncios al final para maquillar el número, lo voy a notar: los clientes se te van cayendo.]].`);
+    await di('ernesto', 'Aquí hablamos con palabras raras. Si ves una <u>punteada</u>, tócala y te la explico con tus números. Se guarda en tu libreta.');
     await di('ernesto', 'Una cosa más. Cuando alguien te diga algo que suene raro, cuestiónalo. Aquí todos venden algo.');
     e.hechos.bienvenida = 1; correo('Inés, Análisis', 'Lo que sabemos y lo que no', 'Tenemos tres tipos de cliente. Lo que pagaría cada uno es una <b>suposición nuestra</b>. Si quieres saberlo de verdad, Sofía, de Pulso Investigación, está en los contactos de tu teléfono.');
   } else if (e.hechos.revision === e.semana) {
@@ -212,7 +215,7 @@ const HOJAS = {
     z.innerHTML = `<h2>${din(e.caja)} en la cuenta</h2>${e.porCobrar.length ? `<p>El hotel te debe ${din(e.porCobrar.reduce((a, p) => a + p.m, 0))}. Ya es venta, pero todavía no es dinero.</p>` : ''}${deuda ? `<p>Debes <b class="rojo">${din(deuda)}</b>.</p>` + e.prestamos.filter(p => p.resta).map(p => `<p>${p.banco}: ${p.resta} pagos de ${din(p.cuota)}.</p>`).join('') : '<p>No debes nada.</p>'}<div class="tabla mono"><table>${e.movimientos.map(m => `<tr><td>S${m.s} ${m.c}</td><td class="${m.m < 0 ? 'rojo' : ''}">${din(m.m)}</td></tr>`).join('')}</table></div>`;
   }],
   correo: ['Correo', z => { z.innerHTML = '<h2>Correo</h2>'; if (!e.correos.length) z.append(crea('p', '', 'Nada nuevo.')); [...e.correos].reverse().forEach(c => { c.leido = true; const f = crea('article', '', `<h3>${c.t}</h3><small>${c.de}, semana ${c.s}</small><p>${c.c}</p>`), a = c.accion && ACCIONES[c.accion]; if (c.hecho) f.append(crea('p', 'hecho', c.hecho)); else if (a && c.s === e.semana) f.append(deslizar(e.caja < a[1] ? 'No te alcanza' : `${a[0]}, ${din(a[1])}`, () => { E.mover(e, a[0], -a[1]); a[2](); c.hecho = a[3]; fin(); pagina(); }, e.caja < a[1])); z.append(f); }); pintar(); }],
-  academia: ['Academia', z => { z.innerHTML = '<h2>Lo que un licenciado en marketing sabe</h2>' + LIC.niveles.filter(n => n.tipo !== 'jefe').map(n => `<details><summary>${n.t}</summary>${n.lec.map(l => `<p>${l}</p>`).join('')}</details>`).join(''); }]
+  academia: ['Academia', z => { z.innerHTML = Libreta.pagina(e) + '<h3>Lecciones de la licenciatura</h3>' + LIC.niveles.filter(n => n.tipo !== 'jefe').map(n => `<details><summary>${n.t}</summary>${n.lec.map(l => `<p>${l}</p>`).join('')}</details>`).join(''); }]
 };
 function pagina() { const q = $('equipo'), l = q.querySelector('nav'), z = q.querySelector('.hoja'), n = e.correos.filter(c => !c.leido).length; l.innerHTML = ''; Object.entries(HOJAS).forEach(([k, [t]]) => l.append(boton(t + (k === 'correo' && n && hoja !== k ? ` <em>${n}</em>` : ''), () => { hoja = k; pagina(); }, k === hoja ? 'va' : ''))); z.innerHTML = ''; z.scrollTop = 0; HOJAS[hoja][1](z); }
 async function computadora() {
@@ -245,8 +248,8 @@ function comentarios(r) {
 }
 let apaga = 0, apagando = false;
 async function cerrar() {
-  apagando = false; entrar('cierre'); S.luz(); const r = E.cerrarSemana(e); if (e.hechos.cita === 'espera') delete e.hechos.cita; if (!e.fin) sucesos(); guardar();
-  await fundido(() => { acomodar(); O.jugador.toma = null; Object.assign(O.jugador, { x: 0.6, z: 3.3, giro: 0.5, alza: 0 }); }, async m => { await ticket(m, r, comentarios(r), e.fin ? 'Llevárselo a Ernesto' : 'Arrancar el ticket'); O.dia(1); apaga = 0; });
+  apagando = false; entrar('cierre'); S.luz(); const reto = e.reto || Retos.nuevo(e), crisis = e.crisis, r = E.cerrarSemana(e), bien = Retos.logrado(reto, r, e, crisis); if (bien) { e.hechos.sellos = (e.hechos.sellos || 0) + 1; e.marca = Math.min(100, e.marca + 4); } if (e.hechos.cita === 'espera') delete e.hechos.cita; if (!e.fin) sucesos(); guardar();
+  await fundido(() => { acomodar(); O.jugador.toma = null; Object.assign(O.jugador, { x: 0.6, z: 3.3, giro: 0.5, alza: 0 }); }, async m => { await ticket(m, r, comentarios(r), { bien, t: Retos.texto(reto), sellos: e.hechos.sellos || 0, pista: e.fin ? '' : Retos.PISTA[e.semana] }, e.fin ? 'Llevárselo a Ernesto' : 'Arrancar el ticket'); O.dia(1); apaga = 0; });
   if (e.fin) return final(); salir(); if (sinLeer()) S.vibra();
 }
 async function final() {
@@ -254,6 +257,7 @@ async function final() {
   if (e.fin === 'logro') { await di('ernesto', `${din(v.prom)} por semana, y los clientes se quedan. Construiste un negocio, no una campaña.`); await di('ernesto', `Lo hiciste con ${SEGMENTOS[e.estrategia.seg].n.toLowerCase()}. Con otro público habría sido [[otra empresa::Otro café, otro precio, otro canal y otro mensaje. Por eso se elige primero a quién le vendes.]].`); }
   else if (e.fin === 'quiebra') await di('ernesto', `Nos quedamos sin efectivo en la semana ${r.semana}. No se quiebra por perder; se quiebra por [[quedarse sin caja::Puedes tener ventas y aun así no poder pagar la nómina el viernes.]] antes de corregir.`);
   else await di('ernesto', v.prom < META ? `Promediaste ${din(v.prom)} y pedí ${din(META)}. Seguimos de pie, pero no es negocio.` : `El número sale, pero pasaste de ${v.antes} a ${v.ahora} clientes. Eso es exprimir la empresa, no dirigirla.`);
+  if (e.hechos.sellos) await di('ernesto', `Y cumpliste ${e.hechos.sellos} de ${e.historial.length} retos.`);
   const n = comentarios(r)[0]; if (e.fin !== 'logro' && n) await di('ernesto', `${n[0]} lo dijo bien: «${n[1]}» Empieza otra vez. La gente y los precios no serán los mismos.`);
   e = E.nuevo(); e.hechos.bienvenida = 1; arrancar();
 }
@@ -293,20 +297,29 @@ addEventListener('keydown', ev => {
   if (modo === 'junta' && !avanza) { const n = { Digit1: 0, Digit2: 1, Digit3: 2 }[ev.code]; if (n !== undefined) Mesa.ver(n); if (ev.code === 'ArrowLeft') Mesa.gira(-1); if (ev.code === 'ArrowRight') Mesa.gira(1); if (ev.code === 'Enter' && ev.target.tagName !== 'BUTTON') Mesa.ponLeida(); if (ev.code === 'Escape') Mesa.dejaLeida(); return; }
   if (ev.target.tagName === 'MARK' && ev.code === 'Enter') return ev.target.click();
   if (avanza && /^(Space|Enter|KeyE)$/.test(ev.code)) { ev.preventDefault(); return avanza(); }
+  if (ev.code === 'KeyM') son.click();
   if (ev.code === 'KeyE') presiona(); if (ev.code === 'Escape' && (modo === 'compu' || modo === 'tel') && !$('equipo').hidden) salir();
 });
 addEventListener('keyup', ev => { teclas[ev.code] = false; if (ev.code === 'KeyE') apagando = false; });
 addEventListener('blur', soltarTodo); addEventListener('resize', medir);
 
-let previo = 0, n = 0, pie = 0;
+let salto = 0, previo = 0, n = 0, pie = 0;
 function cuadro(ms) {
-  requestAnimationFrame(cuadro); const dt = Math.min(0.05, (ms - previo) / 1000 || 0); previo = ms; const j = [...dedos.values()].find(d => d.joy && d.a !== undefined);
+  requestAnimationFrame(cuadro); const real = Math.min(0.4, (ms - previo) / 1000 || 0), dt = Math.min(0.05, real); previo = ms; const j = [...dedos.values()].find(d => d.joy && d.a !== undefined);
   O.mando.x = (teclas.KeyD || teclas.ArrowRight ? 1 : 0) - (teclas.KeyA || teclas.ArrowLeft ? 1 : 0) + (j ? j.a : 0); O.mando.z = (teclas.KeyS || teclas.ArrowDown ? 1 : 0) - (teclas.KeyW || teclas.ArrowUp ? 1 : 0) + (j ? j.b : 0);
-  if (modo === 'andar') { const a = apaga; apaga = limita(apaga + (apagando ? dt / 1.5 : -dt * 2), 0, 1); if (apaga !== a) { O.dia(1 - 0.96 * apaga); $('usar').style.setProperty('--p', apaga); } if (apaga >= 1) cerrar(); }
-  Mesa.paso(dt); O.paso(dt, ms / 1000); if (Math.floor(O.jugador.paso / Math.PI) !== pie) { pie = Math.floor(O.jugador.paso / Math.PI); if (modo === 'andar') S.paso(); }
+  if (modo === 'andar') { const a = apaga; apaga = limita(apaga + (apagando ? real / 1.5 : -real * 2), 0, 1); if (apaga !== a) { O.dia(1 - 0.96 * apaga); $('usar').style.setProperty('--p', apaga); } if (apaga >= 1) cerrar(); }
+  Mesa.paso(dt);
+  // la oficina no se redibuja si está tapada, y va despacio detrás del teléfono o el contrato
+  const tapada = (modo === 'compu' && !$('equipo').hidden) || !!document.querySelector('.rollo'), detras = !$('mano').hidden || (modo === 'tel' && !$('equipo').hidden);
+  if (!tapada && !(detras && ++salto % 12)) O.paso(detras ? Math.min(0.2, dt * 12) : dt, ms / 1000);
+   if (Math.floor(O.jugador.paso / Math.PI) !== pie) { pie = Math.floor(O.jugador.paso / Math.PI); if (modo === 'andar') S.paso(); }
   if (modo === 'andar' && n++ % 5 === 0) { const a = enMira; enMira = O.enfrente(); $('usar').hidden = !enMira; if (enMira && enMira.id !== a?.id) $('usar').innerHTML = `${O.tactil ? '' : '<kbd>E</kbd>'}${enMira.t}`; }
 }
 window.__prueba = { O, E, Mesa, get e() { return e; }, set e(v) { e = v; }, get modo() { return modo; }, junta, computadora, telefono, cerrar, hablarCon, salir, pintar, acomodar, arrancar, sucesos };
+
+Libreta.iniciar(() => e);
+const son = $('son'), pintaSon = () => { son.textContent = silencio() ? 'Sonido: no' : 'Sonido: sí'; };
+son.onclick = () => { despertar(); silencio(!silencio()); pintaSon(); son.blur(); }; pintaSon();
 
 (async () => {
   try {

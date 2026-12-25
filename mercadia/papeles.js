@@ -56,14 +56,16 @@ export function firma(listo) {
   return n;
 }
 // El corte de la semana sale impreso, renglón por renglón
-export async function ticket(donde, r, notas, final) {
+export async function ticket(donde, r, notas, reto, final) {
   const t = crea('div', 'ticket'), z = crea('div', 'rollo'), pone = async (a, b, c) => { const l = crea('div', 'ren ' + (c || '')); l.append(crea('span', '', a), crea('span', '', b ?? '')); t.append(l); S.imprime(); await espera(z.dataset.rapido ? 0 : 170); };
   z.append(t); donde.append(z); z.onpointerdown = () => { z.dataset.rapido = 1; };
   await pone('CAFÉ SERENO', '', 'grande'); await pone(`Corte de la semana ${r.semana}`, ''); await pone('', '', 'raya');
   await pone(`${r.clientes} clientes`, `+${r.altas} -${r.bajas}`); await pone('Ventas', din(r.ingresos)); await pone('Café y envíos', din(-r.cafe)); await pone('Nómina y renta', din(-38000)); await pone('Publicidad', din(-r.anuncios));
   if (r.intereses) await pone('Intereses', din(-r.intereses)); await pone('', '', 'raya');
   await pone(r.ganancia >= 0 ? 'GANASTE' : 'PERDISTE', din(Math.abs(r.ganancia)), 'total ' + (r.ganancia >= 0 ? '' : 'rojo')); await pone('En caja', din(r.caja));
+  if (reto) { await pone('', '', 'raya'); t.append(crea('p', 'reto', `Reto: ${reto.t}`)); await espera(z.dataset.rapido ? 0 : 500); t.append(crea('p', 'sello ' + (reto.bien ? 'si' : 'no'), reto.bien ? 'Logrado' : 'Se escapó')); if (reto.bien) { S.sello(); setTimeout(S.logro, 260); t.append(crea('p', 'reto', `Tu marca sube 4 puntos. Llevas ${reto.sellos} ${reto.sellos === 1 ? 'sello' : 'sellos'}.`)); } }
   const lado = crea('div', 'notas'); z.append(lado);
   for (const [q, x] of notas) { await espera(z.dataset.rapido ? 60 : 420); S.pluma(); lado.append(crea('p', '', `${x} <b>${q}</b>`)); }
+  if (reto?.pista) { await espera(z.dataset.rapido ? 60 : 600); lado.append(crea('p', 'pista', `<b>La próxima semana</b> ${reto.pista}`)); }
   await new Promise(ok => { const b = boton(final, () => { S.rasga(); z.classList.add('cortado'); setTimeout(ok, 520); }, 'arranca'); z.append(b); b.focus({ preventScroll: true }); });
 }

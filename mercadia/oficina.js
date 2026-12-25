@@ -76,12 +76,17 @@ function horneado(m, enMapa) {
   m.onBeforeCompile = s => {
     s.uniforms.uDia = uDia; if (enMapa) s.uniforms.uMapa = uMapa;
     s.vertexShader = s.vertexShader.replace('void main() {', enMapa ? 'varying vec2 vLm;void main(){vLm=uv1;' : 'attribute vec3 luz;varying vec3 vLuz;void main(){vLuz=luz;');
-    s.fragmentShader = s.fragmentShader.replace('void main() {', `uniform float uDia;${enMapa ? 'uniform sampler2D uMapa;varying vec2 vLm;' : 'varying vec3 vLuz;'}void main(){`)
+    s.vertexShader = s.vertexShader.replace('void main(){', 'varying vec3 vMundo;void main(){').replace('#include <project_vertex>', '#include <project_vertex>\nvMundo = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+    s.fragmentShader = s.fragmentShader.replace('void main() {', `varying vec3 vMundo;uniform float uDia;${enMapa ? 'uniform sampler2D uMapa;varying vec2 vLm;' : 'varying vec3 vLuz;'}void main(){`)
+      .replace('#include <lights_fragment_begin>', `#include <lights_fragment_begin>
+        // por la altura de la ventana, el sol nunca pasa de este plano inclinado
+        float sol = 1.0 - smoothstep(0.0, 0.06, vMundo.y - 2.7 + (vMundo.z + 5.0) * 0.682);
+        reflectedLight.directDiffuse *= sol; reflectedLight.directSpecular *= sol;`)
       .replace('#include <lights_fragment_maps>', `
-        vec3 hor = ${enMapa ? 'texture2D(uMapa, vLm).rgb' : 'vLuz'}; hor = hor * hor * 4.0 * uDia;
+        vec3 hor = ${enMapa ? 'texture2D(uMapa, vLm).rgb' : 'vLuz'}; hor = (hor * hor * 4.0 + vec3(0.03, 0.028, 0.026)) * uDia;
         irradiance += hor * PI;
         float tapado = smoothstep(0.0, 0.42, dot(hor, vec3(0.33)));
-        radiance += getIBLRadiance(geometryViewDir, geometryNormal, material.roughness) * tapado;`);
+        radiance += min(getIBLRadiance(geometryViewDir, geometryNormal, material.roughness), vec3(${enMapa ? '0.55' : '3.0'})) * tapado;`);
   };
   m.customProgramCacheKey = () => 'h' + enMapa;
   return m;
@@ -276,11 +281,11 @@ float azar(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233)) + t) * 43758.
 void main(){
   vec3 c = texture2D(tColor, vUv).rgb;
   if (fuerza > 0.01) {
-    float d0 = dist(vUv), r0 = disco(d0); vec3 s = c; float w = 1.0, giro = azar(vUv) * 6.283;
+    float d0 = dist(vUv), r0 = disco(d0); float w = 1.0 / (1.0 + dot(c, vec3(0.33))), giro = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) * 6.283; vec3 s = c * w;
     for (int i = 1; i < 23; i++) {
       float k = float(i), r = sqrt(k / 22.0), a = k * 2.39996 + giro; vec2 u = vUv + vec2(cos(a), sin(a)) * r * 1.0 * px * 10.0;
       float d1 = dist(u), r1 = disco(d1); float p = d1 > d0 ? min(r1, r0 * 1.2) : r1; p = smoothstep(r - 0.12, r + 0.12, p);
-      s += texture2D(tColor, u).rgb * p; w += p;
+      vec3 m = textureLod(tColor, u, r0 * 1.6).rgb; p /= 1.0 + dot(m, vec3(0.33)); s += m * p; w += p;
     }
     c = s / w;
   }
@@ -316,11 +321,11 @@ let cuadroN = 0;
 export async function iniciar(canvas, avance) {
   render = new T.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
   render.shadowMap.enabled = true; render.shadowMap.type = T.PCFSoftShadowMap; render.shadowMap.autoUpdate = false;
-  render.toneMapping = T.AgXToneMapping; render.toneMappingExposure = 1.5;
+  render.toneMapping = T.AgXToneMapping; render.toneMappingExposure = 1.7;
   blanco = new T.WebGLRenderTarget(4, 4, { type: T.HalfFloatType, samples: tactil ? 2 : 4, generateMipmaps: true, minFilter: T.LinearMipmapLinearFilter, depthTexture: new T.DepthTexture(4, 4, T.UnsignedIntType) });
   final = new T.ShaderMaterial({ uniforms: { tColor: { value: blanco.texture }, tDepth: { value: blanco.depthTexture }, px: { value: new T.Vector2() }, cerca: { value: camara.near }, lejos: { value: camara.far }, foco: { value: 2 }, fuerza: { value: 0 }, t: { value: 0 } }, vertexShader: 'varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}', fragmentShader: FINAL, depthTest: false, depthWrite: false });
   lienzoFinal = new T.Scene(); const pl = new T.Mesh(new T.PlaneGeometry(2, 2), final); pl.frustumCulled = false; lienzoFinal.add(pl); camFinal = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1);
-  escena.background = new T.Color('#b9d0e6');
+  escena.background = new T.Color('#1d1a17');
   let n = 0; const pasos = 9, listo = p => p.then(v => (avance(++n / pasos), v));
   try { await Promise.all(['700 40px "Familjen Grotesk"', '500 40px "Familjen Grotesk"', '40px "Reenie Beanie"', '500 20px "Martian Mono"'].map(f => document.fonts.load(f))); } catch (x) {}
   const [env] = await Promise.all([listo(entorno()), listo(construir())]);
@@ -336,12 +341,12 @@ export async function iniciar(canvas, avance) {
 export function paso(dt, t) {
   andar(dt);
   for (const id in gente) vivir(gente[id], dt, t);
-  const v = uDia.value; sol.intensity = 9 * v; fondoMat.color.setRGB(1.7 * v, 1.7 * v, 1.75 * v); render.toneMappingExposure = 1.5;
+  const v = uDia.value; sol.intensity = 9 * v; fondoMat.color.setRGB(1.7 * v, 1.7 * v, 1.75 * v); render.toneMappingExposure = 1.7;
   Object.values(gente).forEach(p => p.cont.visible && p.mats.forEach(m => m.envMapIntensity = v * 3.3));
   foco.fuerza += (foco.meta - foco.fuerza) * (1 - Math.exp(-dt * 3));
   final.uniforms.fuerza.value = foco.fuerza; final.uniforms.foco.value += (foco.dist - final.uniforms.foco.value) * (1 - Math.exp(-dt * 5)); final.uniforms.t.value = t % 10;
   if (cuadroN++ % (tactil ? 4 : 2) === 0) render.shadowMap.needsUpdate = true;
   render.setRenderTarget(blanco); render.render(escena, camara); render.setRenderTarget(null); render.render(lienzoFinal, camFinal);
   // si el equipo va justo, baja la resolución antes que la fluidez
-  if (dt > 0 && cuadroN > 60) { tiempos.push(dt); if (tiempos.length === 50) { const m = tiempos.sort((a, b) => a - b)[25]; tiempos = []; if (m > 0.03 && calidad > 0.55) { calidad = Math.max(0.55, calidad - 0.15); medir(AN, AL); } } }
+  if (dt > 0 && dt <= 0.05 && cuadroN > 60) { tiempos.push(dt); if (tiempos.length === 50) { const m = tiempos.sort((a, b) => a - b)[25]; tiempos = []; if (m > 0.03 && calidad > 0.55) { calidad = Math.max(0.55, calidad - 0.15); medir(AN, AL); } } }
 }
