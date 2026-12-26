@@ -45,7 +45,7 @@ Comportamientos: huir, andar en grupo, cazar, emboscar, defender su territorio y
 ### 5. Combate y supervivencia
 Rastreo de huellas. Arco, lanza, machete, trampas y un rifle con pocas balas. Sigilo en la vegetación. Fabricar flechas y vendas con lo recogido. Al caer, vuelves al último campamento.
 
-**Rama de habilidades** (boceto en `bocetos/`): el centro es una huella y de ella salen tres caminos.
+**Rama de habilidades** (bocetos en `bocetos/`): una pantalla de cuatro caminos pintados y, al abrirlos, una constelación con una huella en el centro.
 
 | Camino | Mejora |
 |---|---|
