@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Selva">
+<link rel="apple-touch-icon" href="icono-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<title>Selva Mutante · bocetos</title>
+<style>
+html,body{margin:0;height:100%;background:#000;overflow:hidden;touch-action:manipulation;-webkit-user-select:none;user-select:none}
+#giro{position:fixed;left:50%;top:50%;width:100vw;height:100vh;height:100dvh;transform:translate(-50%,-50%);display:flex;align-items:center;justify-content:center}
+@media (orientation:portrait){#giro{width:100vh;width:100dvh;height:100vw;transform:translate(-50%,-50%) rotate(90deg)}}
+#marco{position:relative;aspect-ratio:16/9}
+#marco img{width:100%;height:100%;display:block}
+#marco button{position:absolute;border:0;background:transparent;padding:0;-webkit-tap-highlight-color:rgba(242,193,78,.25)}
+</style>
+</head>
+<body>
+<div id="giro"><div id="marco"><img alt=""></div></div>
+<script>
+// Cada zona: [izquierda, arriba, ancho, alto, pantalla destino, nombre], sobre una imagen de 1920 x 1080
+const P = {
+  menu: ['1-menu', 'Panel principal', [[80, 692, 480, 52, 'habilidades', 'Continuar'], [80, 800, 480, 52, 'ajustes', 'Configuración']]],
+  habilidades: ['2-habilidades', 'Habilidades', [[560, 150, 380, 750, 'arbol', 'Abrir Arquero'], [0, 980, 420, 100, 'menu', 'Cerrar'], [1560, 980, 360, 100, 'arbol', 'Abrir']]],
+  arbol: ['3-arbol', 'Constelación de habilidades', [[1620, 960, 300, 100, 'habilidades', 'Volver']]],
+  ajustes: ['4-configuracion', 'Configuración', [[0, 980, 420, 100, 'menu', 'Volver']]]
+};
+const marco = document.getElementById('marco'), img = marco.querySelector('img');
+function ver(id) {
+  const [archivo, titulo, zonas] = P[id];
+  img.src = 'bocetos/' + archivo + '.jpg';
+  img.alt = 'Boceto: ' + titulo;
+  marco.querySelectorAll('button').forEach(b => b.remove());
+  for (const [x, y, w, h, destino, nombre] of zonas) {
+    const b = document.createElement('button');
+    b.setAttribute('aria-label', nombre);
+    Object.assign(b.style, {left: x / 19.2 + '%', top: y / 10.8 + '%', width: w / 19.2 + '%', height: h / 10.8 + '%'});
+    b.onclick = () => ver(destino);
+    marco.append(b);
+  }
+}
+function medir() {
+  const g = document.getElementById('giro');
+  marco.style.width = Math.min(g.clientWidth, g.clientHeight * 16 / 9) + 'px';
+}
+addEventListener('resize', medir);
+medir();
+ver('menu');
+</script>
+</body>
+</html>
