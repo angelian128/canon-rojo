@@ -72,7 +72,7 @@ static func animal(nombre: String, k: Dictionary) -> Dictionary:
 				"ojo_brilla":
 					p = {"color": k.get("ojos", Color(1, 0.7, 0.1)), "brillo": k.get("ojos", Color(1, 0.6, 0.1)), "fuerza": 3.0, "patron": 6, "aspereza": 0.2}
 				"mutacion":
-					p = {"color": Color(0.45, 0.12, 0.8), "brillo": Color(0.5, 0.1, 1.0), "fuerza": 1.1, "patron": 6, "aspereza": 0.15}
+					p = {"color": Color(0.45, 0.12, 0.8), "brillo": Color(0.5, 0.1, 1.0), "fuerza": 0.55, "patron": 6, "aspereza": 0.15}
 			var s := _superficie(p)
 			m.set_surface_override_material(i, s)
 			d.mats.append(s)
