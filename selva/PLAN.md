@@ -14,7 +14,7 @@ De lo más urgente a lo menos urgente dentro de cada grupo.
 | Qué necesita | Cómo está |
 |---|---|
 | Jugarse desde el celular | **Listo en 0.4.** Falta probarlo en un iPhone de verdad |
-| Correr fluido | **Mejorado en 0.4:** resolución automática. Falta medirlo en tu PC y en tu celular |
+| Correr fluido | **Mejorado en 0.5:** pasto en cuadros, perfil del celular, efectos listos desde la carga y contador en Ajustes. Falta el número real de tu PC y de tu iPhone |
 | Guardar solo | Listo |
 | Que otra gente lo pruebe y diga dónde se aburre o se atora | **Falta** |
 
@@ -49,7 +49,7 @@ De lo más urgente a lo menos urgente dentro de cada grupo.
 | Qué necesita | Cómo está |
 |---|---|
 | Luz que rebota, color de cine, hojas que dejan pasar el sol | **Listo en 0.4** en PC |
-| Suelo, roca y pasto creíbles | **Listo en 0.4** |
+| Suelo, corteza y pasto creíbles | **Mejorado en 0.5:** hojarasca, corteza con musgo, helechos en grupos |
 | Lluvia que moja y deja charcos | **Listo en 0.4** |
 | Árboles y animales lejanos baratos | **Listo en 0.4** |
 | Pies que pisan bien el terreno y cabezas que miran | **Listo en 0.4** (los pies, solo en PC) |
