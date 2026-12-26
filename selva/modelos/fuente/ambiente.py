@@ -4,8 +4,8 @@ R=44100; rng=np.random.default_rng(8); D=sys.argv[1]
 def noise(n,lo,hi):
     f=np.fft.rfft(rng.standard_normal(n)); q=np.fft.rfftfreq(n,1/R); f*=1/(1+(lo/np.maximum(q,1))**4)/(1+(q/hi)**4); x=np.fft.irfft(f,n); return x/np.abs(x).max()
 def out(n,x,q='5'):
-    x=np.asarray(x); x=x/np.abs(x).max()*.8; (x*32767).astype('<i2').tofile('/tmp/claude-0/s/832132114620/scratchpad/x.raw')
-    subprocess.run(['ffmpeg','-y','-v','error','-f','s16le','-ar',str(R),'-ac',str(1 if x.ndim==1 else 2),'-i','/tmp/claude-0/s/832132114620/scratchpad/x.raw','-q:a',q,f'{D}/{n}.mp3'],check=True)
+    x=np.asarray(x); x=x/np.abs(x).max()*.8; (x*32767).astype('<i2').tofile('/tmp/selva_x.raw')
+    subprocess.run(['ffmpeg','-y','-v','error','-f','s16le','-ar',str(R),'-ac',str(1 if x.ndim==1 else 2),'-i','/tmp/selva_x.raw','-q:a',q,f'{D}/{n}.mp3'],check=True)
 def put(s,x,t,pan,v):
     i=int(t*R)%len(s); k=(np.arange(len(x))+i)%len(s); s[k,0]+=x*v*np.sqrt(1-pan); s[k,1]+=x*v*np.sqrt(pan)
 def chirp(f0,f1,d,w=0,wr=30,h=.25):

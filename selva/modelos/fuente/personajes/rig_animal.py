@@ -1,7 +1,7 @@
-import bpy,sys,math,random,numpy as np; sys.path.insert(0,'.')
+import os,bpy,sys,math,random,numpy as np; sys.path.insert(0,'.')
 from mathutils import Vector
 from pesos import *
-n=sys.argv[1]; DEST='/home/user/canon-rojo/selva/modelos/'
+n=sys.argv[1]; DEST=os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))+'/'
 J={ # u a lo largo (nariz 0, cola 1), v altura
 'jaguar':dict(S=1.7,hips=(.72,.80),spine=(.58,.82),chest=(.38,.80),neck=(.24,.82),head=(.13,.86),arm=(.29,.62),forearm=(.31,.42),hand=(.30,.14),thigh=(.72,.70),shin=(.69,.43),foot=(.80,.24),tail=(.82,.82),tail2=(.86,.42)),
 'jaguar_mutante':dict(S=2.05,hips=(.71,.75),spine=(.56,.77),chest=(.38,.76),neck=(.22,.78),head=(.13,.80),arm=(.29,.6),forearm=(.30,.38),hand=(.29,.13),thigh=(.70,.65),shin=(.68,.40),foot=(.80,.23),tail=(.80,.80),tail2=(.86,.42)),

@@ -1,5 +1,5 @@
 # Guarda en las UV la posición de cada punto en reposo, para pintar pelo, manchas y tela con un shader que no "resbala" al animar.
-import json,struct,sys,numpy as np
+import os,json,struct,sys,numpy as np
 def go(src,dst):
     b=open(src,'rb').read(); jl=struct.unpack('<I',b[12:16])[0]; j=json.loads(b[20:20+jl]); bin_=bytearray(b[20+jl+8:])
     seen={}
@@ -20,4 +20,4 @@ def go(src,dst):
     j['buffers'][0]['byteLength']=len(bin_); js=json.dumps(j).encode(); js+=b' '*(-len(js)%4)
     open(dst,'wb').write(struct.pack('<4sII',b'glTF',2,28+len(js)+len(bin_))+struct.pack('<I4s',len(js),b'JSON')+js+struct.pack('<I4s',len(bin_),b'BIN\0')+bin_)
     print(dst.split('/')[-1],len(bin_)//1024,'KB',[ (n.get('name')) for n in j['nodes'] if 'mesh' in n],[a['name'] for a in j.get('animations',[])])
-for n in 'cazador jaguar jaguar_mutante alfa venado carpincho caiman caiman_mutante'.split(): go(f'w/{n}.glb',f'/home/user/canon-rojo/selva/modelos/{n}.glb')
+for n in 'cazador jaguar jaguar_mutante alfa venado carpincho caiman caiman_mutante'.split(): go(f'w/{n}.glb',f'{os.path.dirname(os.path.dirname(os.path.abspath(__file__)))}/{n}.glb')

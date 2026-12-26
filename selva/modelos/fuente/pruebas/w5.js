@@ -1,0 +1,2 @@
+const {chromium}=require('playwright');(async()=>{const b=await chromium.launch();const p=await (await b.newContext({viewport:{width:390,height:844},deviceScaleFactor:1,isMobile:true,hasTouch:true})).newPage();const e=[];p.on('response',r=>r.status()>399&&e.push(r.url()));
+await p.goto('http://127.0.0.1:8123/');await p.waitForTimeout(800);await p.screenshot({path:process.env.S+'/g_1.png'});await p.click('.jugar');await p.waitForTimeout(1500);await p.screenshot({path:process.env.S+'/g_2.png'});console.log(e.join(),p.url());await b.close()})()
