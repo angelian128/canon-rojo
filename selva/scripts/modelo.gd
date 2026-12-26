@@ -1,0 +1,141 @@
+class_name Modelo
+# Carga los modelos y les pone materiales
+
+static var _mats := {}
+static var _props := {}
+
+const ROPA := {
+	"chaqueta": [0x4c5136, 0.9, 70.0], "pantalon": [0x3a3226, 0.92, 90.0], "piel": [0xb07a55, 0.55, 40.0], "guantes": [0x4a3020, 0.6, 50.0], "botas": [0x35231a, 0.55, 40.0],
+	"pelo": [0x1b120c, 0.7, 160.0], "sombrero": [0x5a4128, 0.75, 60.0], "cuero": [0x5b3820, 0.5, 50.0], "cuero2": [0x3d2616, 0.5, 50.0], "panuelo": [0x8e2f1c, 0.9, 110.0], "lona": [0x5b5a3a, 0.95, 90.0],
+	"cobija": [0x7a3b22, 0.98, 80.0], "madera": [0x5f4227, 0.8, 60.0], "plumas": [0xd8d0bd, 0.9, 90.0], "ojo": [0x120c08, 0.1, 5.0], "arco": [0x54331b, 0.45, 60.0], "cuerda": [0xcfc3a4, 0.8, 90.0], "acero": [0xa8adb0, 0.28, 60.0]}
+
+static func _superficie(p: Dictionary) -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	m.shader = load("res://shaders/superficie.gdshader")
+	for k in p:
+		m.set_shader_parameter(k, p[k])
+	return m
+
+static func _mallas(n: Node, salida: Array) -> void:
+	if n is MeshInstance3D:
+		salida.append(n)
+	for h in n.get_children():
+		_mallas(h, salida)
+
+static func _limpiar(n: Node) -> void:
+	for h in n.get_children():
+		if h is Light3D or h is Camera3D or String(h.name).begins_with("light_") or String(h.name) == "camera":
+			n.remove_child(h)
+			h.free()
+		else:
+			_limpiar(h)
+
+static func crear(nombre: String) -> Dictionary:
+	# devuelve {raiz, mallas: {nombre: nodo}, anim, lista}
+	var raiz: Node3D = load("res://modelos/%s.glb" % nombre).instantiate()
+	_limpiar(raiz)
+	var lista := []
+	_mallas(raiz, lista)
+	var por := {}
+	for m in lista:
+		por[String(m.name)] = m
+	var ap: AnimationPlayer = raiz.find_children("*", "AnimationPlayer", true, false)[0]
+	for c in ap.get_animation_list():
+		ap.get_animation(c).loop_mode = Animation.LOOP_NONE if c in ["jump", "attack", "shoot", "fall", "die"] else Animation.LOOP_LINEAR
+	ap.playback_default_blend_time = 0.18
+	return {"raiz": raiz, "mallas": por, "anim": ap, "lista": lista}
+
+static func cazador() -> Dictionary:
+	var d := crear("cazador")
+	for m in d.lista:
+		for i in m.mesh.get_surface_count():
+			var n: String = m.mesh.surface_get_material(i).resource_name
+			if not _mats.has("c_" + n):
+				var r: Array = ROPA.get(n, [0x777777, 0.8, 60.0])
+				var c := Color.hex(r[0] * 256 + 255)
+				_mats["c_" + n] = _superficie({"color": c, "aspereza": r[1], "grano": r[2], "patron": 6 if n in ["piel", "ojo", "acero"] else 0, "metal": 0.85 if n == "acero" else 0.0, "relieve": 0.5})
+			m.set_surface_override_material(i, _mats["c_" + n])
+	return d
+
+static func animal(nombre: String, k: Dictionary) -> Dictionary:
+	var d := crear(nombre)
+	d["mats"] = []
+	for m in d.lista:
+		for i in m.mesh.get_surface_count():
+			var n: String = m.mesh.surface_get_material(i).resource_name
+			var p := {"color": Color(0.05, 0.035, 0.03), "aspereza": 0.35, "patron": 6}
+			match n:
+				"cuerpo", "cuerpo2":
+					p = {"color": k.color, "color2": k.color2, "aspereza": 0.85, "patron": k.patron, "brillo": k.get("brillo", Color.BLACK), "fuerza": k.get("fuerza", 0.0), "relieve": 1.0, "grano": 60.0}
+				"hueso":
+					p = {"color": Color(0.72, 0.64, 0.48), "aspereza": 0.5, "patron": 0, "grano": 30.0}
+				"ojo_brilla":
+					p = {"color": k.get("ojos", Color(1, 0.7, 0.1)), "brillo": k.get("ojos", Color(1, 0.6, 0.1)), "fuerza": 5.0, "patron": 6, "aspereza": 0.2}
+				"mutacion":
+					p = {"color": Color(0.45, 0.12, 0.8), "brillo": Color(0.5, 0.1, 1.0), "fuerza": 2.2, "patron": 6, "aspereza": 0.15}
+			var s := _superficie(p)
+			m.set_surface_override_material(i, s)
+			d.mats.append(s)
+	return d
+
+static func tri(textura: String, c: Color, escala := 0.5, metal := 0.0, rug := 0.95) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.albedo_color = c
+	m.albedo_texture = load("res://texturas/%s.webp" % textura)
+	m.uv1_triplanar = true
+	m.uv1_world_triplanar = true
+	m.uv1_scale = Vector3.ONE * escala
+	if ResourceLoader.exists("res://texturas/%s_n.webp" % textura):
+		m.normal_enabled = true
+		m.normal_texture = load("res://texturas/%s_n.webp" % textura)
+	m.metallic = metal
+	m.roughness = rug
+	return m
+
+static func _mat_objeto(n: String) -> Material:
+	if not _mats.has("o_" + n):
+		var m: StandardMaterial3D
+		match n:
+			"madera": m = tri("corteza", Color(1.0, 0.82, 0.62), 0.6)
+			"madera_vieja": m = tri("corteza", Color(0.8, 0.68, 0.55), 0.45)
+			"lona": m = tri("arena", Color(0.55, 0.55, 0.36), 1.4)
+			"piedra": m = tri("roca", Color(0.85, 0.85, 0.82), 0.8)
+			"concreto": m = tri("roca", Color(1.15, 1.12, 1.02), 0.32)
+			"carbon": m = tri("corteza", Color(0.2, 0.16, 0.14), 0.9)
+			"oxido": m = tri("barro", Color(1.1, 0.55, 0.3), 0.6, 0.35, 0.75)
+			"oxido2": m = tri("barro", Color(1.3, 0.85, 0.55), 0.4, 0.4, 0.7)
+			"metal": m = tri("arena", Color(0.4, 0.45, 0.47), 0.8, 0.6, 0.5)
+			"papel": m = tri("arena", Color(1.4, 1.35, 1.15), 0.7)
+			"carne": m = tri("roca", Color(0.75, 0.28, 0.5), 0.5, 0.0, 0.3)
+			_:
+				m = StandardMaterial3D.new()
+				m.albedo_color = Color(0.42, 0.1, 0.75)
+				m.emission_enabled = true
+				m.emission = Color(0.5, 0.1, 1.0)
+				m.emission_energy_multiplier = 2.0
+				m.roughness = 0.15
+		_mats["o_" + n] = m
+	return _mats["o_" + n]
+
+static func malla(n: String) -> Mesh:
+	if _props.is_empty():
+		var r: Node = load("res://modelos/props.glb").instantiate()
+		var l := []
+		_mallas(r, l)
+		for m in l:
+			for i in m.mesh.get_surface_count():
+				m.mesh.surface_set_material(i, _mat_objeto(m.mesh.surface_get_material(i).resource_name))
+			_props[String(m.name)] = m.mesh
+		r.free()
+	return _props[n]
+
+static func objeto(padre: Node, nombres: Array, choque := false) -> Node3D:
+	var n := Node3D.new()
+	padre.add_child(n)
+	for x in nombres:
+		var m := MeshInstance3D.new()
+		m.mesh = malla(x)
+		n.add_child(m)
+		if choque:
+			m.create_trimesh_collision()
+	return n

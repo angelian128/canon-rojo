@@ -1,0 +1,342 @@
+extends CharacterBody3D
+# El cazador
+
+signal murio
+
+var juego
+var mundo
+var vida := 100.0
+var energia := 100.0
+var arma := 1  # 0 machete, 1 arco
+var nadando := false
+var agachado := false
+var apuntando := false
+var muerto := false
+var libre := true  # false en escenas
+var giro := 0.0
+var alza := -0.12
+var cam: Camera3D
+var cuerpo: Node3D
+var temblor := 0.0
+
+var _m: Dictionary
+var _pivote: Node3D
+var _brazo: SpringArm3D
+var _enfria := 0.0
+var _accion := 0.0  # mientras > 0 manda un clip de acción
+var _clip := ""
+var _pega := -1.0
+var _esquiva := 0.0
+var _dir_esq := Vector3.ZERO
+var _sin_dano := 0.0
+var _paso := 0.0
+var _aire := 0.0
+var _combo := 0
+var _lado := 0.55
+var _dist := 3.6
+var _alto := 1.55
+var _cansado := false
+
+func _ready() -> void:
+	floor_max_angle = deg_to_rad(50)
+	floor_snap_length = 0.5
+	var cs := CollisionShape3D.new()
+	var cap := CapsuleShape3D.new()
+	cap.radius = 0.33
+	cap.height = 1.78
+	cs.shape = cap
+	cs.position.y = 0.89
+	add_child(cs)
+	cuerpo = Node3D.new()
+	add_child(cuerpo)
+	_m = Modelo.cazador()
+	cuerpo.add_child(_m.raiz)
+	_m.raiz.rotation.y = PI
+	_pivote = Node3D.new()
+	_pivote.top_level = true
+	add_child(_pivote)
+	_brazo = SpringArm3D.new()
+	var e := SphereShape3D.new()
+	e.radius = 0.22
+	_brazo.shape = e
+	_brazo.margin = 0.05
+	_brazo.add_excluded_object(get_rid())
+	_pivote.add_child(_brazo)
+	cam = Camera3D.new()
+	cam.far = 1500
+	cam.near = 0.08
+	_brazo.add_child(cam)
+	cam.make_current()
+	poner_arma(1)
+	_anima("idle")
+
+func poner_arma(a: int) -> void:
+	arma = a
+	for n in ["machete", "mango"]:
+		_m.mallas[n].visible = a == 0
+	for n in ["arco", "cuerda"]:
+		_m.mallas[n].visible = a == 1
+
+func ruido() -> float:
+	# qué tan fácil es que lo noten
+	var r := 1.0
+	if agachado:
+		r = 0.42
+	elif Vector2(velocity.x, velocity.z).length() > 5.0:
+		r = 1.35
+	elif velocity.length() < 0.3:
+		r = 0.75
+	if juego.noche():
+		r *= 0.8
+	if Estado.tiene("silencio"):
+		r *= 0.65
+	return r
+
+func _anima(c: String, vel := 1.0, mezcla := 0.18) -> void:
+	if _clip != c:
+		_clip = c
+		_m.anim.play(c, mezcla)
+	_m.anim.speed_scale = vel
+
+func _accionar(c: String, seg: float, vel: float) -> void:
+	_clip = ""
+	_m.anim.stop(true)
+	_anima(c, vel, 0.08)
+	_accion = seg
+
+func _unhandled_input(e: InputEvent) -> void:
+	if e is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+		var s: float = 0.0006 + 0.000040 * Estado.config.sensibilidad
+		if apuntando:
+			s *= 0.6
+		giro -= e.relative.x * s
+		alza = clampf(alza - e.relative.y * s * (-1.0 if Estado.config.invertir else 1.0), -1.25, 0.85)
+
+func mirar_a(p: Vector3) -> void:
+	var d := p - (global_position + Vector3(0, 1.5, 0))
+	giro = atan2(-d.x, -d.z)
+	alza = clampf(atan2(d.y, Vector2(d.x, d.z).length()), -0.6, 0.6)
+
+func _physics_process(d: float) -> void:
+	_enfria -= d
+	_accion -= d
+	_sin_dano -= d
+	if muerto:
+		velocity.y -= 19.0 * d
+		velocity.x = 0
+		velocity.z = 0
+		move_and_slide()
+		_camara(d)
+		return
+	var mira := Input.get_vector("ver_izq", "ver_der", "ver_arr", "ver_aba")
+	giro -= mira.x * (1.2 + 0.03 * Estado.config.sensibilidad) * d * (0.55 if apuntando else 1.0)
+	alza = clampf(alza - mira.y * (0.9 + 0.02 * Estado.config.sensibilidad) * d * (-1.0 if Estado.config.invertir else 1.0), -1.25, 0.85)
+	var ent := Input.get_vector("izquierda", "derecha", "adelante", "atras") if libre else Vector2.ZERO
+	var dir := Basis(Vector3.UP, giro) * Vector3(ent.x, 0, ent.y)
+	nadando = mundo.altura(global_position.x, global_position.z) < -1.15 and global_position.y < -0.75
+	apuntando = libre and Input.is_action_pressed("apuntar") and arma == 1 and not nadando and _esquiva <= 0
+	if libre and Input.is_action_just_pressed("agacharse"):
+		agachado = not agachado
+	if nadando:
+		agachado = false
+	if energia <= 0:
+		_cansado = true
+	elif energia > 25:
+		_cansado = false
+	var corre := libre and Input.is_action_pressed("correr") and not _cansado and dir.length() > 0.2 and not apuntando
+	if corre:
+		agachado = false
+	var vel := 3.5
+	if corre:
+		vel = 6.6
+	if agachado:
+		vel = 1.7
+	if nadando:
+		vel = 3.4 if corre else 2.2
+	if apuntando:
+		vel = 1.5
+	if _accion > 0 and _clip == "attack":
+		vel *= 0.45
+	var gasto := 0.0
+	if corre:
+		gasto = 13.0 * (0.6 if Estado.tiene("corredor") else 1.0)
+	if Engine.time_scale < 0.9:
+		gasto = 45.0
+	energia = clampf(energia + (-gasto if gasto > 0 else 17.0) * d, 0, 100)
+	var firme := is_on_floor()
+	var ace := 11.0 if (firme or nadando) else 2.0
+	if _esquiva > 0:
+		_esquiva -= d
+		velocity.x = _dir_esq.x * 9.5
+		velocity.z = _dir_esq.z * 9.5
+	else:
+		velocity.x = lerpf(velocity.x, dir.x * vel, minf(ace * d, 1))
+		velocity.z = lerpf(velocity.z, dir.z * vel, minf(ace * d, 1))
+	if nadando:
+		velocity.y = lerpf(velocity.y, (-1.18 - global_position.y) * 3.0, minf(5 * d, 1))
+		if libre and Input.is_action_just_pressed("saltar"):
+			velocity.y = 3.6
+	elif not firme:
+		velocity.y -= 19.0 * d
+	elif libre and Input.is_action_just_pressed("saltar") and _esquiva <= 0:
+		velocity.y = 6.9
+		agachado = false
+		_accionar("jump", 0.75, 1.5)
+	if libre and Input.is_action_just_pressed("esquivar") and firme and _esquiva <= 0 and energia > 15:
+		_dir_esq = dir.normalized() if dir.length() > 0.2 else Basis(Vector3.UP, cuerpo.rotation.y) * Vector3(0, 0, 1)
+		_esquiva = 0.34
+		_sin_dano = 0.4
+		energia -= 15
+		Estado.son("esquiva", -8)
+	var caia := velocity.y
+	move_and_slide()
+	if is_on_floor() and caia < -15.0:
+		danar((-caia - 15.0) * 6.0, global_position)
+	_aire = 0.0 if is_on_floor() else _aire + d
+	var suelo: float = mundo.altura(global_position.x, global_position.z)
+	if global_position.y < suelo - 0.8:
+		global_position.y = suelo + 0.1
+	global_position.x = clampf(global_position.x, -495, 495)
+	global_position.z = clampf(global_position.z, -495, 495)
+	if Estado.tiene("sangre"):
+		vida = minf(vida + 2.2 * d, Estado.vida_max())
+	if libre:
+		_armas(d)
+	if _pega > 0:
+		_pega -= d
+		if _pega <= 0:
+			juego.golpe_machete()
+	var plano := Vector2(velocity.x, velocity.z).length()
+	if apuntando:
+		cuerpo.rotation.y = lerp_angle(cuerpo.rotation.y, giro, minf(16 * d, 1))
+	elif plano > 0.4:
+		cuerpo.rotation.y = lerp_angle(cuerpo.rotation.y, atan2(-velocity.x, -velocity.z), minf(10 * d, 1))
+	_poner_clip(plano)
+	_pasos(d, plano)
+	_camara(d)
+
+func _poner_clip(plano: float) -> void:
+	if _accion > 0:
+		return
+	if nadando:
+		_anima("swim", 0.6 + plano * 0.25)
+	elif _aire > 0.25:
+		_anima("jump", 0.7)
+	elif apuntando:
+		if plano > 0.3:
+			_anima("aim_walk", 1.0)
+		else:
+			_anima("aim")
+	elif agachado:
+		if plano > 0.3:
+			_anima("crouch_walk", plano / 0.95)
+		else:
+			_anima("crouch")
+	elif plano > 2.3:
+		_anima("run", clampf(plano / 4.43, 0.72, 1.6))
+	elif plano > 0.3:
+		_anima("walk", clampf(plano / 1.41, 0.6, 1.7))
+	else:
+		_anima("idle")
+
+func _pasos(d: float, plano: float) -> void:
+	if is_on_floor() and plano > 0.6:
+		_paso += plano * d
+		if _paso > (0.85 if agachado else 1.5):
+			_paso = 0
+			var agua := global_position.y < 0.05
+			Estado.son("paso" if not agua else "planta", -20 if agachado else -12 + plano * 0.6, 0.9)
+
+func _armas(_d: float) -> void:
+	if nadando:
+		return
+	if Input.is_action_just_pressed("machete"):
+		poner_arma(0)
+		Estado.son("equipa", -12)
+	elif Input.is_action_just_pressed("arco"):
+		poner_arma(1)
+		Estado.son("equipa", -12)
+	elif Input.is_action_just_pressed("cambiar"):
+		poner_arma(1 - arma)
+		Estado.son("equipa", -12)
+	if Input.is_action_pressed("atacar") and _enfria <= 0 and _esquiva <= 0:
+		if arma == 0 and Input.is_action_just_pressed("atacar"):
+			if energia < 8:
+				return
+			_enfria = 0.52
+			energia -= 8
+			_pega = 0.2
+			_combo += 1
+			_accionar("attack", 0.5, 1.9)
+			agachado = false
+			Estado.son("tajo", -6)
+			if plano_dir() < 0.4:
+				cuerpo.rotation.y = giro
+		elif arma == 1:
+			if Estado.partida.inv.flechas <= 0:
+				if Input.is_action_just_pressed("atacar"):
+					juego.hud.aviso_corto("Sin flechas. Fabrica más con madera y piedra (Tab)")
+					Estado.son("no", -8)
+				return
+			_enfria = 0.85 * (0.6 if Estado.tiene("tensado") else 1.0)
+			cuerpo.rotation.y = giro
+			_accionar("shoot", 0.35, 1.2)
+			juego.disparar()
+
+func plano_dir() -> float:
+	return Vector2(velocity.x, velocity.z).length()
+
+func _camara(d: float) -> void:
+	var real := d / maxf(Engine.time_scale, 0.05)
+	_lado = lerpf(_lado, 0.62 if apuntando else 0.42, minf(9 * real, 1))
+	_dist = lerpf(_dist, 1.55 if apuntando else (4.2 if velocity.length() > 5.5 else 3.5), minf(6 * real, 1))
+	_alto = lerpf(_alto, 1.12 if agachado else (0.95 if nadando else 1.58), minf(7 * real, 1))
+	_pivote.global_position = _pivote.global_position.lerp(global_position + Vector3(0, _alto, 0), minf(20 * real, 1)) if _pivote.global_position.distance_to(global_position) < 6 else global_position + Vector3(0, _alto, 0)
+	_pivote.rotation = Vector3(0, giro, 0)
+	_brazo.rotation = Vector3(alza, 0, 0)
+	_brazo.position = Vector3(_lado, 0.08, 0)
+	_brazo.spring_length = _dist
+	temblor = maxf(0, temblor - real * 1.6)
+	cam.h_offset = sin(Time.get_ticks_msec() * 0.05) * temblor * 0.07
+	cam.v_offset = cos(Time.get_ticks_msec() * 0.043) * temblor * 0.07
+	var fov: float = Estado.config.fov
+	cam.fov = lerpf(cam.fov, fov * 0.72 if apuntando else (fov + 5.0 if plano_dir() > 5.5 else fov), minf(8 * real, 1))
+	var min_y: float = maxf(mundo.altura(cam.global_position.x, cam.global_position.z), 0.0) + 0.25
+	if cam.global_position.y < min_y:
+		cam.global_position.y = min_y
+	else:
+		cam.position.y = lerpf(cam.position.y, 0.0, minf(10 * real, 1))
+
+func danar(cuanto: float, desde: Vector3) -> void:
+	if muerto or _sin_dano > 0 or not libre:
+		return
+	vida -= cuanto
+	_sin_dano = 0.35
+	temblor = 1.0
+	Estado.son("carne", -2)
+	juego.hud.herir(desde)
+	var e := global_position - desde
+	e.y = 0
+	velocity += e.normalized() * 4.0
+	if vida <= 0:
+		if Estado.tiene("oso") and not Estado.partida.oso_usado:
+			Estado.partida.oso_usado = true
+			vida = Estado.vida_max() * 0.4
+			_sin_dano = 2.0
+			juego.hud.aviso("SEGUNDA OPORTUNIDAD", "Te levantas una vez más", "bear-face")
+			return
+		vida = 0
+		muerto = true
+		apuntando = false
+		_accion = 0
+		_anima("fall")
+		murio.emit()
+
+func revivir(p: Vector3) -> void:
+	muerto = false
+	vida = Estado.vida_max()
+	energia = 100
+	velocity = Vector3.ZERO
+	global_position = p
+	_clip = ""
+	_anima("idle")
