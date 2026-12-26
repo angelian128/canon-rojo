@@ -45,6 +45,17 @@ Comportamientos: huir, andar en grupo, cazar, emboscar, defender su territorio y
 ### 5. Combate y supervivencia
 Rastreo de huellas. Arco, lanza, machete, trampas y un rifle con pocas balas. Sigilo en la vegetación. Fabricar flechas y vendas con lo recogido. Al caer, vuelves al último campamento.
 
+**Rama de habilidades** (boceto en `bocetos/`): el centro es una huella y de ella salen tres caminos.
+
+| Camino | Mejora |
+|---|---|
+| Rastreador | Huellas, sigilo, ver puntos débiles |
+| Arquero | Arco, puntería, flechas especiales |
+| Superviviente | Vida, lanza, trampas, curación |
+| Mutación (oculto) | Poderes que se descubren en los ríos contaminados, con un costo |
+
+Se ganan puntos al subir de nivel y al explorar. Cada camino termina en una habilidad especial y se pueden reasignar los puntos.
+
 ### 6. Misiones
 Una línea principal de 5 capítulos, encargos secundarios, nidos mutantes que destruir y notas escondidas. Guardado automático.
 
@@ -54,7 +65,7 @@ La meta es un estilo **inspirado en Horizon**: paisaje semirrealista, vegetació
 Todo gratis:
 - Plantas, rocas, texturas y cielos: [Poly Haven](https://polyhaven.com) y [ambientCG](https://ambientcg.com), de dominio público.
 - Cuerpo del cazador: MakeHuman. Animaciones: Mixamo (gratis con cuenta de Adobe).
-- Modelado y arreglos: Blender.
+- Modelado y arreglos: Blender, que se puede usar desde la nube. Bob se descarta por ahora: es muy nuevo y no lo hemos comprobado.
 - Terreno: Terrain3D, de GitHub.
 
 **Riesgo principal:** casi no hay animales realistas, animados y gratis. Habrá que adaptar modelos o hacerlos, y los mutantes se pueden crear modificando animales normales.
@@ -65,7 +76,7 @@ De cada recurso de GitHub u otra página se revisa la licencia antes de usarlo.
 Ambiente de selva de día y de noche, agua, animales, pasos, combate y música.
 
 ### 9. Interfaz y controles
-Menú, mapa, brújula, inventario, ajustes de gráficos, teclado con ratón y control.
+Menú principal con paisaje al atardecer; pestañas de mapa, inventario, habilidades, misiones, bestiario y configuración (ver `bocetos/`). Brújula en pantalla, teclado con ratón y control.
 
 ### 10. Pruebas y rendimiento
 Yo reviso que arranque y no dé errores. Tú lo juegas en tu PC y me dices qué se siente mal y a cuántos cuadros corre.
