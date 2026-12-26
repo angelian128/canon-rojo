@@ -542,7 +542,7 @@ func _encuentro() -> void:
 	t.tween_method(func(k): jug.mirar_a(jug.global_position + Vector3(0, 1.5, 0) + (-jug.cam.global_basis.z * Vector3(1, 0, 1)).normalized().slerp((a.global_position + Vector3(0, 1.3, 0) - jug.global_position - Vector3(0, 1.5, 0)).normalized(), k) * 10.0), 0.0, 1.0, 1.6)
 	juego.hud.decir("Ahí estás.", 3)
 	await get_tree().create_timer(4.0, false).timeout
-	a.animar("attack", 0.7)
+	a.animar("roar", 0.75)
 	Estado.son3d("rugido", a.global_position, 8.0)
 	jug.temblar(2.0)
 	await get_tree().create_timer(2.2, false).timeout
@@ -567,7 +567,7 @@ func _pelea_final() -> void:
 	_alfa = juego.crear_animal("alfa", juego.mundo.suelo(s.arena.x + 16, s.arena.z + 12))
 	_alfa.fijo = true
 	_alfa.mirar(juego.jugador.global_position)
-	_alfa.animar("attack", 0.6)
+	_alfa.animar("roar", 0.7)
 	Estado.son3d("rugido", _alfa.global_position, 9.0)
 	juego.jugador.temblar(2.0)
 	juego.hud.aviso("CAPÍTULO 4", "El Primero", "tiger-head")

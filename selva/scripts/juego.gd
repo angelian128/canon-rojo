@@ -968,6 +968,23 @@ func gotitas(mutante: bool) -> CPUParticles3D:
 	c.mesh = _mallas_gota[mutante]
 	return c
 
+func chapoteo(p: Vector3, fuerza: float) -> void:
+	var c := gotitas(false)
+	if not _mallas_gota.has("agua"):
+		var m: SphereMesh = _mallas_gota[false].duplicate()
+		m.material = m.material.duplicate()
+		m.material.albedo_color = Color(0.72, 0.84, 0.86)
+		_mallas_gota["agua"] = m
+	c.mesh = _mallas_gota["agua"]
+	c.amount = 10 if fuerza < 0.5 else 26
+	c.spread = 55
+	c.initial_velocity_max = 1.6 + 3.0 * fuerza
+	add_child(c)
+	c.global_position = p
+	c.emitting = true
+	get_tree().create_timer(1.0, false).timeout.connect(c.queue_free)
+	Estado.son3d("chapoteo", p, -16.0 + 14.0 * fuerza)
+
 func jefe_vencido(a) -> void:
 	a.rendirse()
 	jefe = null

@@ -2,26 +2,29 @@ extends Node3D
 # Animales normales y mutantes. Caminan sobre el terreno sin usar el motor de física.
 
 const TIPOS := {
-	"venado": {"modelo": "venado", "pelo": 1.0, "nombre": "Venado", "vida": 90.0, "anda": 1.0, "corre": 9.5, "vel_c": [0.66, 2.0], "alto": 0.85, "largo": 0.75, "radio": 0.5, "ve": 26.0, "xp": 18, "suelta": {"carne": 2, "cuero": 1}},
-	"carpincho": {"modelo": "carpincho", "pelo": 1.0, "nombre": "Carpincho", "vida": 65.0, "anda": 0.8, "corre": 6.0, "vel_c": [0.33, 1.0], "alto": 0.42, "largo": 0.5, "radio": 0.45, "ve": 17.0, "xp": 12, "suelta": {"carne": 2}},
-	"jaguar": {"modelo": "jaguar", "pelo": 1.0, "nombre": "Jaguar", "vida": 190.0, "anda": 1.2, "corre": 8.2, "vel_c": [0.48, 1.44], "alto": 0.62, "largo": 0.8, "radio": 0.5, "ve": 20.0, "xp": 35, "dano": 14.0, "alcance": 2.0, "suelta": {"cuero": 2, "carne": 1}, "caza": true},
-	"caiman": {"modelo": "caiman", "nombre": "Caimán", "vida": 220.0, "anda": 0.8, "corre": 5.2, "vel_c": [0.6, 2.0], "alto": 0.3, "largo": 1.2, "radio": 0.6, "ve": 13.0, "xp": 35, "dano": 20.0, "alcance": 2.6, "suelta": {"cuero": 3, "carne": 1}, "caza": true, "agua": true},
-	"jaguar_mutante": {"modelo": "jaguar_mutante", "nombre": "Jaguar mutante", "vida": 200.0, "fuerza": 1.7, "anda": 1.4, "corre": 9.0, "vel_c": [0.57, 1.72], "alto": 0.74, "largo": 0.9, "radio": 0.6, "ve": 27.0, "xp": 60, "dano": 19.0, "alcance": 2.3, "suelta": {"muestra": 1, "cuero": 1}, "caza": true, "mutante": true, "luz": 1.05},
-	"cierva": {"modelo": "cierva", "pelo": 1.0, "nombre": "Cierva", "vida": 80.0, "anda": 1.0, "corre": 9.6, "vel_c": [0.66, 2.0], "alto": 0.82, "largo": 0.72, "radio": 0.5, "ve": 28.0, "xp": 16, "suelta": {"carne": 2, "cuero": 1}, "familia": "venado"},
-	"cria": {"modelo": "cierva", "pelo": 1.0, "nombre": "Cervatillo", "vida": 30.0, "anda": 0.9, "corre": 8.6, "vel_c": [0.42, 1.25], "alto": 0.5, "largo": 0.42, "radio": 0.36, "ve": 24.0, "xp": 3, "suelta": {"carne": 1}, "esc": 0.6, "familia": "venado"},
-	"cria_carpincho": {"modelo": "carpincho", "pelo": 1.0, "nombre": "Cría de carpincho", "vida": 22.0, "anda": 0.8, "corre": 5.6, "vel_c": [0.17, 0.55], "alto": 0.22, "largo": 0.26, "radio": 0.3, "ve": 15.0, "xp": 3, "suelta": {"carne": 1}, "esc": 0.5, "familia": "carpincho"},
-	"pecari": {"modelo": "pecari", "pelo": 1.0, "nombre": "Pecarí", "vida": 85.0, "anda": 1.0, "corre": 7.2, "vel_c": [0.33, 1.0], "alto": 0.42, "largo": 0.5, "radio": 0.42, "ve": 16.0, "xp": 16, "suelta": {"carne": 2, "cuero": 1}, "esc": 0.9},
-	"tapir": {"modelo": "tapir", "pelo": 0.6, "nombre": "Tapir", "vida": 240.0, "anda": 0.9, "corre": 6.8, "vel_c": [0.55, 1.65], "alto": 0.78, "largo": 0.85, "radio": 0.72, "ve": 18.0, "xp": 34, "suelta": {"carne": 4, "cuero": 3}, "esc": 1.62},
-	"pantera": {"modelo": "jaguar", "piel": "pantera", "pelo": 1.0, "nombre": "Pantera", "vida": 215.0, "anda": 1.2, "corre": 8.6, "vel_c": [0.5, 1.5], "alto": 0.65, "largo": 0.84, "radio": 0.5, "ve": 23.0, "xp": 45, "dano": 16.0, "alcance": 2.1, "suelta": {"cuero": 3, "carne": 1}, "caza": true, "esc": 1.05},
-	"ocelote": {"modelo": "jaguar", "piel": "ocelote", "pelo": 1.0, "nombre": "Ocelote", "vida": 60.0, "anda": 1.0, "corre": 8.8, "vel_c": [0.29, 0.86], "alto": 0.36, "largo": 0.48, "radio": 0.34, "ve": 25.0, "xp": 20, "suelta": {"cuero": 1}, "esc": 0.6},
-	"ciervo_mutante": {"modelo": "venado", "piel": "ciervo_mutante", "nombre": "Ciervo de cristal", "vida": 150.0, "fuerza": 1.5, "anda": 1.2, "corre": 9.8, "vel_c": [0.76, 2.3], "alto": 0.98, "largo": 0.85, "radio": 0.55, "ve": 25.0, "xp": 48, "dano": 15.0, "alcance": 2.2, "suelta": {"muestra": 1, "cuero": 1}, "mutante": true, "embiste": true, "esc": 1.15},
-	"tapir_mutante": {"modelo": "tapir", "piel": "tapir_mutante", "nombre": "Tapir coloso", "vida": 480.0, "fuerza": 1.6, "anda": 0.9, "corre": 6.4, "vel_c": [0.75, 2.2], "alto": 1.08, "largo": 1.2, "radio": 1.0, "ve": 17.0, "xp": 110, "dano": 30.0, "alcance": 3.0, "suelta": {"muestra": 2, "cuero": 4}, "mutante": true, "embiste": true, "esc": 2.2},
-	"corona": {"modelo": "venado", "piel": "corona", "pelo": 1.0, "nombre": "Corona, el venado blanco", "vida": 240.0, "anda": 1.1, "corre": 11.0, "vel_c": [0.86, 2.6], "alto": 1.1, "largo": 1.0, "radio": 0.6, "ve": 36.0, "xp": 150, "suelta": {"carne": 4, "cuero": 4}, "esc": 1.3, "leyenda": true, "familia": "venado"},
-	"sombra": {"modelo": "jaguar", "piel": "pantera", "pelo": 1.0, "nombre": "Sombra, la pantera", "vida": 420.0, "anda": 1.3, "corre": 9.6, "vel_c": [0.65, 1.95], "alto": 0.84, "largo": 1.05, "radio": 0.65, "ve": 26.0, "xp": 200, "dano": 24.0, "alcance": 2.6, "suelta": {"cuero": 5}, "caza": true, "esc": 1.36, "leyenda": true, "ojos": Color(1.0, 0.8, 0.2)},
-	"abuelo": {"modelo": "caiman", "nombre": "El Abuelo", "vida": 600.0, "anda": 1.0, "corre": 6.4, "vel_c": [0.95, 3.1], "alto": 0.5, "largo": 1.9, "radio": 0.95, "ve": 17.0, "xp": 220, "dano": 32.0, "alcance": 3.8, "suelta": {"cuero": 7}, "caza": true, "agua": true, "esc": 1.6, "leyenda": true},
-	"caiman_mutante": {"modelo": "caiman_mutante", "nombre": "Caimán mutante", "vida": 290.0, "fuerza": 1.7, "anda": 1.0, "corre": 6.0, "vel_c": [0.8, 2.4], "alto": 0.45, "largo": 1.6, "radio": 0.85, "ve": 18.0, "xp": 75, "dano": 27.0, "alcance": 3.2, "suelta": {"muestra": 2, "cuero": 2}, "caza": true, "agua": true, "mutante": true, "luz": 1.05},
-	"alfa": {"modelo": "alfa", "nombre": "El Primero", "vida": 1000.0, "fuerza": 2.4, "anda": 1.8, "corre": 10.0, "vel_c": [1.03, 3.09], "alto": 1.35, "largo": 1.7, "radio": 1.2, "ve": 90.0, "xp": 400, "dano": 30.0, "alcance": 4.0, "suelta": {}, "caza": true, "mutante": true, "ojos": Color(0.6, 0.2, 1.0), "luz": 1.05},
+	"venado": {"modelo": "venado", "pelo": 1.0, "nombre": "Venado", "vida": 90.0, "anda": 1.0, "corre": 9.5, "alto": 0.85, "largo": 0.75, "radio": 0.5, "ve": 26.0, "xp": 18, "suelta": {"carne": 2, "cuero": 1}},
+	"carpincho": {"modelo": "carpincho", "pelo": 1.0, "nombre": "Carpincho", "vida": 65.0, "anda": 0.8, "corre": 6.0, "alto": 0.42, "largo": 0.5, "radio": 0.45, "ve": 17.0, "xp": 12, "suelta": {"carne": 2}},
+	"jaguar": {"modelo": "jaguar", "pelo": 1.0, "nombre": "Jaguar", "vida": 190.0, "anda": 1.2, "corre": 8.2, "alto": 0.62, "largo": 0.8, "radio": 0.5, "ve": 20.0, "xp": 35, "dano": 14.0, "alcance": 2.0, "suelta": {"cuero": 2, "carne": 1}, "caza": true},
+	"caiman": {"modelo": "caiman", "nombre": "Caimán", "vida": 220.0, "anda": 0.8, "corre": 5.2, "alto": 0.3, "largo": 1.2, "radio": 0.6, "ve": 13.0, "xp": 35, "dano": 20.0, "alcance": 2.6, "suelta": {"cuero": 3, "carne": 1}, "caza": true, "agua": true},
+	"jaguar_mutante": {"modelo": "jaguar_mutante", "nombre": "Jaguar mutante", "vida": 200.0, "fuerza": 1.7, "anda": 1.4, "corre": 9.0, "alto": 0.74, "largo": 0.9, "radio": 0.6, "ve": 27.0, "xp": 60, "dano": 19.0, "alcance": 2.3, "suelta": {"muestra": 1, "cuero": 1}, "caza": true, "mutante": true, "luz": 1.05},
+	"cierva": {"modelo": "cierva", "pelo": 1.0, "nombre": "Cierva", "vida": 80.0, "anda": 1.0, "corre": 9.6, "alto": 0.82, "largo": 0.72, "radio": 0.5, "ve": 28.0, "xp": 16, "suelta": {"carne": 2, "cuero": 1}, "familia": "venado"},
+	"cria": {"modelo": "cierva", "pelo": 1.0, "nombre": "Cervatillo", "vida": 30.0, "anda": 0.9, "corre": 8.6, "alto": 0.5, "largo": 0.42, "radio": 0.36, "ve": 24.0, "xp": 3, "suelta": {"carne": 1}, "esc": 0.6, "familia": "venado"},
+	"cria_carpincho": {"modelo": "carpincho", "pelo": 1.0, "nombre": "Cría de carpincho", "vida": 22.0, "anda": 0.8, "corre": 5.6, "alto": 0.22, "largo": 0.26, "radio": 0.3, "ve": 15.0, "xp": 3, "suelta": {"carne": 1}, "esc": 0.5, "familia": "carpincho"},
+	"pecari": {"modelo": "pecari", "pelo": 1.0, "nombre": "Pecarí", "vida": 85.0, "anda": 1.0, "corre": 7.2, "alto": 0.42, "largo": 0.5, "radio": 0.42, "ve": 16.0, "xp": 16, "suelta": {"carne": 2, "cuero": 1}, "esc": 0.9},
+	"tapir": {"modelo": "tapir", "pelo": 0.6, "nombre": "Tapir", "vida": 240.0, "anda": 0.9, "corre": 6.8, "alto": 0.78, "largo": 0.85, "radio": 0.72, "ve": 18.0, "xp": 34, "suelta": {"carne": 4, "cuero": 3}, "esc": 1.62},
+	"pantera": {"modelo": "jaguar", "piel": "pantera", "pelo": 1.0, "nombre": "Pantera", "vida": 215.0, "anda": 1.2, "corre": 8.6, "alto": 0.65, "largo": 0.84, "radio": 0.5, "ve": 23.0, "xp": 45, "dano": 16.0, "alcance": 2.1, "suelta": {"cuero": 3, "carne": 1}, "caza": true, "esc": 1.05},
+	"ocelote": {"modelo": "jaguar", "piel": "ocelote", "pelo": 1.0, "nombre": "Ocelote", "vida": 60.0, "anda": 1.0, "corre": 8.8, "alto": 0.36, "largo": 0.48, "radio": 0.34, "ve": 25.0, "xp": 20, "suelta": {"cuero": 1}, "esc": 0.6},
+	"ciervo_mutante": {"modelo": "venado", "piel": "ciervo_mutante", "nombre": "Ciervo de cristal", "vida": 150.0, "fuerza": 1.5, "anda": 1.2, "corre": 9.8, "alto": 0.98, "largo": 0.85, "radio": 0.55, "ve": 25.0, "xp": 48, "dano": 15.0, "alcance": 2.2, "suelta": {"muestra": 1, "cuero": 1}, "mutante": true, "embiste": true, "esc": 1.15},
+	"tapir_mutante": {"modelo": "tapir", "piel": "tapir_mutante", "nombre": "Tapir coloso", "vida": 480.0, "fuerza": 1.6, "anda": 0.9, "corre": 6.4, "alto": 1.08, "largo": 1.2, "radio": 1.0, "ve": 17.0, "xp": 110, "dano": 30.0, "alcance": 3.0, "suelta": {"muestra": 2, "cuero": 4}, "mutante": true, "embiste": true, "esc": 2.2},
+	"corona": {"modelo": "venado", "piel": "corona", "pelo": 1.0, "nombre": "Corona, el venado blanco", "vida": 240.0, "anda": 1.1, "corre": 11.0, "alto": 1.1, "largo": 1.0, "radio": 0.6, "ve": 36.0, "xp": 150, "suelta": {"carne": 4, "cuero": 4}, "esc": 1.3, "leyenda": true, "familia": "venado"},
+	"sombra": {"modelo": "jaguar", "piel": "pantera", "pelo": 1.0, "nombre": "Sombra, la pantera", "vida": 420.0, "anda": 1.3, "corre": 9.6, "alto": 0.84, "largo": 1.05, "radio": 0.65, "ve": 26.0, "xp": 200, "dano": 24.0, "alcance": 2.6, "suelta": {"cuero": 5}, "caza": true, "esc": 1.36, "leyenda": true, "ojos": Color(1.0, 0.8, 0.2)},
+	"abuelo": {"modelo": "caiman", "nombre": "El Abuelo", "vida": 600.0, "anda": 1.0, "corre": 6.4, "alto": 0.5, "largo": 1.9, "radio": 0.95, "ve": 17.0, "xp": 220, "dano": 32.0, "alcance": 3.8, "suelta": {"cuero": 7}, "caza": true, "agua": true, "esc": 1.6, "leyenda": true},
+	"caiman_mutante": {"modelo": "caiman_mutante", "nombre": "Caimán mutante", "vida": 290.0, "fuerza": 1.7, "anda": 1.0, "corre": 6.0, "alto": 0.45, "largo": 1.6, "radio": 0.85, "ve": 18.0, "xp": 75, "dano": 27.0, "alcance": 3.2, "suelta": {"muestra": 2, "cuero": 2}, "caza": true, "agua": true, "mutante": true, "luz": 1.05},
+	"alfa": {"modelo": "alfa", "nombre": "El Primero", "vida": 1000.0, "fuerza": 2.4, "anda": 1.8, "corre": 10.0, "alto": 1.35, "largo": 1.7, "radio": 1.2, "ve": 90.0, "xp": 400, "dano": 30.0, "alcance": 4.0, "suelta": {}, "caza": true, "mutante": true, "ojos": Color(0.6, 0.2, 1.0), "luz": 1.05},
 }
+
+# metros por segundo a los que cada animación pisa sin resbalar: anda, corre, acecha (los da modelos/fuente/animar)
+const PASO := {"jaguar": [0.75, 4.64, 0.56], "jaguar_mutante": [0.94, 5.76, 0.69], "alfa": [1.56, 9.63, 1.16], "venado": [0.82, 5.76, 0.6], "carpincho": [0.39, 2.69, 0.3], "caiman": [0.55, 1.67, 0.5], "caiman_mutante": [0.71, 2.18, 0.6]}
 
 var tipo := ""
 var t: Dictionary
@@ -60,6 +63,11 @@ var _rapido := 1.0
 var clavadas := 0       # flechas que trae encima: al despojarlo se recuperan
 var sangra := 0.0       # segundos que le quedan sangrando
 var _gota := 0.0
+var _iner               # inercia.gd
+var _esc := 1.0
+var _ruge := 0.0        # segundos de rugido antes de lanzarse
+var _brinco := 0.0      # velocidad del salto final
+var _rumbo_a := 0.0
 
 func preparar(j, que: String, p: Vector3, escala := 0.0) -> void:
 	juego = j
@@ -76,14 +84,21 @@ func preparar(j, que: String, p: Vector3, escala := 0.0) -> void:
 	_m.raiz.rotation.y = PI
 	var e: float = escala if escala > 0.0 else (randf_range(0.92, 1.1) * t.get("esc", 1.0) if que != "alfa" else 1.0)
 	_m.raiz.scale = Vector3.ONE * e
+	_esc = e
 	if t.get("mutante", false) and que != "alfa":
 		coraza = coraza_total()
-	_mira = load("res://scripts/mirada.gd").new()
 	var sk: Skeleton3D = _m.raiz.find_children("*", "Skeleton3D", true, false)[0]
+	_iner = load("res://scripts/inercia.gd").new()
+	sk.add_child(_iner)
+	_iner.preparar()
+	_rumbo_a = _rumbo
+	_mira = load("res://scripts/mirada.gd").new()
 	sk.add_child(_mira)
 	_mira.preparar(["neck", "head"])
 	_anima("idle")
 	_m.anim.seek(randf() * 2.0)
+	if juego.mundo != null and is_inside_tree():
+		_pegar_suelo(1.0)
 
 func vivo() -> bool:
 	return estado != "muerto"
@@ -110,7 +125,13 @@ func flechazo() -> void:
 func es_presa() -> bool:
 	return vivo() and not fijo and not t.has("dano") and not t.get("leyenda", false)
 
+func _en_agua() -> bool:
+	return t.get("agua", false) and global_position.y < -0.25
+
 func _anima(c: String, vel := 1.0) -> void:
+	if c in ["walk", "run", "idle", "eat", "stalk"] and _en_agua():
+		c = "swim"
+		vel = clampf(_vel * 0.7 / _esc, 0.35, 2.4)
 	if not _m.anim.has_animation(c):
 		c = "idle"
 	if _clip != c:
@@ -133,6 +154,9 @@ func _process(d: float) -> void:
 	else:
 		_m.anim.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_IDLE
 	_mira.active = dist < 32.0 and vivo()
+	_iner.active = dist < 32.0
+	_iner.giro = lerpf(_iner.giro, angle_difference(_rumbo_a, _rumbo) / maxf(d, 0.001) if vivo() else 0.0, minf(d * 10.0, 1.0))
+	_rumbo_a = _rumbo
 	_mira.meta = null
 	if presa != null and is_instance_valid(presa):
 		_mira.meta = presa.centro()
@@ -205,9 +229,13 @@ func _pensar(d: float, dist: float, j: Vector3) -> void:
 					_meta = global_position
 			_ir(_meta, t.anda * (2.0 if global_position.distance_to(_meta) > 40.0 else 1.0), d, 1.2)
 		"alerta":
-			_vel = 0
-			_girar(hacia, d, 3.0)
-			_anima("idle", 1.5)
+			if t.get("caza", false) and not _en_agua() and _m.anim.has_animation("stalk") and dist > 7.0:
+				# el felino no se queda parado: se agacha y se va acercando
+				_ir(j, 0.9 * _esc, d, 6.0, "stalk")
+			else:
+				_vel = 0
+				_girar(hacia, d, 3.0)
+				_anima("idle", 1.5)
 		"huye":
 			_espera -= d
 			if _susto_de != null and is_instance_valid(_susto_de) and _susto_de.vivo() and dist > 14.0:
@@ -232,6 +260,13 @@ func _pensar(d: float, dist: float, j: Vector3) -> void:
 				estado = "calma"
 				alerta = 0
 				return
+			if _ruge > 0:
+				# avisa que ya te vio: es tu momento de prepararte
+				_ruge -= d
+				_vel = 0
+				_girar(hacia, d, 5.0)
+				_anima("roar", 1.6)
+				return
 			_embiste -= d
 			var vel: float = t.corre * (1.0 if jefe else lerpf(1.0, herido(), 0.5))
 			if jefe and vida < vida_total() * 0.5:
@@ -242,16 +277,20 @@ func _pensar(d: float, dist: float, j: Vector3) -> void:
 				Estado.son3d("rugido", global_position, 4.0, 1.0 if jefe else 1.3)
 			if _embiste > 0:
 				vel *= 1.45 if jefe else 1.6
-			if dist < t.alcance and _enfria <= 0:
+			var brinca: bool = t.modelo in ["jaguar", "jaguar_mutante", "alfa"] and _embiste < -1.0 and dist > t.alcance and dist < t.alcance * 1.9
+			if (dist < t.alcance or brinca) and _enfria <= 0:
 				estado = "ataca"
 				# primero avisa: ese medio segundo es para esquivar
 				_pega = 0.52 if not jefe else 0.62
-				_saco = 1.1
+				_saco = 1.1 if not jefe else 1.31
 				aviso = _pega
+				if brinca and not jefe:
+					_embiste = 0.0
+				_brinco = clampf((dist - t.alcance * 0.55) / 0.22, 3.0, 13.0)
 				Estado.son3d("aviso", global_position, -3.0)
 				_vel = 0
 				_clip = ""
-				_anima("attack", 1.0)
+				_anima(_golpe_de(brinca), 1.0 if not jefe else 0.84)
 				Estado.son3d("caiman" if t.get("agua", false) else "grunido", global_position, 0.0)
 			elif dist > t.alcance * 0.8:
 				_ir(j, vel, d, t.alcance * 0.7)
@@ -264,8 +303,8 @@ func _pensar(d: float, dist: float, j: Vector3) -> void:
 			_girar(hacia, d, 4.0 if _pega > 0 else 1.0)
 			if _pega > 0:
 				_pega -= d
-				if _pega < 0.2 and dist > t.alcance * 0.5:
-					_vel = 6.5  # el salto final
+				if _pega < 0.22:
+					_vel = _brinco if dist > t.alcance * 0.5 else 0.0  # el salto final
 				if _pega <= 0:
 					_vel = 0.0
 					var fr := hacia.normalized().dot(Vector3(-sin(_rumbo), 0, -cos(_rumbo)))
@@ -288,20 +327,30 @@ func _pensar(d: float, dist: float, j: Vector3) -> void:
 				presa = null
 				estado = "come"
 				_come = randf_range(18, 34)
+				_saco = 1.0
+				_clip = ""
+				_anima("attack3" if _m.anim.has_animation("attack3") else "attack")
 				_vel = 0
 			else:
-				_ir(presa.global_position, t.anda * 1.4 if lp > 15.0 and presa.estado != "huye" else t.corre * _rapido, d, 0.6)
+				if lp > 15.0 and presa.estado != "huye":
+					_ir(presa.global_position, t.anda * 1.4, d, 0.6, "stalk" if lp < 32.0 else "walk")
+				else:
+					_ir(presa.global_position, t.corre * _rapido, d, 0.6)
 		"come":
 			_come -= d
+			_saco -= d
 			_vel = 0
-			_anima("eat")
+			if _saco <= 0:
+				_anima("eat")
 			if _come <= 0:
 				estado = "calma"
 				_hambre = randf_range(90, 200)
 		"atrapado":
 			_espera -= d
 			_vel = 0
-			_anima("attack", 0.7)
+			if not _m.anim.is_playing():
+				_clip = ""
+			_anima("attack3" if _m.anim.has_animation("attack3") else "attack", 0.85)  # forcejea con la trampa
 			if _espera <= 0:
 				estado = "calma"
 				despertar()
@@ -325,6 +374,16 @@ func _cazar(d: float, dist: float) -> void:
 		estado = "caza"
 		_come = 16.0
 		_rapido = 1.45 if randf() < 0.6 else 1.0  # no siempre lo logra
+
+func _golpe_de(brinca: bool) -> String:
+	# de lejos se avienta; de cerca muerde o tira el zarpazo
+	if brinca:
+		return "attack"
+	var l := []
+	for c in ["attack", "attack2", "attack3"]:
+		if _m.anim.has_animation(c):
+			l.append(c)
+	return l.pick_random()
 
 func huir_de(quien) -> void:
 	if not vivo() or fijo or estado == "atrapado":
@@ -353,6 +412,8 @@ func despertar() -> void:
 	presa = null
 	if t.has("dano"):
 		estado = "persigue"
+		if t.get("caza", false) and not jefe and not _en_agua() and global_position.distance_to(juego.jugador.global_position) > t.alcance * 2.5:
+			_ruge = 0.95
 		Estado.son3d("rugido" if jefe else ("caiman" if t.get("agua", false) else "grunido1"), global_position, 2.0)
 	else:
 		estado = "huye"
@@ -368,7 +429,7 @@ func _girar(hacia: Vector3, d: float, vel: float) -> void:
 	if hacia.length() > 0.05:
 		_rumbo = rotate_toward(_rumbo, atan2(-hacia.x, -hacia.z), vel * d)
 
-func _ir(meta: Vector3, vel: float, d: float, cerca: float) -> void:
+func _ir(meta: Vector3, vel: float, d: float, cerca: float, paso := "walk") -> void:
 	var h := meta - global_position
 	h.y = 0
 	if h.length() < cerca:
@@ -377,10 +438,13 @@ func _ir(meta: Vector3, vel: float, d: float, cerca: float) -> void:
 		return
 	_girar(h, d, 5.5 if vel > 3 else 1.8)
 	_vel = lerpf(_vel, vel, minf(4 * d, 1))
+	var vc: Array = PASO[Modelo.BASE.get(t.modelo, t.modelo)]
 	if vel > 2.6:
-		_anima("run", clampf(_vel / t.vel_c[1], 0.6, 2.6))
+		_anima("run", clampf(_vel / (vc[1] * _esc), 0.6, 2.9))
+	elif paso == "stalk" and _m.anim.has_animation("stalk"):
+		_anima("stalk", clampf(_vel / (vc[2] * _esc), 0.5, 2.4))
 	else:
-		_anima("walk", clampf(_vel / t.vel_c[0], 0.5, 2.0))
+		_anima("walk", clampf(_vel / (vc[0] * _esc), 0.5, 2.6))
 
 func _mover(d: float) -> void:
 	if _vel > 0.02:
@@ -407,7 +471,7 @@ func _pegar_suelo(d: float) -> void:
 
 func mirar(p: Vector3) -> void:
 	_rumbo = atan2(-(p.x - global_position.x), -(p.z - global_position.z))
-	quaternion = Basis(Vector3.UP, _rumbo).get_rotation_quaternion()
+	_pegar_suelo(1.0)  # también los que no actúan se acomodan a la ladera
 
 func animar(c: String, v := 1.0) -> void:
 	_anima(c, v)
@@ -442,6 +506,8 @@ func recibir(cuanto: float, desde: Vector3, golpe := true, critico := false) -> 
 	vida -= cuanto
 	if golpe:
 		_golpe = 1.0
+		_ruge = 0.0
+		_iner.sacudir(desde, clampf(cuanto / vida_total() * 3.0, 0.35, 1.5))
 		juego.salpicar(centro(), t.get("mutante", false))
 		juego.hud.numero(centro() + Vector3(0, t.alto * 0.5, 0), cuanto, critico)
 	if vida <= 0:

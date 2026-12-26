@@ -83,7 +83,7 @@ func _draw() -> void:
 		texto(Vector2(112, y + 2), it[1], 38, Color(0, 0, 0, 0.6), "rajdhani-700", 0, 0, 3)
 		texto(Vector2(110, y), it[1], 38, Color(0.95, 0.76, 0.3) if s else Color(0.96, 0.94, 0.9), "rajdhani-700", 0, 0, 3)
 		y += alto
-	texto(Vector2(1870, 1046), "Versión 0.6", 20, Color(1, 1, 1, 0.55), "barlow-400", 2)
+	texto(Vector2(1870, 1046), "Versión 0.7", 20, Color(1, 1, 1, 0.55), "barlow-400", 2)
 	if _salida > 0:
 		todo(Color(0, 0, 0, minf(_salida, 1)))
 		texto(Vector2(960, 560), "Cargando la selva...", 34, Color(1, 1, 1, minf(_salida, 1)), "rajdhani-500", 1, 0, 3)

@@ -68,7 +68,7 @@ static func crear(nombre: String, completo := false) -> Dictionary:
 		por[String(m.name)] = m
 	var ap: AnimationPlayer = raiz.find_children("*", "AnimationPlayer", true, false)[0]
 	for c in ap.get_animation_list():
-		ap.get_animation(c).loop_mode = Animation.LOOP_NONE if c in ["jump", "attack", "shoot", "fall", "die"] else Animation.LOOP_LINEAR
+		ap.get_animation(c).loop_mode = Animation.LOOP_NONE if c in ["jump", "attack", "attack2", "attack3", "roar", "shoot", "fall", "die"] else Animation.LOOP_LINEAR
 	ap.playback_default_blend_time = 0.18
 	return {"raiz": raiz, "mallas": por, "anim": ap, "lista": lista}
 

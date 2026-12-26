@@ -4,7 +4,7 @@ extends Node3D
 # al acercarse se convierten en animales completos, y al alejarse vuelven a ser datos.
 
 const Animal := preload("res://scripts/animal.gd")
-const FILAS := {"idle": [0, 6, 0.25], "walk": [6, 14, 0.93], "run": [20, 14, 1.5], "eat": [34, 8, 0.25]}
+const FILAS := {"idle": [0, 6, 0.25], "walk": [6, 14, 1.15], "run": [20, 14, 1.35], "eat": [34, 8, 0.25]}
 # [quiénes van juntos: {tipo: [mín, máx]}, cuántos grupos]
 const GRUPOS := [
 	[{"venado": [1, 1], "cierva": [2, 4], "cria": [0, 2]}, 17], [{"carpincho": [3, 5], "cria_carpincho": [0, 3]}, 13], [{"pecari": [4, 8]}, 9], [{"tapir": [1, 2]}, 9],

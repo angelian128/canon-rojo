@@ -9,6 +9,8 @@ var vida := 100.0
 var energia := 100.0
 var arma := 1  # 0 machete, 1 arco
 var nadando := false
+var _nadaba := false
+var _izq := false
 var agachado := false
 var apuntando := false
 var muerto := false
@@ -93,10 +95,10 @@ func _ready() -> void:
 func poner_arma(a: int) -> void:
 	arma = a
 	for n in ["machete", "mango"]:
-		_m.mallas[n].visible = a == 0
-	_m.mallas.arco.visible = a == 1
+		_m.mallas[n].visible = a == 0 and not nadando
+	_m.mallas.arco.visible = a == 1 and not nadando
 	_m.mallas.cuerda.visible = false  # la cuerda que se tensa la pone arquero.gd
-	_arquero.con_arco = a == 1
+	_arquero.con_arco = a == 1 and not nadando
 
 func ruido() -> float:
 	# qué tan fácil es que lo noten
@@ -273,6 +275,7 @@ func _physics_process(d: float) -> void:
 	_arquero.fuego = Estado.tiene("fuego")
 	_mirar(d)
 	_pasos(d, plano)
+	_brazadas(d, plano)
 	_camara(d)
 
 func _mirar(_d: float) -> void:
@@ -296,7 +299,11 @@ func _poner_clip(plano: float) -> void:
 	if _accion > 0:
 		return
 	if nadando:
-		_anima("swim", 0.6 + plano * 0.25)
+		# avanza de crol; quieto se mantiene a flote
+		if plano > 0.7:
+			_anima("swim", clampf(plano / 2.1, 0.8, 1.5), 0.35)
+		else:
+			_anima("swim_idle", 1.0, 0.45)
 	elif _aire > 0.25:
 		_anima("jump", 0.7)
 	elif agachado:
@@ -313,6 +320,21 @@ func _poner_clip(plano: float) -> void:
 		_anima("walk", clampf(plano / 1.41, 0.6, 1.7))
 	else:
 		_anima("idle")
+
+func _brazadas(d: float, plano: float) -> void:
+	# cada brazada suena y salpica; las armas van guardadas mientras nada
+	if nadando != _nadaba:
+		_nadaba = nadando
+		poner_arma(arma)
+		juego.chapoteo(global_position + Vector3(0, 1.2, 0), 1.0 if nadando else 0.5)
+	if not nadando:
+		return
+	_paso += d * (clampf(plano / 2.1, 0.8, 1.5) if plano > 0.7 else 0.45)
+	if _paso > 0.8:
+		_paso = 0.0
+		var lado := Basis(Vector3.UP, cuerpo.rotation.y) * Vector3(0.3 if _izq else -0.3, 0, -0.75)
+		_izq = not _izq
+		juego.chapoteo(Vector3(global_position.x, 0.02, global_position.z) + (lado if plano > 0.7 else Vector3.ZERO), 0.35 if plano > 0.7 else 0.12)
 
 func _pasos(d: float, plano: float) -> void:
 	if is_on_floor() and plano > 0.6:
