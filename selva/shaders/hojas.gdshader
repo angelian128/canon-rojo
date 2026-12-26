@@ -1,5 +1,5 @@
 shader_type spatial;
-render_mode cull_disabled, depth_prepass_alpha, diffuse_lambert_wrap;
+render_mode cull_disabled, diffuse_lambert_wrap;
 uniform sampler2D tex : source_color, repeat_disable, filter_linear_mipmap_anisotropic;
 uniform sampler2D relieve : hint_normal, repeat_disable, filter_linear_mipmap;
 uniform float con_relieve = 0.0; // 1 = la planta trae su mapa de nervaduras
@@ -29,7 +29,7 @@ void fragment() {
 	ALBEDO = c;
 	if (copa > 0.5) { NORMAL = FRONT_FACING ? NORMAL : -NORMAL; }
 	if (con_relieve > 0.5) { NORMAL_MAP = texture(relieve, UV).rgb; NORMAL_MAP_DEPTH = 1.1; }
-	ROUGHNESS = mix(0.6, 0.28, lluvia); SPECULAR = 0.35;
+	ROUGHNESS = mix(0.6, 0.28, lluvia); SPECULAR = mix(0.13, 0.35, lluvia); // seco: sin destello blanco a contraluz
 	// la luz atraviesa la hoja y sale más amarilla
 	BACKLIGHT = c * vec3(1.25, 1.2, 0.45); AO = mix(1.0, smoothstep(0.1, 0.85, COLOR.r), copa * 0.8); AO_LIGHT_AFFECT = 0.2;
 	EMISSION = c * luz * vec3(0.8, 0.3, 1.4) + c * cont * vec3(0.10, 0.0, 0.22);
