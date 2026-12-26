@@ -4,7 +4,10 @@ extends Lienzo
 const ORO := Color(0.95, 0.76, 0.3)
 const HUESO := Color(0.96, 0.94, 0.88)
 const CONSEJOS := {0: "W A S D para moverte, ratón para mirar, E para usar", 1: "Las ramas están en el suelo; la fibra son las plantas amarillentas", 2: "El fuego guarda la partida y te deja descansar",
-	3: "C para agacharte, clic derecho para apuntar, clic izquierdo para disparar", 4: "V enciende tu instinto y las huellas brillan", 5: "Q cambia al machete, Alt esquiva, H te cura", 8: "Dispárales o golpéalos con el machete. No están solos", 9: "Necesitas 3 muestras y 4 hierbas azules", 10: "Lleva flechas, vendas y trampas"}
+	3: "Tab abre el inventario: ahí se fabrica. H usa la venda", 4: "C para agacharte. Mantén clic derecho para tensar el arco, clic izquierdo para soltar", 5: "V enciende tu instinto y las huellas brillan",
+	6: "Cuando brillen en rojo, esquiva con Alt. La cabeza rompe su cristal más rápido", 9: "La radio está junto a la mesa de la estación", 10: "Dispárales o golpéalos con el machete. No están solos", 11: "Necesitas 3 muestras y 4 hierbas azules", 12: "Lleva flechas, vendas y trampas"}
+const CONSEJOS_T := {0: "Izquierda: caminar. Derecha: mirar. Toca el letrero para usar", 3: "Toca la mochila de arriba para fabricar. La cruz usa la venda",
+	4: "Agáchate, mantén el botón grande para tensar el arco y suéltalo para disparar", 5: "El ojo enciende tu instinto y las huellas brillan", 6: "Cuando brillen en rojo, esquiva. La cabeza rompe su cristal más rápido"}
 
 var juego
 var cargando := 0.0
@@ -18,7 +21,10 @@ var mision_nueva := 0.0
 
 var _avisos := []
 var _corto := ["", 0.0]
-var _frase := ["", 0.0]
+var _frase := ["", 0.0, ""]
+var _dialogo := []
+var _fin_dialogo := Callable()
+var _numeros := []
 var _recogidos := []
 var _dolor := 0.0
 var _dir_dolor := Vector3.ZERO
@@ -50,7 +56,36 @@ func aviso_corto(s: String) -> void:
 	_corto = [s, 2.6]
 
 func decir(s: String, seg: float) -> void:
-	_frase = [s, seg]
+	if not callado():
+		_dialogo.append(["", s])
+	else:
+		_frase = [s, seg, ""]
+
+func platica(l: Array, fin := Callable()) -> void:
+	# conversación: cada línea espera a la anterior
+	_dialogo.append_array(l)
+	if fin.is_valid():
+		_fin_dialogo = fin
+
+func callado() -> bool:
+	return _dialogo.is_empty() and _frase[1] <= 0.0
+
+func numero(p: Vector3, n: float, critico: bool) -> void:
+	_numeros.append([p + Vector3(randf_range(-0.2, 0.2), 0, randf_range(-0.2, 0.2)), str(int(ceil(n))), critico, 0.0])
+	if _numeros.size() > 12:
+		_numeros.pop_front()
+
+func ocupado() -> bool:
+	return _linea >= 0 or not _nota.is_empty()
+
+func tocar() -> void:
+	# seguir una escena o cerrar una nota
+	if _linea >= 0 and _t_linea > 0.6:
+		_t_linea = maxf(_t_linea, 90.0)
+	elif not _nota.is_empty() and _t_nota > 0.4:
+		_nota = []
+		Estado.son("cierra", -4)
+		juego.jugador.set_deferred("libre", true)
 
 func xp(n: int, subio: bool) -> void:
 	_xp = 3.0
@@ -94,13 +129,8 @@ func _unhandled_input(e: InputEvent) -> void:
 	var toca: bool = e.is_action_pressed("usar") or e.is_action_pressed("saltar") or e.is_action_pressed("pausa") or e.is_action_pressed("atacar") or e.is_action_pressed("ui_accept")
 	if not toca or e.is_echo():
 		return
-	if _linea >= 0 and _t_linea > 0.6:
-		_t_linea = maxf(_t_linea, 90.0)
-		get_viewport().set_input_as_handled()
-	elif not _nota.is_empty() and _t_nota > 0.4:
-		_nota = []
-		Estado.son("cierra", -4)
-		juego.jugador.set_deferred("libre", true)
+	if ocupado():
+		tocar()
 		get_viewport().set_input_as_handled()
 
 func _process(d: float) -> void:
@@ -116,6 +146,20 @@ func _process(d: float) -> void:
 	_xp = maxf(0, _xp - d)
 	_corto[1] -= d
 	_frase[1] -= d
+	if _frase[1] <= -0.15 and not _dialogo.is_empty() and _linea < 0 and _nota.is_empty():
+		var q: Array = _dialogo.pop_front()
+		if q[0] != "" and _frase[2] == "":
+			Estado.son("radio", -14)
+		_frase = [q[1], 2.0 + q[1].length() * 0.048, q[0]]
+	elif _frase[1] <= -0.15 and _fin_dialogo.is_valid() and _dialogo.is_empty():
+		var f := _fin_dialogo
+		_fin_dialogo = Callable()
+		_frase[2] = ""
+		f.call()
+	for n in _numeros.duplicate():
+		n[3] += d
+		if n[3] > 0.9:
+			_numeros.erase(n)
 	_t_nota += d
 	_abre_ojo = minf(_abre_ojo + d * 0.7, 1.0) if _linea < 0 else 0.0
 	_cine = move_toward(_cine, 1.0 if cine else 0.0, d * 2)
@@ -145,8 +189,19 @@ func _process(d: float) -> void:
 	elif _telon > 0:
 		_telon = maxf(0, _telon - d * 1.2)
 
+func _grupo(x := 0.0, y := 0.0) -> void:
+	draw_set_transform(_des + Vector2(x, y) * _esc, 0.0, Vector2.ONE * _esc)
+
 func _draw() -> void:
 	empezar()
+	var t: bool = Estado.tactil and cargando < 0
+	if t:
+		# en el celular todo va más grande y pegado a las orillas
+		_esc *= 1.22
+		_des = (size - Vector2(1920, 1080) * _esc) / 2.0
+		_grupo()
+	var iz: float = -_des.x / _esc + juego.tactil.margen().x / _esc if t else 0.0
+	var ar: float = -_des.y / _esc + 6.0 if t else 0.0
 	if cargando >= 0:
 		_dibuja_carga()
 		return
@@ -175,30 +230,53 @@ func _draw() -> void:
 		franja(1080 - 110 * _cine, 110 * _cine + _des.y / _esc + 4, Color.BLACK)
 	var ver: bool = not cine and not juego.panel.visible and _nota.is_empty() and not caido
 	if ver:
+		if t:
+			_grupo(0, ar - 14)
 		_brujula()
+		if t:
+			_grupo(iz - 40, ar + 62)
 		_mision()
+		if t:
+			_grupo(iz - 34, ar - 962)
 		_barras(j, inv)
+		if t:
+			_grupo()
 		_mira(j)
 		_marcas()
-		if juego.cerca != null and j.libre:
+		if juego.cerca != null and j.libre and not t:
 			_accion_cerca()
+		if t:
+			_grupo(iz - 1440, -190)
 		var y := 560.0
 		for r in _recogidos:
 			var a := clampf(minf(r[2] * 5, 3.2 - r[2]), 0, 1)
 			icono(r[1], Vector2(1500, y - 8), 30, Color(ORO, a))
 			texto(Vector2(1526, y), r[0], 25, Color(HUESO, a), "rajdhani-700")
 			y += 38
+		if t:
+			_grupo(0, ar - 800)
 		if jefe != null and is_instance_valid(jefe):
 			texto(Vector2(960, 962), jefe.t.nombre.to_upper(), 30, HUESO, "cinzel-700", 1, 0, 4)
 			imagen("fila.png", Rect2(540, 974, 840, 30), Color(0, 0, 0, 0.65))
 			draw_rect(Rect2(560, 983, 800 * clampf(jefe.vida / jefe.vida_total(), 0, 1), 11), Color(0.6, 0.2, 0.95))
+	if t:
+		_grupo()
 	if _corto[1] > 0 and not juego.panel.visible:
 		texto(Vector2(960, 690), _corto[0], 28, Color(HUESO, clampf(_corto[1] * 2, 0, 1)), "rajdhani-700", 1)
-	if _frase[1] > 0 and Estado.config.subtitulos and not juego.panel.visible:
-		var a := clampf(_frase[1] * 2, 0, 1)
-		var w: float = fuente("barlow-500").get_string_size(_frase[0], 0, -1, 32).x
-		imagen("fila.png", Rect2(960 - w / 2 - 40, 852, w + 80, 58), Color(0, 0, 0, 0.55 * a))
-		texto(Vector2(960, 892), _frase[0], 32, Color(HUESO, a), "barlow-500", 1)
+	if _frase[1] > 0 and Estado.config.subtitulos and not juego.panel.visible and _nota.is_empty():
+		var a := clampf(_frase[1] * 3, 0, 1)
+		var fu := fuente("barlow-500")
+		var w: float = minf(fu.get_string_size(_frase[0], 0, -1, 32).x, 1080.0)
+		var h: float = fu.get_multiline_string_size(_frase[0], HORIZONTAL_ALIGNMENT_CENTER, w + 2, 32).y
+		var y := 908.0 - h - ((112.0 if juego.cerca != null else 62.0) if t else 0.0)
+		imagen("fila.png", Rect2(960 - w / 2 - 44, y - 12, w + 88, h + 22), Color(0, 0, 0, 0.6 * a))
+		parrafo(Vector2(960 - w / 2 - 1, y + 30), _frase[0], w + 2, 32, Color(HUESO, a), "barlow-500", HORIZONTAL_ALIGNMENT_CENTER)
+		if _frase[2] != "":
+			var q: String = _frase[2].to_upper()
+			var wq: float = fuente("rajdhani-700").get_string_size(q, 0, -1, 24).x
+			if q != "TÚ":
+				draw_circle(Vector2(960 - wq / 2 - 20, y - 26), 6 + 1.5 * sin(reloj * 9), Color(1, 0.5, 0.25, a))
+			texto(Vector2(960, y - 18), q, 24, Color(ORO, a), "rajdhani-700", 1, 0, 3)
 	if not _avisos.is_empty() and not juego.panel.visible:
 		var v: Array = _avisos[0]
 		var a := clampf(minf(v[3] * 2.5, (4.2 - v[3]) * 2), 0, 1)
@@ -241,6 +319,10 @@ func _borde(c: Color) -> void:
 
 func _brujula() -> void:
 	var g: float = juego.jugador.giro
+	if juego.historia.marca_encargo() != null:
+		var v: Vector3 = juego.historia.marca_encargo() - juego.jugador.global_position
+		var x := 960 + clampf(angle_difference(-g, atan2(v.x, -v.z)), -1.08, 1.08) * 270
+		icono(juego.historia.ENCARGOS[Estado.partida.sigue][1], Vector2(x, 88), 27, Color(0.6, 0.9, 1.0))
 	imagen("linea.png", Rect2(660, 58, 600, 20), Color(1, 1, 1, 0.55))
 	for k in 24:
 		var a := k * TAU / 24.0
@@ -280,10 +362,20 @@ func _mision() -> void:
 		s += "   %d / %d" % [Estado.partida.cuenta, p[2]]
 	texto(Vector2(82, 111), s, 29, Color(0, 0, 0, 0.7), "rajdhani-700")
 	texto(Vector2(80, 109), s, 29, c, "rajdhani-700")
-	var co: String = CONSEJOS.get(Estado.partida.paso, "")
-	if co != "":
+	var co: String = CONSEJOS.get(int(Estado.partida.paso), "")
+	if Estado.tactil:
+		co = CONSEJOS_T.get(int(Estado.partida.paso), co)
+	if co != "" and (not Estado.tactil or _avisos.is_empty()):
 		texto(Vector2(81, 143), co, 22, Color(0, 0, 0, 0.7), "barlow-500")
 		texto(Vector2(80, 142), co, 22, Color(HUESO, 0.85), "barlow-500")
+	var id: String = Estado.partida.sigue
+	if id != "" and Estado.partida.encargos.has(id):
+		var e: Array = juego.historia.ENCARGOS[id]
+		var y := 184.0 if co != "" else 150.0
+		icono(e[1], Vector2(62, y - 8), 26, Color(0.6, 0.9, 1.0))
+		s = e[2] + ("   %d / %d" % [juego.historia.hechos(id), e[3]] if e[3] > 1 else "")
+		texto(Vector2(83, y + 1), s, 23, Color(0, 0, 0, 0.7), "rajdhani-700")
+		texto(Vector2(82, y), s, 23, Color(0.72, 0.92, 1.0), "rajdhani-700")
 
 func _barras(j, inv: Dictionary) -> void:
 	var mx: float = Estado.vida_max()
@@ -299,6 +391,8 @@ func _barras(j, inv: Dictionary) -> void:
 		texto(Vector2(52, 956), "Nivel %d" % Estado.partida.nivel, 22, Color(HUESO, a), "rajdhani-700")
 		draw_rect(Rect2(140, 946, 324, 5), Color(0, 0, 0, 0.5 * a))
 		draw_rect(Rect2(140, 946, 324.0 * Estado.partida.xp / Estado.xp_para(Estado.partida.nivel), 5), Color(ORO, a))
+	if Estado.tactil:
+		return
 	# arma
 	icono("bow-arrow" if j.arma == 1 else "machete", Vector2(1800, 972), 92, Color(HUESO, 0.95))
 	if j.arma == 1:
@@ -318,7 +412,9 @@ func _barras(j, inv: Dictionary) -> void:
 func _mira(j) -> void:
 	var c := Vector2(960, 540)
 	if j.apuntando:
-		var r := 13.0 + acierto * 8
+		var r: float = 13.0 + acierto * 8 + 26.0 * (1.0 - j.tension)
+		if j.tension > 0:
+			draw_arc(c, r + 17, -PI / 2, -PI / 2 + TAU * j.tension, 40, Color(ORO if j.tension >= 1 else HUESO, 0.8), 3, true)
 		for v in [Vector2(1, 0), Vector2(-1, 0), Vector2(0, 1)]:
 			draw_line(c + v * r, c + v * (r + 11), HUESO, 2.5, true)
 		draw_circle(c, 2.6, ORO)
@@ -353,6 +449,17 @@ func _marcas() -> void:
 		elif a.vida < a.vida_total() and a.estado in ["persigue", "ataca", "atrapado"]:
 			draw_rect(Rect2(p - Vector2(36, 3), Vector2(72, 6)), Color(0, 0, 0, 0.6))
 			draw_rect(Rect2(p - Vector2(36, 3), Vector2(72 * clampf(a.vida / a.vida_total(), 0, 1), 6)), Color(0.85, 0.2, 0.12))
+
+	for n in _numeros:
+		if cam.is_position_behind(n[0]):
+			continue
+		var p: Vector2 = (cam.unproject_position(n[0]) - _des) / _esc
+		if p.is_finite():
+			var k: float = n[3] / 0.9
+			var tam := int((44 if n[2] else 30) * (1.0 + 0.5 * maxf(0.0, 1.0 - n[3] * 8.0)))
+			p.y -= 46 * sqrt(k)
+			texto(p + Vector2(2, 2), n[1], tam, Color(0, 0, 0, 0.7 * (1 - k * k)), "rajdhani-700", 1)
+			texto(p, n[1], tam, Color(ORO if n[2] else HUESO, 1 - k * k), "rajdhani-700", 1)
 
 func _accion_cerca() -> void:
 	var c: Dictionary = juego.cerca

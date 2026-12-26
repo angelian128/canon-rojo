@@ -1,8 +1,8 @@
 {
-  "name": "Selva Mutante (bocetos)",
+  "name": "Selva Mutante",
   "short_name": "Selva",
   "lang": "es",
-  "start_url": "./",
+  "start_url": "./jugar/",
   "scope": "./",
   "display": "fullscreen",
   "orientation": "landscape",

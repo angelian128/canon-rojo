@@ -7,6 +7,18 @@ const TIPOS := {
 	"jaguar": {"modelo": "jaguar", "pelo": 1.0, "nombre": "Jaguar", "vida": 80.0, "anda": 1.2, "corre": 8.2, "vel_c": [0.48, 1.44], "alto": 0.62, "largo": 0.8, "radio": 0.5, "ve": 20.0, "xp": 35, "dano": 14.0, "alcance": 2.0, "suelta": {"cuero": 2, "carne": 1}, "caza": true},
 	"caiman": {"modelo": "caiman", "nombre": "Caimán", "vida": 90.0, "anda": 0.8, "corre": 5.2, "vel_c": [0.6, 2.0], "alto": 0.3, "largo": 1.2, "radio": 0.6, "ve": 13.0, "xp": 35, "dano": 20.0, "alcance": 2.6, "suelta": {"cuero": 3, "carne": 1}, "caza": true, "agua": true},
 	"jaguar_mutante": {"modelo": "jaguar_mutante", "nombre": "Jaguar mutante", "vida": 120.0, "fuerza": 1.7, "anda": 1.4, "corre": 9.0, "vel_c": [0.57, 1.72], "alto": 0.74, "largo": 0.9, "radio": 0.6, "ve": 27.0, "xp": 60, "dano": 19.0, "alcance": 2.3, "suelta": {"muestra": 1, "cuero": 1}, "caza": true, "mutante": true, "luz": 1.05},
+	"cierva": {"modelo": "cierva", "pelo": 1.0, "nombre": "Cierva", "vida": 34.0, "anda": 1.0, "corre": 9.6, "vel_c": [0.66, 2.0], "alto": 0.82, "largo": 0.72, "radio": 0.5, "ve": 28.0, "xp": 16, "suelta": {"carne": 2, "cuero": 1}, "familia": "venado"},
+	"cria": {"modelo": "cierva", "pelo": 1.0, "nombre": "Cervatillo", "vida": 16.0, "anda": 0.9, "corre": 8.6, "vel_c": [0.42, 1.25], "alto": 0.5, "largo": 0.42, "radio": 0.36, "ve": 24.0, "xp": 3, "suelta": {"carne": 1}, "esc": 0.6, "familia": "venado"},
+	"cria_carpincho": {"modelo": "carpincho", "pelo": 1.0, "nombre": "Cría de carpincho", "vida": 12.0, "anda": 0.8, "corre": 5.6, "vel_c": [0.17, 0.55], "alto": 0.22, "largo": 0.26, "radio": 0.3, "ve": 15.0, "xp": 3, "suelta": {"carne": 1}, "esc": 0.5, "familia": "carpincho"},
+	"pecari": {"modelo": "pecari", "pelo": 1.0, "nombre": "Pecarí", "vida": 38.0, "anda": 1.0, "corre": 7.2, "vel_c": [0.33, 1.0], "alto": 0.42, "largo": 0.5, "radio": 0.42, "ve": 16.0, "xp": 16, "suelta": {"carne": 2, "cuero": 1}, "esc": 0.9},
+	"tapir": {"modelo": "tapir", "pelo": 0.6, "nombre": "Tapir", "vida": 110.0, "anda": 0.9, "corre": 6.8, "vel_c": [0.55, 1.65], "alto": 0.78, "largo": 0.85, "radio": 0.72, "ve": 18.0, "xp": 34, "suelta": {"carne": 4, "cuero": 3}, "esc": 1.62},
+	"pantera": {"modelo": "jaguar", "piel": "pantera", "pelo": 1.0, "nombre": "Pantera", "vida": 95.0, "anda": 1.2, "corre": 8.6, "vel_c": [0.5, 1.5], "alto": 0.65, "largo": 0.84, "radio": 0.5, "ve": 23.0, "xp": 45, "dano": 16.0, "alcance": 2.1, "suelta": {"cuero": 3, "carne": 1}, "caza": true, "esc": 1.05},
+	"ocelote": {"modelo": "jaguar", "piel": "ocelote", "pelo": 1.0, "nombre": "Ocelote", "vida": 30.0, "anda": 1.0, "corre": 8.8, "vel_c": [0.29, 0.86], "alto": 0.36, "largo": 0.48, "radio": 0.34, "ve": 25.0, "xp": 20, "suelta": {"cuero": 1}, "esc": 0.6},
+	"ciervo_mutante": {"modelo": "venado", "piel": "ciervo_mutante", "nombre": "Ciervo de cristal", "vida": 85.0, "fuerza": 1.5, "anda": 1.2, "corre": 9.8, "vel_c": [0.76, 2.3], "alto": 0.98, "largo": 0.85, "radio": 0.55, "ve": 25.0, "xp": 48, "dano": 15.0, "alcance": 2.2, "suelta": {"muestra": 1, "cuero": 1}, "mutante": true, "embiste": true, "esc": 1.15},
+	"tapir_mutante": {"modelo": "tapir", "piel": "tapir_mutante", "nombre": "Tapir coloso", "vida": 300.0, "fuerza": 1.6, "anda": 0.9, "corre": 6.4, "vel_c": [0.75, 2.2], "alto": 1.08, "largo": 1.2, "radio": 1.0, "ve": 17.0, "xp": 110, "dano": 30.0, "alcance": 3.0, "suelta": {"muestra": 2, "cuero": 4}, "mutante": true, "embiste": true, "esc": 2.2},
+	"corona": {"modelo": "venado", "piel": "corona", "pelo": 1.0, "nombre": "Corona, el venado blanco", "vida": 130.0, "anda": 1.1, "corre": 11.0, "vel_c": [0.86, 2.6], "alto": 1.1, "largo": 1.0, "radio": 0.6, "ve": 36.0, "xp": 150, "suelta": {"carne": 4, "cuero": 4}, "esc": 1.3, "leyenda": true, "familia": "venado"},
+	"sombra": {"modelo": "jaguar", "piel": "pantera", "pelo": 1.0, "nombre": "Sombra, la pantera", "vida": 260.0, "anda": 1.3, "corre": 9.6, "vel_c": [0.65, 1.95], "alto": 0.84, "largo": 1.05, "radio": 0.65, "ve": 26.0, "xp": 200, "dano": 24.0, "alcance": 2.6, "suelta": {"cuero": 5}, "caza": true, "esc": 1.36, "leyenda": true, "ojos": Color(1.0, 0.8, 0.2)},
+	"abuelo": {"modelo": "caiman", "nombre": "El Abuelo", "vida": 380.0, "anda": 1.0, "corre": 6.4, "vel_c": [0.95, 3.1], "alto": 0.5, "largo": 1.9, "radio": 0.95, "ve": 17.0, "xp": 220, "dano": 32.0, "alcance": 3.8, "suelta": {"cuero": 7}, "caza": true, "agua": true, "esc": 1.6, "leyenda": true},
 	"caiman_mutante": {"modelo": "caiman_mutante", "nombre": "Caimán mutante", "vida": 170.0, "fuerza": 1.7, "anda": 1.0, "corre": 6.0, "vel_c": [0.8, 2.4], "alto": 0.45, "largo": 1.6, "radio": 0.85, "ve": 18.0, "xp": 75, "dano": 27.0, "alcance": 3.2, "suelta": {"muestra": 2, "cuero": 2}, "caza": true, "agua": true, "mutante": true, "luz": 1.05},
 	"alfa": {"modelo": "alfa", "nombre": "El Primero", "vida": 900.0, "fuerza": 2.4, "anda": 1.8, "corre": 10.0, "vel_c": [1.03, 3.09], "alto": 1.35, "largo": 1.7, "radio": 1.2, "ve": 90.0, "xp": 400, "dano": 30.0, "alcance": 4.0, "suelta": {}, "caza": true, "mutante": true, "ojos": Color(0.6, 0.2, 1.0), "luz": 1.05},
 }
@@ -15,7 +27,7 @@ var tipo := ""
 var t: Dictionary
 var juego
 var vida := 1.0
-var estado := "calma"  # calma, huye, alerta, persigue, ataca, muerto, atrapado, observa
+var estado := "calma"  # calma, huye, alerta, persigue, ataca, muerto, atrapado, caza (persigue a otro animal), come
 var alerta := 0.0
 var marcado := 0.0
 var fuego := 0.0
@@ -36,8 +48,17 @@ var _saco := 0.0
 var _clip := ""
 var _acum := 0.0
 var _embiste := 0.0
+var ser = null          # su ficha en manadas.gd
+var coraza := 0.0       # cristal que protege a los mutantes; al romperse quedan aturdidos
+var aviso := 0.0        # > 0: está a punto de golpear
+var presa = null
+var _hambre := randf_range(15.0, 80.0)
+var _susto_de = null    # de quién huye; null es el cazador
+var _mira
+var _come := 0.0
+var _rapido := 1.0
 
-func preparar(j, que: String, p: Vector3) -> void:
+func preparar(j, que: String, p: Vector3, escala := 0.0) -> void:
 	juego = j
 	tipo = que
 	t = TIPOS[que]
@@ -50,10 +71,14 @@ func preparar(j, que: String, p: Vector3) -> void:
 	_m = Modelo.animal(t.modelo, t)
 	add_child(_m.raiz)
 	_m.raiz.rotation.y = PI
-	var e := randf_range(0.92, 1.1) if que != "alfa" else 1.0
+	var e: float = escala if escala > 0.0 else (randf_range(0.92, 1.1) * t.get("esc", 1.0) if que != "alfa" else 1.0)
 	_m.raiz.scale = Vector3.ONE * e
-	for x in _m.lista:
-		x.visibility_range_end = 230.0
+	if t.get("mutante", false) and que != "alfa":
+		coraza = coraza_total()
+	_mira = load("res://scripts/mirada.gd").new()
+	var sk: Skeleton3D = _m.raiz.find_children("*", "Skeleton3D", true, false)[0]
+	sk.add_child(_mira)
+	_mira.preparar(["neck", "head"])
 	_anima("idle")
 	_m.anim.seek(randf() * 2.0)
 
@@ -66,6 +91,12 @@ func centro() -> Vector3:
 func vida_total() -> float:
 	return t.vida * ([0.75, 1.0, 1.35][int(Estado.config.dificultad)] if t.has("dano") else 1.0)
 
+func coraza_total() -> float:
+	return t.vida * 0.32 if t.get("mutante", false) and tipo != "alfa" else 0.0
+
+func es_presa() -> bool:
+	return vivo() and not fijo and not t.has("dano") and not t.get("leyenda", false)
+
 func _anima(c: String, vel := 1.0) -> void:
 	if not _m.anim.has_animation(c):
 		c = "idle"
@@ -77,20 +108,29 @@ func _anima(c: String, vel := 1.0) -> void:
 func _process(d: float) -> void:
 	var j: Vector3 = juego.jugador.global_position
 	var dist := global_position.distance_to(j)
-	if dist > 130.0 and estado in ["calma", "muerto"]:
-		_m.anim.active = false
+	aviso = maxf(0.0, aviso - d)
+	if dist > (45.0 if Estado.movil else 80.0) and estado in ["calma", "muerto", "come"]:
+		_m.anim.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
 		_acum += d
-		if _acum < 0.4:
+		if _acum < 0.12:
 			return
 		d = _acum
 		_acum = 0.0
+		_m.anim.advance(d)
 	else:
-		_m.anim.active = true
+		_m.anim.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_IDLE
+	_mira.active = dist < 32.0 and vivo()
+	_mira.meta = null
+	if presa != null and is_instance_valid(presa):
+		_mira.meta = presa.centro()
+	elif not fijo and vivo() and (estado in ["alerta", "persigue"] or (estado == "calma" and dist < 9.0 and _clip == "idle")):
+		_mira.meta = j + Vector3(0, 1.4, 0)
 	_golpe = maxf(0, _golpe - d * 4.0)
 	marcado = maxf(0, marcado - d)
 	for m in _m.mats:
 		m.set_shader_parameter("golpe", _golpe)
 		m.set_shader_parameter("marcado", clampf(marcado, 0, 1) if vivo() else 0.0)
+		m.set_shader_parameter("aviso", clampf(aviso * 4.0, 0, 1))
 	if estado == "muerto" or fijo:
 		return
 	_enfria -= d
@@ -115,19 +155,20 @@ func _pensar(d: float, dist: float, j: Vector3) -> void:
 		ve *= 1.35
 	var hacia := (j - global_position)
 	hacia.y = 0
+	_cazar(d, dist)
 	if jug.muerto:
 		if estado in ["persigue", "ataca", "alerta"]:
 			estado = "calma"
-	elif estado in ["calma", "alerta"]:
+	elif estado in ["calma", "alerta", "come", "caza"]:
 		var fr := hacia.normalized().dot(Vector3(-sin(_rumbo), 0, -cos(_rumbo)))
 		var cerca: float = ve * (1.0 if fr > 0.1 else 0.5)
 		if dist < cerca:
 			alerta += d * (0.35 + 2.2 * (1.0 - dist / cerca))
-			if estado == "calma" and alerta > 0.25:
+			if estado in ["calma", "come"] and alerta > 0.25:
 				estado = "alerta"
 		else:
 			alerta = maxf(0, alerta - d * 0.35)
-			if alerta <= 0:
+			if alerta <= 0 and estado == "alerta":
 				estado = "calma"
 		if alerta >= 1.0:
 			despertar()
@@ -136,16 +177,23 @@ func _pensar(d: float, dist: float, j: Vector3) -> void:
 			_espera -= d
 			if _espera <= 0:
 				_espera = randf_range(4, 12)
-				_meta = casa + Vector3(randf_range(-1, 1), 0, randf_range(-1, 1)) * 26.0
+				_meta = casa + Vector3(randf_range(-1, 1), 0, randf_range(-1, 1)) * 15.0
 				if not _se_puede(_meta):
 					_meta = global_position
-			_ir(_meta, t.anda, d, 1.2)
+			_ir(_meta, t.anda * (2.0 if global_position.distance_to(_meta) > 40.0 else 1.0), d, 1.2)
 		"alerta":
 			_vel = 0
 			_girar(hacia, d, 3.0)
 			_anima("idle", 1.5)
 		"huye":
 			_espera -= d
+			if _susto_de != null and is_instance_valid(_susto_de) and _susto_de.vivo() and dist > 14.0:
+				hacia = _susto_de.global_position - global_position
+				dist = hacia.length()
+				hacia.y = 0
+				dist = maxf(dist, 61.0) if dist > 34.0 else dist
+			else:
+				_susto_de = null
 			var a := atan2(-hacia.x, -hacia.z) + sin(Time.get_ticks_msec() * 0.001 + casa.x) * 0.5
 			var m := global_position + Vector3(sin(a), 0, cos(a)) * 12.0
 			if not _se_puede(m):
@@ -154,7 +202,8 @@ func _pensar(d: float, dist: float, j: Vector3) -> void:
 			if dist > 60 and _espera < 0:
 				estado = "calma"
 				alerta = 0
-				casa = global_position
+				_susto_de = null
+				_meta = global_position
 		"persigue":
 			if not jefe and (dist > maxf(t.ve * 2.2, 45.0) or (t.get("agua", false) and global_position.distance_to(casa) > 34.0)):
 				estado = "calma"
@@ -164,18 +213,22 @@ func _pensar(d: float, dist: float, j: Vector3) -> void:
 			var vel: float = t.corre
 			if jefe and vida < vida_total() * 0.5:
 				vel *= 1.18
-			if jefe and _embiste < -6.0 and dist > 9.0:
+			if (jefe or t.get("embiste", false)) and _embiste < -6.0 and dist > (9.0 if jefe else 6.0):
 				_embiste = 1.1
-				Estado.son3d("rugido", global_position, 4.0)
+				aviso = 0.35
+				Estado.son3d("rugido", global_position, 4.0, 1.0 if jefe else 1.3)
 			if _embiste > 0:
-				vel *= 1.45
+				vel *= 1.45 if jefe else 1.6
 			if dist < t.alcance and _enfria <= 0:
 				estado = "ataca"
-				_pega = 0.38 if not jefe else 0.5
-				_saco = 0.95
+				# primero avisa: ese medio segundo es para esquivar
+				_pega = 0.52 if not jefe else 0.62
+				_saco = 1.1
+				aviso = _pega
+				Estado.son3d("aviso", global_position, -3.0)
 				_vel = 0
 				_clip = ""
-				_anima("attack", 1.25)
+				_anima("attack", 1.0)
 				Estado.son3d("caiman" if t.get("agua", false) else "grunido", global_position, 0.0)
 			elif dist > t.alcance * 0.8:
 				_ir(j, vel, d, t.alcance * 0.7)
@@ -188,13 +241,40 @@ func _pensar(d: float, dist: float, j: Vector3) -> void:
 			_girar(hacia, d, 4.0 if _pega > 0 else 1.0)
 			if _pega > 0:
 				_pega -= d
+				if _pega < 0.2 and dist > t.alcance * 0.5:
+					_vel = 6.5  # el salto final
 				if _pega <= 0:
+					_vel = 0.0
 					var fr := hacia.normalized().dot(Vector3(-sin(_rumbo), 0, -cos(_rumbo)))
 					if dist < t.alcance * 1.25 and fr > 0.3 and absf(j.y - global_position.y) < 2.6:
-						jug.danar(t.dano * [0.6, 1.0, 1.4][int(Estado.config.dificultad)], global_position)
+						jug.golpe_de(self, t.dano * [0.6, 1.0, 1.4][int(Estado.config.dificultad)])
 			if _saco <= 0:
 				estado = "persigue"
 				_enfria = randf_range(0.5, 1.2) if not jefe else randf_range(0.25, 0.8)
+		"caza":
+			if presa == null or not is_instance_valid(presa) or not presa.vivo() or _come <= 0:
+				presa = null
+				estado = "calma"
+				return
+			_come -= d
+			var lp: float = presa.global_position.distance_to(global_position)
+			if lp < 10.0:
+				presa.huir_de(self)
+			if lp < t.alcance + 0.3:
+				presa.cazado_por(self)
+				presa = null
+				estado = "come"
+				_come = randf_range(18, 34)
+				_vel = 0
+			else:
+				_ir(presa.global_position, t.anda * 1.4 if lp > 15.0 and presa.estado != "huye" else t.corre * _rapido, d, 0.6)
+		"come":
+			_come -= d
+			_vel = 0
+			_anima("eat")
+			if _come <= 0:
+				estado = "calma"
+				_hambre = randf_range(90, 200)
 		"atrapado":
 			_espera -= d
 			_vel = 0
@@ -203,10 +283,51 @@ func _pensar(d: float, dist: float, j: Vector3) -> void:
 				estado = "calma"
 				despertar()
 
+func _cazar(d: float, dist: float) -> void:
+	# los depredadores también comen: buscan una presa cercana y la persiguen
+	if not t.get("caza", false) or jefe or estado != "calma":
+		return
+	_hambre -= d
+	if _hambre > 0 or dist < 9.0:
+		return
+	_hambre = randf_range(10, 22)
+	var mejor := 15.0 if t.get("agua", false) else 80.0
+	for a in juego.animales:
+		if a != self and a.es_presa():
+			var x: float = a.global_position.distance_to(global_position)
+			if x < mejor and (not t.get("agua", false) or a.global_position.y < 1.3):
+				mejor = x
+				presa = a
+	if presa != null:
+		estado = "caza"
+		_come = 16.0
+		_rapido = 1.45 if randf() < 0.6 else 1.0  # no siempre lo logra
+
+func huir_de(quien) -> void:
+	if not vivo() or fijo or estado == "atrapado":
+		return
+	_susto_de = quien
+	if estado != "huye":
+		estado = "huye"
+		_espera = 3.0
+		juego.avisar_grupo(self, quien)
+
+func cazado_por(quien) -> void:
+	estado = "muerto"
+	_vel = 0
+	marcado = 0
+	_anima("die")
+	Estado.son3d("critico", global_position, -4.0)
+	if quien.global_position.distance_to(juego.jugador.global_position) < 40.0:
+		juego.primera("caceria", "Aquí todos comen. Yo solo soy uno más.")
+	juego.animal_muerto(self, false)
+
 func despertar() -> void:
 	if estado in ["muerto", "huye", "persigue", "ataca", "atrapado"] or fijo:
 		return
+	_susto_de = null
 	alerta = 1.0
+	presa = null
 	if t.has("dano"):
 		estado = "persigue"
 		Estado.son3d("rugido" if jefe else ("caiman" if t.get("agua", false) else "grunido1"), global_position, 2.0)
@@ -273,18 +394,33 @@ func atrapar(seg: float) -> void:
 		estado = "atrapado"
 		_espera = seg
 
-func recibir(cuanto: float, desde: Vector3, golpe := true) -> void:
+func recibir(cuanto: float, desde: Vector3, golpe := true, critico := false) -> void:
 	if estado == "muerto" or fijo:
 		return
 	if marcado > 0 and Estado.tiene("presa"):
 		cuanto *= 1.35
-	if golpe and estado in ["calma", "alerta"] and not jefe:
+	if golpe and estado in ["calma", "alerta", "come", "caza"] and not jefe:
 		cuanto *= 1.8  # ataque sorpresa
+		critico = true
 		juego.hud.aviso_corto("Ataque sorpresa")
+	if coraza > 0 and golpe:
+		# el cristal absorbe casi la mitad; la cabeza lo rompe el doble de rápido
+		coraza -= cuanto * (2.0 if critico else 1.0)
+		cuanto *= 0.6
+		Estado.son3d("cristal", global_position, 0.0)
+		if coraza <= 0:
+			coraza = 0.0
+			aturdido = 2.6
+			aviso = 0.0
+			for m in _m.mats:
+				m.set_shader_parameter("fuerza", 0.25)
+			Estado.son3d("rompe_cristal", global_position, 5.0)
+			juego.romper_cristal(self)
 	vida -= cuanto
 	if golpe:
 		_golpe = 1.0
 		juego.salpicar(centro(), t.get("mutante", false))
+		juego.hud.numero(centro() + Vector3(0, t.alto * 0.5, 0), cuanto, critico)
 	if vida <= 0:
 		if jefe:
 			vida = 1.0
@@ -294,6 +430,8 @@ func recibir(cuanto: float, desde: Vector3, golpe := true) -> void:
 		return
 	if golpe:
 		despertar()
+		if t.has("dano") and estado in ["caza", "come"]:
+			estado = "persigue"
 		juego.avisar_grupo(self)
 
 func _morir() -> void:

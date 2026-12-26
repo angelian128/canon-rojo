@@ -6,6 +6,7 @@ const PASO := 2.0
 const N := 513
 const TROZO := 32
 const CELDA := 64.0
+const ALTOS := [17.0, 21.0, 14.0, 25.0, 12.0, 19.0]
 
 var alturas := PackedFloat32Array()
 var lagos := [Vector3(-190, -140, 85), Vector3(230, 170, 110), Vector3(120, -290, 60), Vector3(-300, 250, 70)]
@@ -24,6 +25,16 @@ var _plantas := []  # [instancia, total]
 var _pasto: MultiMeshInstance3D
 var _r_pasto := 0.0
 var _cuerpos := []
+var arboles := {}  # celda de 32 m -> [[clave, Transform3D]]
+var _anotar_choques := false  # solo al hornear
+var _bajas_movil := []
+var _choques := {}
+var _lejanos: ShaderMaterial
+var _receta := {}   # versión móvil: el valle ya calculado
+var _cerca := []    # versión móvil: conjuntos que siguen al jugador
+var _centro := Vector3(9999, 0, 0)
+
+const RECETA := "res://mundo_movil.dat"
 
 func _init() -> void:
 	_n.seed = 2027
@@ -45,10 +56,13 @@ func construir_altura() -> void:
 	claros.append([230.0, 22.0, 17.0, 3.0])
 	claros.append([-20.0, 40.0, 9.0, maxf(_alto(-20, 40), 2.5)])
 	claros.append([330.0, 330.0, 26.0, maxf(_alto(330, 330), 3.0)])
-	alturas.resize(N * N)
-	for j in N:
-		for i in N:
-			alturas[j * N + i] = _alto(i * PASO - TAM / 2, j * PASO - TAM / 2)
+	if _receta.is_empty():
+		alturas.resize(N * N)
+		for j in N:
+			for i in N:
+				alturas[j * N + i] = _alto(i * PASO - TAM / 2, j * PASO - TAM / 2)
+	else:
+		alturas = _receta.alturas
 	sitios.campamento = suelo(c.x, c.y)
 	sitios.estacion = suelo(230, 22)
 	sitios.mirador = suelo(-20, 40)
@@ -58,6 +72,9 @@ func construir_altura() -> void:
 	sitios.inicio.y = altura(sitios.inicio.x, sitios.inicio.z) + 0.3
 
 func construir(avance := Callable()) -> void:
+	if Estado.movil:
+		var f := FileAccess.open_compressed(RECETA, FileAccess.READ, FileAccess.COMPRESSION_ZSTD)
+		_receta = f.get_var()
 	construir_altura()
 	ruido_tex = NoiseTexture2D.new()
 	ruido_tex.width = 512
@@ -68,11 +85,17 @@ func construir(avance := Callable()) -> void:
 	tn.frequency = 0.012
 	tn.fractal_octaves = 5
 	ruido_tex.noise = tn
-	_terreno()
+	if Estado.movil:
+		_terreno_movil()
+	else:
+		_terreno()
 	_agua()
 	if avance.is_valid():
 		await avance.call(0.35)
-	await _selva(avance)
+	if Estado.movil:
+		await _selva_movil(avance)
+	else:
+		await _selva(avance)
 	_hacer_pasto()
 	aplicar_calidad()
 
@@ -160,12 +183,8 @@ func empujar(p: Vector3, radio: float) -> Vector3:
 func _nor(i: int, j: int) -> Vector3:
 	return Vector3(alturas[j * N + maxi(i - 1, 0)] - alturas[j * N + mini(i + 1, N - 1)], 2.0 * PASO, alturas[maxi(j - 1, 0) * N + i] - alturas[mini(j + 1, N - 1) * N + i]).normalized()
 
-func _terreno() -> void:
-	var mat := ShaderMaterial.new()
-	mat.shader = load("res://shaders/terreno.gdshader")
-	for t in ["hojas", "hojas_n", "pasto", "arena", "arena_n", "barro", "roca", "roca_n"]:
-		mat.set_shader_parameter(t, load("res://texturas/%s.webp" % t))
-	mat.set_shader_parameter("ruido", ruido_tex)
+func _pintar_suelo() -> Array:
+	# [normales, colores, densidad del pasto]
 	var dens := Image.create(N, N, false, Image.FORMAT_L8)
 	var norms := PackedVector3Array()
 	var cols := PackedColorArray()
@@ -187,9 +206,25 @@ func _terreno() -> void:
 			norms[k] = n
 			cols[k] = Color(arena, barro, roca, cont)
 			dens.set_pixel(i, j, Color.WHITE * (smoothstep(0.7, 1.5, h) * (1.0 - roca) * (1.0 - barro * 0.85)))
+	return [norms, cols, dens]
+
+func _mapa_alturas() -> void:
+	# media precisión: es la que cualquier celular sabe suavizar
 	var img := Image.create_from_data(N, N, false, Image.FORMAT_RF, alturas.to_byte_array())
+	img.convert(Image.FORMAT_RH)
 	sitios.tex_alturas = ImageTexture.create_from_image(img)
-	sitios.tex_densidad = ImageTexture.create_from_image(dens)
+
+func _terreno() -> void:
+	var mat := ShaderMaterial.new()
+	mat.shader = load("res://shaders/terreno.gdshader")
+	for t in ["hojas", "hojas_n", "pasto", "arena", "arena_n", "barro", "roca", "roca_n"]:
+		mat.set_shader_parameter(t, load("res://texturas/%s.webp" % t))
+	mat.set_shader_parameter("ruido", ruido_tex)
+	var r := _pintar_suelo()
+	var norms: PackedVector3Array = r[0]
+	var cols: PackedColorArray = r[1]
+	_mapa_alturas()
+	sitios.tex_densidad = ImageTexture.create_from_image(r[2])
 	var cuenta := (N - 1) / TROZO
 	var idx := PackedInt32Array()
 	for j in TROZO:
@@ -219,7 +254,34 @@ func _terreno() -> void:
 			var mi := MeshInstance3D.new()
 			mi.mesh = m
 			mi.material_override = mat
+			mi.gi_mode = GeometryInstance3D.GI_MODE_STATIC
 			add_child(mi)
+	_choque_suelo()
+	_tapar()
+
+func _tapar() -> void:
+	# las montañas tapan lo que está detrás: la tarjeta ni siquiera lo dibuja
+	var c := 8
+	var n := (N - 1) / c + 1
+	var v := PackedVector3Array()
+	var ix := PackedInt32Array()
+	for j in n:
+		for i in n:
+			var h := 1e9
+			for q in range(-c, c + 1, 2):
+				for p in range(-c, c + 1, 2):
+					h = minf(h, alturas[clampi(j * c + q, 0, N - 1) * N + clampi(i * c + p, 0, N - 1)])
+			v.append(Vector3(i * c * PASO - TAM / 2, h - 0.6, j * c * PASO - TAM / 2))
+			if i < n - 1 and j < n - 1:
+				var a := j * n + i
+				ix.append_array([a, a + 1, a + n, a + 1, a + n + 1, a + n])
+	var o := ArrayOccluder3D.new()
+	o.set_arrays(v, ix)
+	var t := OccluderInstance3D.new()
+	t.occluder = o
+	add_child(t)
+
+func _choque_suelo() -> void:
 	var cuerpo := StaticBody3D.new()
 	var f := HeightMapShape3D.new()
 	f.map_width = N
@@ -237,7 +299,9 @@ func _terreno() -> void:
 
 func _agua() -> void:
 	mat_agua = ShaderMaterial.new()
-	mat_agua.shader = load("res://shaders/agua.gdshader")
+	mat_agua.shader = load("res://shaders/agua_movil.gdshader" if Estado.movil else "res://shaders/agua.gdshader")
+	if Estado.movil:
+		mat_agua.set_shader_parameter("alturas", sitios.tex_alturas)
 	var t := NoiseTexture2D.new()
 	t.seamless = true
 	t.as_normal_map = true
@@ -260,10 +324,12 @@ func _agua() -> void:
 func _selva(avance: Callable) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 99
-	var arboles := []
+	var mallas := []
 	for k in 6:
-		var alto: float = [17.0, 21.0, 14.0, 25.0, 12.0, 19.0][k]
-		arboles.append([Plantas.arbol(k * 31 + 5, alto, k % 3, 0), Plantas.arbol(k * 31 + 5, alto, k % 3, 1), Plantas.arbol(k * 31 + 5, alto, k % 3, 2)])
+		mallas.append([Plantas.arbol(k * 31 + 5, ALTOS[k], k % 3, 0), Plantas.arbol(k * 31 + 5, ALTOS[k], k % 3, 1)])
+	_lejanos = Plantas.mat_lejano()
+	_lejanos.set_shader_parameter("cerca", 0.0)
+	var foto := _malla_foto()
 	var palmas := []
 	for k in 3:
 		palmas.append([Plantas.palma(k * 7 + 2, [6.5, 8.5, 10.5][k], 0), Plantas.palma(k * 7 + 2, [6.5, 8.5, 10.5][k], 1)])
@@ -281,6 +347,9 @@ func _selva(avance: Callable) -> void:
 	bajas.append([Plantas.de_archivo("dead_tree_trunk_02", {"": Plantas.solido("dead_tree_trunk_02")}), 1, 130.0, 0.9, 1.4, 1.2, 40.0, 0.7])
 	var lado := int(TAM / CELDA)
 	var cilindros := {}
+	# qué parte de cada planta llega al celular: [nombre, mallas distintas, fracción, visible hasta]
+	var movil := [["fern_02", 2, 0.62, 32.0], ["pachira_aquatica_01", 0, 0.0, 0.0], ["anthurium_botany_01", 2, 0.8, 30.0], ["calathea_orbifolia_01", 2, 0.8, 30.0], ["shrub_04", 1, 0.8, 38.0], [], [], ["rock_moss_set_01", 3, 0.6, 60.0], ["dead_tree_trunk_02", 1, 1.0, 60.0]]
+	var guardadas := {}
 	for cz in lado:
 		for cx in lado:
 			var o := Vector3(-TAM / 2 + (cx + 0.5) * CELDA, 0, -TAM / 2 + (cz + 0.5) * CELDA)
@@ -312,17 +381,22 @@ func _selva(avance: Callable) -> void:
 				var clave := "p%d" % (rng.randi() % 3) if palma else "a%d" % (rng.randi() % 6)
 				var tr := Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(esc, esc * rng.randf_range(0.92, 1.12), esc)), Vector3(x, h, z) - o)
 				grupos.get_or_add(clave, []).append(tr)
+				_anotar_arbol(clave, Transform3D(tr.basis, Vector3(x, h, z)))
 				var rt := (0.24 if palma else 0.62) * esc
 				_choque(cuerpo, cilindros, rt, 7.0, Vector3(x, h + 3.0, z), x, z)
+			var lejos_ := []
 			for clave in grupos:
 				var i := int(clave.substr(1))
 				if clave[0] == "p":
 					_multi(palmas[i][0], grupos[clave], o, 0, 80, true)
-					_multi(palmas[i][1], grupos[clave], o, 80, 0, false)
+					_multi(palmas[i][1], grupos[clave], o, 80, 150, false)
 				else:
-					_multi(arboles[i][0], grupos[clave], o, 0, 72, true)
-					_multi(arboles[i][1], grupos[clave], o, 72, 190, true)
-					_multi(arboles[i][2], grupos[clave], o, 190, 0, false)
+					_multi(mallas[i][0], grupos[clave], o, 0, 72, true)
+					_multi(mallas[i][1], grupos[clave], o, 72, 150, true)
+				for tr in grupos[clave]:
+					lejos_.append(Plantas.lejano(clave, tr))
+			if not lejos_.is_empty():
+				_multi_foto(foto, lejos_, o, 150.0)
 			for b in bajas:
 				var porm := {}
 				for t in b[1]:
@@ -339,6 +413,14 @@ func _selva(avance: Callable) -> void:
 						bas = Basis(Quaternion(Vector3.UP, nn.lerp(Vector3.UP, 0.4).normalized())) * bas
 					var m: int = rng.randi() % b[0].size()
 					porm.get_or_add(m, []).append(Transform3D(bas.scaled(Vector3.ONE * esc), Vector3(x, h - 0.04 * esc - (0.15 * esc if b[7] > 0 else 0.0), z) - o))
+					var mo: Array = movil[bajas.find(b)] if _anotar_choques else []
+					if not mo.is_empty() and mo[1] > 0 and (fposmod(x * 7.31 + z * 3.17, 1.0) < mo[2] or (b[7] > 0 and esc > 1.3)):
+						var gu: Dictionary = guardadas.get_or_add("%s %d" % [mo[0], m % mo[1]], {"nombre": mo[0], "malla": m % mo[1], "hasta": mo[3], "celdas": {}})
+						var tg := Transform3D(bas.scaled(Vector3.ONE * esc * (1.0 if b[7] > 0 else 1.25)), Vector3(x, h - 0.04 * esc - (0.15 * esc if b[7] > 0 else 0.0), z))
+						var vc := Vector2i(floori(x / 16.0), floori(z / 16.0))
+						if not gu.celdas.has(vc):
+							gu.celdas[vc] = PackedFloat32Array()
+						gu.celdas[vc].append_array(_doce(tg))
 					if b[7] > 0 and esc > 1.3:
 						_choque(cuerpo, cilindros, b[7] * esc * 0.75, 0.9 * esc, Vector3(x, h + 0.2 * esc, z), x, z)
 				for m in porm:
@@ -347,10 +429,211 @@ func _selva(avance: Callable) -> void:
 						_plantas.append([mi, porm[m].size(), b[2]])
 		if avance.is_valid() and cz % 4 == 3:
 			await avance.call(0.35 + 0.6 * (cz + 1) / lado)
+	_bajas_movil = guardadas.values()
+
+func _anotar_arbol(clave: String, tr: Transform3D) -> void:
+	arboles.get_or_add(Vector2i(floori(tr.origin.x / 32.0), floori(tr.origin.z / 32.0)), []).append([clave, tr])
+
+func _malla_foto() -> QuadMesh:
+	var q := QuadMesh.new()
+	q.center_offset = Vector3(0, 0.5, 0)
+	q.material = Plantas.mat_lejano()
+	return q
+
+func _multi_foto(malla: Mesh, l: Array, o: Vector3, desde: float) -> MultiMeshInstance3D:
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.use_custom_data = true
+	mm.mesh = malla
+	mm.instance_count = l.size()
+	var caja := AABB(l[0][0].origin, Vector3.ZERO)
+	for i in l.size():
+		mm.set_instance_transform(i, l[i][0])
+		mm.set_instance_custom_data(i, Color(l[i][1], 0, 0))
+		caja = caja.expand(l[i][0].origin)
+	mm.custom_aabb = caja.grow(14.0).expand(caja.end + Vector3(0, 30, 0))
+	var mi := MultiMeshInstance3D.new()
+	mi.multimesh = mm
+	mi.position = o
+	mi.visibility_range_begin = desde
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(mi)
+	return mi
+
+# ---------- versión para celular ----------
+# El valle se calcula una vez en la PC (modelos/fuente/hornear.gd) y se guarda en RECETA.
+# Árboles y plantas cercanos viven en pocos conjuntos que se rellenan al caminar; lo demás son fotos.
+func _terreno_movil() -> void:
+	_mapa_alturas()
+	sitios.tex_densidad = ImageTexture.create_from_image(Image.create_from_data(N, N, false, Image.FORMAT_L8, _receta.densidad))
+	var mat := ShaderMaterial.new()
+	mat.shader = load("res://shaders/terreno_movil.gdshader")
+	for t in ["hojas", "pasto", "arena", "roca"]:
+		mat.set_shader_parameter(t, load("res://texturas/%s.webp" % t))
+	mat.set_shader_parameter("ruido", ruido_tex)
+	mat.set_shader_parameter("alturas", sitios.tex_alturas)
+	mat.set_shader_parameter("tinta", ImageTexture.create_from_image(Image.create_from_data(N, N, false, Image.FORMAT_RGBA8, _receta.colores)))
+	var finas := [_rejilla(2), _rejilla(8)]
+	var cuenta := (N - 1) / TROZO
+	for cz in cuenta:
+		for cx in cuenta:
+			var bajo := 1e9
+			var alto := -1e9
+			for j in range(0, TROZO + 1, 4):
+				for i in range(0, TROZO + 1, 4):
+					var h := alturas[(cz * TROZO + j) * N + cx * TROZO + i]
+					bajo = minf(bajo, h)
+					alto = maxf(alto, h)
+			for l in 2:
+				var mi := MeshInstance3D.new()
+				mi.mesh = finas[l]
+				mi.material_override = mat
+				mi.position = Vector3(cx * CELDA - TAM / 2, 0, cz * CELDA - TAM / 2)
+				mi.custom_aabb = AABB(Vector3(0, bajo - 6, 0), Vector3(CELDA, alto - bajo + 9, CELDA))
+				mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				if l == 0:
+					mi.visibility_range_end = 118.0
+				else:
+					mi.visibility_range_begin = 118.0
+				add_child(mi)
+	_choque_suelo()
+
+func _rejilla(paso: int) -> ArrayMesh:
+	# un trozo plano con faldón; la altura la pone el shader
+	var n := TROZO / paso
+	var v := PackedVector3Array()
+	var idx := PackedInt32Array()
+	for j in range(-1, n + 2):
+		for i in range(-1, n + 2):
+			var orilla := i < 0 or j < 0 or i > n or j > n
+			v.append(Vector3(clampi(i, 0, n) * paso * PASO, -3.0 if orilla else 0.0, clampi(j, 0, n) * paso * PASO))
+	var w := n + 3
+	for j in w - 1:
+		for i in w - 1:
+			var a := j * w + i
+			idx.append_array([a, a + 1, a + w, a + 1, a + w + 1, a + w])
+	var arr := []
+	arr.resize(Mesh.ARRAY_MAX)
+	arr[Mesh.ARRAY_VERTEX] = v
+	arr[Mesh.ARRAY_INDEX] = idx
+	var m := ArrayMesh.new()
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	return m
+
+func _selva_movil(avance: Callable) -> void:
+	troncos = _receta.troncos
+	for q in _receta.arboles:
+		_anotar_arbol(q[0], q[1])
+	# choques
+	var formas := {}
+	for c in _receta.choques:
+		var cuerpo := PhysicsServer3D.body_create()
+		PhysicsServer3D.body_set_mode(cuerpo, PhysicsServer3D.BODY_MODE_STATIC)
+		PhysicsServer3D.body_set_space(cuerpo, get_world_3d().space)
+		_cuerpos.append(cuerpo)
+		for q in c:
+			var clave := Vector2(q[0], q[1])
+			if not formas.has(clave):
+				var f := CylinderShape3D.new()
+				f.radius = q[0]
+				f.height = q[1]
+				formas[clave] = f
+			PhysicsServer3D.body_add_shape(cuerpo, formas[clave].get_rid(), Transform3D(Basis(), q[2]))
+	sitios.formas = formas.values()
+	if avance.is_valid():
+		await avance.call(0.55)
+	# árboles: con hojas cerca, foto lejos
+	for k in 6:
+		for l in [[1, 0.0, 44.0, true], [2, 44.0, 92.0, false]]:
+			_seguidor(Plantas.arbol(k * 31 + 5, ALTOS[k], k % 3, l[0]), "a%d" % k, l[1], l[2], l[3])
+	for k in 3:
+		_seguidor(Plantas.palma(k * 7 + 2, [6.5, 8.5, 10.5][k], 1), "p%d" % k, 0.0, 92.0, true)
+	if avance.is_valid():
+		await avance.call(0.7)
+	var H := func(n: String): return Plantas.hojas("plantas/%s.webp" % n)
+	for b in _receta.bajas:
+		var m := Plantas.ligera(b.nombre, b.malla)
+		for i in m.get_surface_count():
+			var n: String = b.nombre
+			if n.begins_with("rock") or n.begins_with("dead"):
+				m.surface_set_material(i, Plantas.solido(n))
+			elif n.begins_with("pachira"):
+				m.surface_set_material(i, H.call("pachira_aquatica_01_leaves") if m.surface_get_name(i) != "bark" else Plantas.solido("pachira_aquatica_01_bark"))
+			else:
+				m.surface_set_material(i, H.call(n))
+		_cerca.append(_conjunto(m, b.celdas, 16.0, 0.0, b.hasta, false))
+	var foto := _malla_foto()
+	_lejanos = Plantas.mat_lejano()
+	_lejanos.set_shader_parameter("cerca", 86.0)
+	var zonas := {}
+	for ce in arboles:
+		zonas.get_or_add(Vector2i(floori(ce.x / 4.0), floori(ce.y / 4.0)), []).append_array(arboles[ce].map(func(q): return Plantas.lejano(q[0], q[1])))
+	for z in zonas:
+		_multi_foto(foto, zonas[z], Vector3.ZERO, 0.0)
+	_receta = {}
+	if avance.is_valid():
+		await avance.call(0.85)
+
+func _seguidor(m: Mesh, clave: String, desde: float, hasta: float, sombra: bool) -> void:
+	var celdas := {}
+	for ce in arboles:
+		var b := PackedFloat32Array()
+		for q in arboles[ce]:
+			if q[0] == clave:
+				b.append_array(_doce(q[1]))
+		if not b.is_empty():
+			celdas[ce] = b
+	_cerca.append(_conjunto(m, celdas, 32.0, desde, hasta, sombra))
+
+static func _doce(t: Transform3D) -> PackedFloat32Array:
+	var b := t.basis
+	return PackedFloat32Array([b.x.x, b.y.x, b.z.x, t.origin.x, b.x.y, b.y.y, b.z.y, t.origin.y, b.x.z, b.y.z, b.z.z, t.origin.z])
+
+func _conjunto(m: Mesh, celdas: Dictionary, lado: float, desde: float, hasta: float, sombra: bool) -> Dictionary:
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = m
+	mm.custom_aabb = AABB(Vector3(-600, -20, -600), Vector3(1200, 200, 1200))
+	var mi := MultiMeshInstance3D.new()
+	mi.multimesh = mm
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if sombra else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(mi)
+	return {"mm": mm, "nodo": mi, "celdas": celdas, "lado": lado, "desde": desde, "hasta": hasta}
+
+func _rellenar(c: Vector3) -> void:
+	# junta en cada conjunto lo que quedó a su distancia
+	var k: float = [0.7, 0.85, 1.0][int(Estado.config.vegetacion)]
+	for q in _cerca:
+		var hasta: float = q.hasta * (k if q.desde == 0.0 and q.lado < 20.0 else 1.0)
+		var n := ceili(hasta / q.lado)
+		var ce := Vector2i(floori(c.x / q.lado), floori(c.z / q.lado))
+		var b := PackedFloat32Array()
+		for dz in range(-n, n + 1):
+			for dx in range(-n, n + 1):
+				var v := ce + Vector2i(dx, dz)
+				if not q.celdas.has(v):
+					continue
+				var l: PackedFloat32Array = q.celdas[v]
+				for i in range(0, l.size(), 12):
+					var ex := l[i + 3] - c.x
+					var ez := l[i + 11] - c.z
+					var d2 := ex * ex + ez * ez
+					if d2 < hasta * hasta and d2 >= q.desde * q.desde:
+						b.append_array(l.slice(i, i + 12))
+		var cuantos := b.size() / 12
+		if cuantos > q.mm.instance_count:
+			q.mm.instance_count = cuantos + 12
+		q.nodo.visible = cuantos > 0
+		b.resize(q.mm.instance_count * 12)
+		if q.mm.instance_count > 0:
+			q.mm.buffer = b
+			q.mm.visible_instance_count = cuantos
 
 func _choque(cuerpo: RID, cache: Dictionary, radio: float, alto: float, p: Vector3, x: float, z: float) -> void:
 	var k := snappedf(radio, 0.08) + 0.04
 	var clave := "%.2f_%.1f" % [k, snappedf(alto, 0.5)]
+	if _anotar_choques:
+		_choques.get_or_add(cuerpo, []).append([k, snappedf(alto, 0.5) + 0.1, p])
 	if not cache.has(clave):
 		var c := CylinderShape3D.new()
 		c.radius = k
@@ -378,6 +661,7 @@ func _multi(m: Mesh, trs: Array, o: Vector3, desde: float, hasta: float, sombra:
 	mi.position = o
 	mi.visibility_range_begin = desde
 	mi.visibility_range_end = hasta
+	mi.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if sombra else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(mi)
 	return mi
@@ -399,7 +683,8 @@ func aplicar_calidad() -> void:
 	for p in _plantas:
 		p[0].multimesh.visible_instance_count = ceili(p[1] * frac)
 		p[0].visibility_range_end = p[2] * [0.7, 0.85, 1.0][v]
-	var radio: float = [18.0, 32.0, 46.0][v]
+	var radio: float = ([9.0, 12.0, 15.0] if Estado.movil else [18.0, 32.0, 46.0])[v]
+	_centro = Vector3(9999, 0, 0)
 	if radio != _r_pasto:
 		_r_pasto = radio
 		var pos := []
@@ -409,13 +694,14 @@ func aplicar_calidad() -> void:
 					pos.append(Vector3(x, 0, z))
 		var mm := MultiMesh.new()
 		mm.transform_format = MultiMesh.TRANSFORM_3D
-		mm.mesh = Plantas.pasto()
+		mm.mesh = Plantas.pasto(34, 1.15) if Estado.movil else Plantas.pasto()
 		mm.instance_count = pos.size()
 		for i in pos.size():
 			mm.set_instance_transform(i, Transform3D(Basis(), pos[i]))
 		mm.custom_aabb = AABB(Vector3(-radio, -60, -radio), Vector3(radio * 2, 160, radio * 2))
 		_pasto.multimesh = mm
 		mat_pasto.set_shader_parameter("radio", radio)
+		mat_pasto.set_shader_parameter("claro", 1.25 if Estado.movil else 1.0)
 
 func _exit_tree() -> void:
 	for c in _cuerpos:
@@ -426,9 +712,34 @@ func seguir(camara: Vector3, pie: Vector3) -> void:
 	_pasto.global_position = Vector3(roundf(camara.x), 0, roundf(camara.z))
 	mat_pasto.set_shader_parameter("ojo", camara)
 	mat_pasto.set_shader_parameter("pie", pie)
+	if _lejanos:
+		_lejanos.set_shader_parameter("ojo", camara)
+	if Estado.movil and Vector2(pie.x - _centro.x, pie.z - _centro.z).length() > 6.0:
+		_centro = pie
+		_rellenar(pie)
 
 func poner_mancha(v: Vector3) -> void:
 	mancha = v
 	mat_agua.set_shader_parameter("mancha", v)
 	mat_pasto.set_shader_parameter("mancha", v)
 	Plantas.mancha(v)
+
+func hornear() -> void:
+	# guarda el valle ya calculado para el celular. Se llama con la versión de PC ya construida
+	var r := {"alturas": alturas, "troncos": troncos, "arboles": [], "choques": _choques.values(), "bajas": _bajas_movil}
+	for ce in arboles:
+		r.arboles.append_array(arboles[ce])
+	var p := _pintar_suelo()
+	var c := PackedByteArray()
+	c.resize(N * N * 4)
+	for i in N * N:
+		var q: Color = p[1][i]
+		c[i * 4] = q.r8
+		c[i * 4 + 1] = q.g8
+		c[i * 4 + 2] = q.b8
+		c[i * 4 + 3] = q.a8
+	r.colores = c
+	r.densidad = p[2].get_data()
+	var f := FileAccess.open_compressed(RECETA, FileAccess.WRITE, FileAccess.COMPRESSION_ZSTD)
+	f.store_var(r)
+	f.close()

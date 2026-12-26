@@ -2,6 +2,7 @@ class_name Plantas
 # Árboles y palmas hechos por código con hojas fotografiadas; el resto viene de Poly Haven
 
 static var _mats := {}
+static var perchas := {}  # semilla -> puntos sobre las ramas donde se puede parar un ave o un mono
 
 static func hojas(textura: String, copa := 0.0, viento := 1.0, tinte := Color.WHITE, luz := 0.0) -> ShaderMaterial:
 	var clave := "%s_%s_%s_%s" % [textura, copa, viento, tinte]
@@ -87,6 +88,7 @@ static func arbol(semilla: int, alto: float, tipo: int, lod: int) -> ArrayMesh:
 		rad.append(grueso * (1.0 - 0.68 * t))
 	_tubo(st, pts, rad, [18, 8, 5][lod], 5 if tipo != 2 else 0, r.randf() * 3.0)
 	var copas := []
+	var ramas_ := []
 	var ramas := r.randi_range(6, 9)
 	for b in ramas:
 		var t := lerpf(0.52, 0.98, float(b) / (ramas - 1))
@@ -97,9 +99,12 @@ static func arbol(semilla: int, alto: float, tipo: int, lod: int) -> ArrayMesh:
 		var fin := base + Vector3(cos(a), r.randf_range(0.35, 0.65), sin(a)) * l
 		if lod < 2:
 			var medio := base.lerp(fin, 0.5) + Vector3(0, -0.12 * l, 0)
+			ramas_.append(medio + Vector3(0, grueso * 0.2, 0))
 			_tubo(st, [base, medio, fin], [grueso * 0.30, grueso * 0.2, grueso * 0.08], [7, 5][lod])
 		copas.append([fin, alto * r.randf_range(0.125, 0.185)])
 	copas.append([pts[-1] + Vector3(0, alto * 0.05, 0), alto * 0.19])
+	if lod < 2:
+		perchas[semilla] = ramas_.slice(0, 5)
 	st.generate_tangents()
 	var malla := st.commit()
 	malla.surface_set_material(0, corteza(Color(0.66, 0.58, 0.5) if tipo != 1 else Color(0.8, 0.78, 0.72)))
@@ -187,6 +192,11 @@ static func palma(semilla: int, alto: float, lod: int) -> ArrayMesh:
 	return malla
 
 static func de_archivo(nombre: String, mats: Dictionary) -> Array:
+	if Estado.movil:
+		var m: Mesh = ligera(nombre, 0).duplicate()
+		for i in m.get_surface_count():
+			m.surface_set_material(i, mats[""])
+		return [m]
 	# mats: {pedazo del nombre del material: material}
 	var raiz: Node = load("res://plantas/%s.glb" % nombre).instantiate()
 	var l := []
@@ -215,21 +225,51 @@ static func solido(nombre: String, c := Color.WHITE) -> StandardMaterial3D:
 		_mats[clave] = m
 	return _mats[clave]
 
-static func pasto() -> ArrayMesh:
+static func pasto(briznas := 62, ancho := 1.0) -> ArrayMesh:
 	var r := RandomNumberGenerator.new()
 	r.seed = 5
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for b in 62:
+	for b in briznas:
 		var p := Vector3(r.randf_range(-0.6, 0.6), 0, r.randf_range(-0.6, 0.6))
 		var a := r.randf() * TAU
 		var d := Vector3(cos(a), 0, sin(a))
-		var lado := Vector3(-d.z, 0, d.x) * r.randf_range(0.007, 0.013)
-		var h := r.randf_range(0.35, 1.0)
-		var dobla := r.randf_range(0.08, 0.38) * h
-		var m := p + Vector3(0, h * 0.55, 0) + d * dobla * 0.3
-		var t := p + Vector3(0, h, 0) + d * dobla
-		for v in [p - lado, p + lado, m - lado * 0.8, m - lado * 0.8, p + lado, m + lado * 0.8, m - lado * 0.8, m + lado * 0.8, t]:
-			st.set_normal(d)
-			st.add_vertex(v)
+		var eje := Vector3(-d.z, 0, d.x)
+		var lado := eje * r.randf_range(0.010, 0.021) * ancho
+		var h := r.randf_range(0.28, 1.0)
+		var dobla := r.randf_range(0.12, 0.62) * h
+		var m := p + Vector3(0, h * 0.58, 0) + d * dobla * 0.34
+		var t := p + Vector3(0, h * 0.96, 0) + d * dobla
+		var azar := r.randf()
+		# cada hoja es redonda: la normal se abre hacia los lados
+		for v in [[p, -1], [p, 1], [m, -0.85], [m, -0.85], [p, 1], [m, 0.85], [m, -0.85], [m, 0.85], [t, 0]]:
+			st.set_normal((d + eje * v[1] * 1.3).normalized())
+			st.set_uv(Vector2(azar, 0))
+			st.add_vertex(v[0] + lado * v[1])
 	return st.commit()
+
+# ---------- árboles lejanos: una foto con relieve en lugar de miles de hojas ----------
+const FOTOS := {"a0": [0, 9], "a1": [1, 10], "a2": [2, 11], "a3": [3, 12], "a4": [4, 13], "a5": [5, 14], "p0": [6, 6], "p1": [7, 7], "p2": [8, 8]}
+const LADO := {"a0": 19.0, "a1": 23.0, "a2": 16.0, "a3": 27.0, "a4": 14.0, "a5": 21.0, "p0": 9.6, "p1": 11.6, "p2": 13.6}  # metros que cubre cada foto
+
+static func semilla(clave: String) -> int:
+	var k := int(clave.substr(1))
+	return k * 7 + 2 if clave[0] == "p" else k * 31 + 5
+
+static func lejano(clave: String, tr: Transform3D) -> Array:
+	# [transformación, número de foto] para un árbol visto de lejos
+	var l: float = LADO[clave]
+	var e := tr.basis.get_scale()
+	return [Transform3D(Basis().scaled(Vector3(l * e.x, l * e.y, l * e.x)), tr.origin), FOTOS[clave][int(absf(tr.origin.x)) % 2]]
+
+static func mat_lejano() -> ShaderMaterial:
+	if not _mats.has("lejano"):
+		var m := ShaderMaterial.new()
+		m.shader = load("res://shaders/lejano.gdshader")
+		m.set_shader_parameter("tex", load("res://texturas/lejos.webp"))
+		m.set_shader_parameter("relieve", load("res://texturas/lejos_n.webp"))
+		_mats["lejano"] = m
+	return _mats["lejano"]
+
+static func ligera(nombre: String, k: int) -> Mesh:
+	return load("res://plantas/ligero/%s_%d.res" % [nombre, k])

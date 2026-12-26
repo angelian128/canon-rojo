@@ -8,6 +8,9 @@ var jugador
 var hud
 var panel
 var historia
+var manadas
+var fauna
+var tactil
 var animales := []
 var cosas := []          # recursos en el suelo
 var interactivos := []   # {pos, radio, texto, usar, activo}
@@ -32,9 +35,17 @@ var _t_cosas := 0.0
 var _t_guardar := 0.0
 var _llueve_meta := 0.0
 var _t_clima := 200.0
-var _gotas: GPUParticles3D
-var _bichos: GPUParticles3D
-var _guacamayas: MultiMeshInstance3D
+
+var _gotas  # partículas de GPU en PC, de CPU en el celular
+var _bichos
+var _mat_bichos: StandardMaterial3D
+var _mojado := 0.0
+var _acabado: CanvasLayer
+var _t_res := 0.0
+var _cuadros := 0
+var _res := 1.0
+var _congela := 0      # hasta cuándo se detiene la imagen al acertar (milisegundos reales)
+var _lenta := 0
 var _peleando := 0.0
 var _rng := RandomNumberGenerator.new()
 var _enf_instinto := 0.0
@@ -48,12 +59,17 @@ func _ready() -> void:
 	hud = load("res://scripts/hud.gd").new()
 	hud.juego = self
 	capa.add_child(hud)
+	tactil = load("res://scripts/tactil.gd").new()
+	tactil.juego = self
+	capa.add_child(tactil)
 	panel = load("res://scripts/panel.gd").new()
 	panel.juego = self
 	panel.visible = false
 	capa.add_child(panel)
 	await _avance(0.02)
 	_ambiente()
+	if not Estado.movil:
+		_hacer_acabado()
 	mundo = load("res://scripts/mundo.gd").new()
 	add_child(mundo)
 	await mundo.construir(_avance)
@@ -66,9 +82,15 @@ func _ready() -> void:
 	jugador.global_position = mundo.sitios.inicio
 	jugador.vida = minf(Estado.partida.vida, Estado.vida_max())
 	_poner_cosas()
-	_poblar()
+	manadas = load("res://scripts/manadas.gd").new()
+	manadas.juego = self
+	add_child(manadas)
+	manadas.poblar(4242)
 	_clima_nodos()
-	_aves()
+	fauna = load("res://scripts/fauna.gd").new()
+	fauna.juego = self
+	add_child(fauna)
+	fauna.montar()
 	historia = load("res://scripts/historia.gd").new()
 	historia.juego = self
 	add_child(historia)
@@ -76,14 +98,20 @@ func _ready() -> void:
 	if Estado.partida.pos.size() == 3:
 		var p: Array = Estado.partida.pos
 		jugador.global_position = Vector3(p[0], maxf(p[1], mundo.altura(p[0], p[2])) + 0.3, p[2])
+	jugador.cuerpo.rotation.y = jugador.giro
 	Estado.cambio.connect(_config)
 	_config()
-	panel.hacer_mapa()
+	if not Estado.movil:
+		panel.hacer_mapa()
 	await _avance(1.0)
 	listo = true
 	hud.cargando = -1.0
-	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	atrapar_raton()
 	historia.empezar()
+
+func atrapar_raton() -> void:
+	if not Estado.tactil:
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 func _avance(p: float) -> void:
 	hud.cargando = p
@@ -110,8 +138,18 @@ func _ambiente() -> void:
 	_amb.sky = c
 	_amb.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
 	_amb.ambient_light_sky_contribution = 0.62
-	_amb.tonemap_mode = Environment.TONE_MAPPER_ACES
-	_amb.tonemap_white = 6.0
+	# AgX: el mismo tipo de curva que usa el cine; las luces fuertes se aclaran en vez de quemarse
+	_amb.tonemap_mode = Environment.TONE_MAPPER_AGX
+	_amb.tonemap_exposure = 1.32
+	_amb.ssil_radius = 5.0
+	_amb.ssil_intensity = 1.1
+	_amb.sdfgi_cascades = 4
+	_amb.sdfgi_min_cell_size = 0.4
+	_amb.sdfgi_y_scale = Environment.SDFGI_Y_SCALE_75_PERCENT
+	_amb.sdfgi_use_occlusion = true
+	_amb.sdfgi_bounce_feedback = 0.4
+	_amb.fog_height = 1.0
+	_amb.fog_height_density = 0.012
 	_amb.glow_enabled = true
 	_amb.glow_intensity = 0.55
 	_amb.glow_bloom = 0.04
@@ -127,16 +165,37 @@ func _ambiente() -> void:
 	_amb.ssao_radius = 1.4
 	_amb.ssao_intensity = 2.4
 	_amb.adjustment_enabled = true
-	_amb.adjustment_saturation = 1.08
-	_amb.adjustment_contrast = 1.0
+	_amb.adjustment_saturation = 1.22
+	_amb.adjustment_contrast = 1.10
+	if Estado.movil:
+		# el celular no puede con el reflejo del cielo ni con cuatro niveles de sombra
+		_sol.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
+		_sol.directional_shadow_blend_splits = false
+		c.radiance_size = Sky.RADIANCE_SIZE_32
+		_amb.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+		_amb.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
+		_amb.glow_enabled = false
+		_amb.adjustment_saturation = 1.08
 	var w := WorldEnvironment.new()
 	w.environment = _amb
 	add_child(w)
 
 func _config() -> void:
 	var c: Dictionary = Estado.config
-	_amb.ssao_enabled = c.ssao
-	_amb.volumetric_fog_enabled = c.niebla
+	_amb.ssao_enabled = c.ssao and not Estado.movil
+	_amb.volumetric_fog_enabled = c.niebla and not Estado.movil
+	_amb.ssil_enabled = int(c.luz) >= 1 and not Estado.movil
+	_amb.sdfgi_enabled = int(c.luz) == 2 and not Estado.movil
+	if _acabado:
+		_acabado.visible = c.acabado and not Estado.movil
+	if Estado.movil:
+		_sol.shadow_enabled = int(c.sombras) > 0
+		_sol.directional_shadow_max_distance = [24.0, 26.0, 34.0][int(c.sombras)]
+		RenderingServer.directional_shadow_atlas_set_size([1024, 1024, 2048][int(c.sombras)], true)
+		RenderingServer.directional_soft_shadow_filter_set_quality(RenderingServer.SHADOW_QUALITY_HARD if int(c.sombras) < 2 else RenderingServer.SHADOW_QUALITY_SOFT_LOW)
+		mundo.aplicar_calidad()
+		return
+	get_viewport().use_occlusion_culling = true
 	_sol.directional_shadow_max_distance = [60.0, 110.0, 170.0][int(c.sombras)]
 	RenderingServer.directional_shadow_atlas_set_size([2048, 3072, 4096][int(c.sombras)], true)
 	RenderingServer.directional_soft_shadow_filter_set_quality([RenderingServer.SHADOW_QUALITY_SOFT_VERY_LOW, RenderingServer.SHADOW_QUALITY_SOFT_LOW, RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM][int(c.sombras)])
@@ -144,6 +203,44 @@ func _config() -> void:
 		mundo.aplicar_calidad()
 	if jugador:
 		jugador.vida = minf(jugador.vida, Estado.vida_max())
+
+func _resolucion(d: float) -> void:
+	# resolución automática: si el juego no llega a los cuadros que debe, dibuja con menos puntos; si le sobra, sube
+	if not Estado.config.auto or Estado.probando or get_tree().paused:
+		_t_res = 0.0
+		_cuadros = 0
+		return
+	_t_res += d
+	_cuadros += 1
+	if _t_res < 1.6:
+		return
+	var fps := _cuadros / _t_res
+	_t_res = 0.0
+	_cuadros = 0
+	var tope := DisplayServer.screen_get_refresh_rate()
+	var meta: float = 30.0 if Estado.movil else clampf(tope if tope > 0 else 60.0, 30.0, 60.0)
+	if Engine.max_fps > 0:
+		meta = minf(meta, Engine.max_fps)
+	var antes := _res
+	if fps < meta * 0.9:
+		_res = maxf(_res - 0.1, 0.55)
+	elif fps > meta * (1.45 if Estado.movil else 0.985):
+		_res = minf(_res + 0.05, 1.0)
+	if _res != antes:
+		get_viewport().scaling_3d_scale = Estado.escala_3d() * _res
+
+func _hacer_acabado() -> void:
+	# último paso: enfoca, oscurece un poco las orillas y pone grano fino, como una cámara
+	_acabado = CanvasLayer.new()
+	_acabado.layer = 0
+	var r := ColorRect.new()
+	r.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var m := ShaderMaterial.new()
+	m.shader = load("res://shaders/acabado.gdshader")
+	r.material = m
+	_acabado.add_child(r)
+	add_child(_acabado)
 
 func noche() -> bool:
 	return hora < 0.23 or hora > 0.78
@@ -166,7 +263,8 @@ func _luz(d: float) -> void:
 		sc = Color(0.45, 0.58, 0.95)
 	var nub := 1.0 - lluvia * 0.72
 	_sol.light_color = sc
-	_sol.light_energy = (0.26 if luna else lerpf(0.0, 1.75, dia)) * nub
+	_sol.light_volumetric_fog_energy = 0.3 if luna else 1.0
+	_sol.light_energy = ((0.95 if Estado.movil else 0.42) if luna else lerpf(0.0, 1.75, dia)) * nub
 	var arr := Color(0.02, 0.035, 0.08).lerp(Color(0.12, 0.29, 0.62).lerp(Color(0.16, 0.22, 0.45), tarde), dia).lerp(Color(0.22, 0.25, 0.28) * dia, lluvia * 0.85)
 	var hor := Color(0.03, 0.045, 0.085).lerp(Color(0.60, 0.72, 0.80).lerp(Color(0.95, 0.58, 0.32), tarde), dia).lerp(Color(0.36, 0.4, 0.42) * dia, lluvia * 0.85)
 	_cielo.set_shader_parameter("arriba", arr)
@@ -177,8 +275,18 @@ func _luz(d: float) -> void:
 	_cielo.set_shader_parameter("nubes", 0.45 + lluvia * 0.55)
 	_cielo.set_shader_parameter("ruido", mundo.ruido_tex)
 	mundo.mat_agua.set_shader_parameter("dia", maxf(dia * nub, 0.05))
+	if Estado.movil:
+		mundo.mat_agua.set_shader_parameter("cielo", hor.lerp(arr, 0.35))
 	_amb.ambient_light_energy = lerpf(1.5, 1.95, dia) + tarde * dia * 0.6
-	_amb.ambient_light_color = Color(0.05, 0.07, 0.13).lerp(Color(0.44, 0.50, 0.46), dia * nub)
+	# de noche queda un azul de luna suficiente para jugar; en el celular no hay luz rebotada, así que lleva más
+	var azul := Color(0.23, 0.31, 0.47) if Estado.movil else Color(0.11, 0.155, 0.25)
+	_amb.ambient_light_color = azul.lerp(Color(0.44, 0.50, 0.46), sqrt(dia) * nub)
+	if Estado.movil:
+		_amb.ambient_light_energy *= 1.45
+		_amb.tonemap_exposure = lerpf(2.3, 1.32, sqrt(dia))
+		_amb.adjustment_contrast = lerpf(1.0, 1.1, dia)
+	else:
+		_amb.tonemap_exposure = lerpf(1.7, 1.32, sqrt(dia))
 	var cont: bool = jugador != null and mundo.contaminado(jugador.global_position)
 	var fc := hor.lerp(Color(0.30, 0.16, 0.42) * maxf(dia, 0.12), 0.38 if cont else 0.0)
 	_amb.fog_light_color = _amb.fog_light_color.lerp(fc, minf(d * 0.8, 1.0) if d < 1 else 1.0)
@@ -190,19 +298,21 @@ func _luz(d: float) -> void:
 		_llueve_meta = 0.0 if _llueve_meta > 0 else (1.0 if randf() < 0.55 else 0.0)
 		_t_clima = randf_range(70, 140) if _llueve_meta > 0 else randf_range(180, 420)
 	lluvia = move_toward(lluvia, _llueve_meta, d * 0.05)
+	_mojado = move_toward(_mojado, lluvia, d * (0.05 if lluvia > _mojado else 0.012))  # el suelo tarda en secarse
+	RenderingServer.global_shader_parameter_set("lluvia", _mojado)
 	if _gotas:
 		_gotas.emitting = lluvia > 0.25
-		_gotas.amount_ratio = clampf(lluvia, 0.05, 1)
+		if _gotas is GPUParticles3D:
+			_gotas.amount_ratio = clampf(lluvia, 0.05, 1)
 		_gotas.global_position = jugador.cam.global_position + Vector3(0, 9, 0)
 		_bichos.global_position = jugador.global_position + Vector3(0, 1.8, 0)
-		(_bichos.draw_pass_1.surface_get_material(0) as StandardMaterial3D).albedo_color = Color(1.6, 0.5, 2.4) if cont else (Color(1.6, 2.4, 0.6) if noche() else Color(0.5, 0.43, 0.28))
-	_guacamayas.visible = dia > 0.2 and lluvia < 0.5
+		_mat_bichos.albedo_color = Color(1.6, 0.5, 2.4) if cont else (Color(1.6, 2.4, 0.6) if noche() else Color(0.5, 0.43, 0.28))
 	var rio := clampf(1.0 - absf(jugador.global_position.y) / 9.0, 0.0, 1.0) * 0.4
 	Estado.ambiente({"selva_dia": 0.55 * dia * (1.0 - lluvia * 0.7) * (0.45 if cont else 1.0), "selva_noche": 0.6 * (1.0 - dia) * (1.0 - lluvia * 0.6), "agua": rio, "lluvia": lluvia * 0.7})
 
 func _clima_nodos() -> void:
 	_gotas = GPUParticles3D.new()
-	_gotas.amount = 3500
+	_gotas.amount = 420 if Estado.movil else 3500
 	_gotas.lifetime = 0.8
 	_gotas.visibility_aabb = AABB(Vector3(-20, -25, -20), Vector3(40, 40, 40))
 	var p := ParticleProcessMaterial.new()
@@ -223,10 +333,11 @@ func _clima_nodos() -> void:
 	m.billboard_mode = BaseMaterial3D.BILLBOARD_FIXED_Y
 	q.material = m
 	_gotas.draw_pass_1 = q
+	_gotas = _particulas(_gotas)
 	_gotas.emitting = false
 	add_child(_gotas)
 	_bichos = GPUParticles3D.new()
-	_bichos.amount = 90
+	_bichos.amount = 30 if Estado.movil else 90
 	_bichos.lifetime = 7.0
 	_bichos.preprocess = 5.0
 	_bichos.visibility_aabb = AABB(Vector3(-20, -6, -20), Vector3(40, 12, 40))
@@ -246,6 +357,7 @@ func _clima_nodos() -> void:
 	var s := QuadMesh.new()
 	s.size = Vector2(0.03, 0.03)
 	var bm := StandardMaterial3D.new()
+	_mat_bichos = bm
 	bm.albedo_texture = load("res://ui/brillo.png")
 	bm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	bm.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
@@ -253,78 +365,51 @@ func _clima_nodos() -> void:
 	bm.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
 	s.material = bm
 	_bichos.draw_pass_1 = s
+	_bichos = _particulas(_bichos)
 	add_child(_bichos)
 
-func _aves() -> void:
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for t in [[Vector3(0, 0, 0.28), Vector3(-0.06, 0, -0.05), Vector3(0.06, 0, -0.05)], [Vector3(-0.05, 0, -0.05), Vector3(0, 0, -0.75), Vector3(0.05, 0, -0.05)],
-			[Vector3(0, 0, 0.14), Vector3(-0.32, 0, 0.1), Vector3(0, 0, -0.1)], [Vector3(-0.32, 0, 0.1), Vector3(-0.68, 0, -0.12), Vector3(0, 0, -0.1)],
-			[Vector3(0, 0, 0.14), Vector3(0, 0, -0.1), Vector3(0.32, 0, 0.1)], [Vector3(0.32, 0, 0.1), Vector3(0, 0, -0.1), Vector3(0.68, 0, -0.12)]]:
-		for v in t:
-			st.set_uv(Vector2(v.x, v.z))
-			st.add_vertex(v)
-	var mm := MultiMesh.new()
-	mm.transform_format = MultiMesh.TRANSFORM_3D
-	mm.mesh = st.commit()
-	mm.instance_count = 56
-	for i in 56:
-		mm.set_instance_transform(i, Transform3D())
-	mm.custom_aabb = AABB(Vector3(-512, 0, -512), Vector3(1024, 120, 1024))
-	_guacamayas = MultiMeshInstance3D.new()
-	_guacamayas.multimesh = mm
-	var m := ShaderMaterial.new()
-	m.shader = load("res://shaders/aves.gdshader")
-	_guacamayas.material_override = m
-	_guacamayas.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(_guacamayas)
+func _particulas(g: GPUParticles3D):
+	if not Estado.movil:
+		return g
+	var c := CPUParticles3D.new()
+	c.convert_from_particles(g)
+	g.free()
+	return c
 
 # ---------- población ----------
-func _poblar() -> void:
-	var lista := [["venado", 30], ["carpincho", 26], ["jaguar", 9], ["caiman", 9], ["jaguar_mutante", 13], ["caiman_mutante", 7]]
-	for par in lista:
-		var t: Dictionary = Animal.TIPOS[par[0]]
-		var i := 0
-		var intentos := 0
-		while i < par[1] and intentos < 3000:
-			intentos += 1
-			var x := _rng.randf_range(-420, 420)
-			var z := _rng.randf_range(-420, 420)
-			var p: Vector3 = mundo.suelo(x, z)
-			var cont: bool = mundo.contaminado(p)
-			if t.get("mutante", false) != cont:
-				continue
-			if t.get("agua", false):
-				if p.y > 1.0 or p.y < -1.6:
-					continue
-			elif p.y < 1.3 or p.y > 30 or mundo.pendiente(x, z) > 0.28:
-				continue
-			if p.distance_to(mundo.sitios.inicio) < (75.0 if t.has("dano") else 22.0) or mundo.en_claro(x, z, 8.0):
-				continue
-			var grupo := 1 if t.has("dano") else _rng.randi_range(2, 4)
-			for g in grupo:
-				var q := p + Vector3(_rng.randf_range(-5, 5), 0, _rng.randf_range(-5, 5)) * (1.0 if g > 0 else 0.0)
-				crear_animal(par[0], mundo.suelo(q.x, q.z))
-				i += 1
-
-func crear_animal(que: String, p: Vector3):
+func crear_animal(que: String, p: Vector3, escala := 0.0):
 	var a = Animal.new()
 	add_child(a)
-	a.preparar(self, que, p)
+	a.preparar(self, que, p, escala)
 	animales.append(a)
 	return a
 
-func avisar_grupo(a) -> void:
-	for b in animales:
-		if b != a and b.vivo() and b.tipo == a.tipo and b.global_position.distance_to(a.global_position) < 18.0:
-			b.despertar()
+func quitar_animal(a) -> void:
+	animales.erase(a)
+	a.queue_free()
 
-func animal_muerto(a) -> void:
-	var r := Estado.ganar_xp(a.t.xp)
-	hud.xp(a.t.xp, r)
-	Estado.partida.bestiario[a.tipo] = int(Estado.partida.bestiario.get(a.tipo, 0)) + 1
-	historia.evento("muerte", a)
-	var uso := {"pos": a.global_position, "radio": 2.6, "texto": "Despojar", "activo": true}
+func _familia(t: String) -> String:
+	return Animal.TIPOS[t].get("familia", t)
+
+func avisar_grupo(a, quien = null) -> void:
+	for b in animales:
+		if b != a and b.vivo() and _familia(b.tipo) == _familia(a.tipo) and b.global_position.distance_to(a.global_position) < 18.0:
+			if quien != null:
+				b.huir_de(quien)
+			else:
+				b.despertar()
+
+func animal_muerto(a, mio := true) -> void:
+	if a.ser != null:
+		a.ser.nodo = null
+		manadas.murio(a.ser)
+	if mio:
+		var r := Estado.ganar_xp(a.t.xp)
+		hud.xp(a.t.xp, r)
+		Estado.partida.bestiario[a.tipo] = int(Estado.partida.bestiario.get(a.tipo, 0)) + 1
+		historia.evento("muerte", a)
+	fauna.carrona(a.global_position)
+	var uso := {"pos": a.global_position, "radio": 2.6 + a.t.radio * 0.5, "texto": "Despojar", "activo": true, "animal": a}
 	uso["usar"] = func():
 		uso.activo = false
 		interactivos.erase(uso)
@@ -342,30 +427,39 @@ func animal_muerto(a) -> void:
 
 func _retirar(a, seg: float) -> void:
 	await get_tree().create_timer(seg, false).timeout
-	if not is_instance_valid(a):
+	if not is_instance_valid(a) or not a in animales:
 		return
 	for u in interactivos.duplicate():
-		if u.pos.distance_to(a.global_position) < 0.1 and u.texto == "Despojar":
+		if u.get("animal") == a:
 			interactivos.erase(u)
 	animales.erase(a)
-	var tipo: String = a.tipo
 	var tw := create_tween()
 	tw.tween_property(a, "position:y", a.position.y - 1.6, 3.0)
 	tw.tween_callback(a.queue_free)
-	if seg < 20:
-		await get_tree().create_timer(120.0, false).timeout
-	_reponer(tipo)
 
-func _reponer(tipo: String) -> void:
-	if not tipo in ["venado", "carpincho", "jaguar_mutante", "jaguar"]:
-		return
-	for k in 60:
-		var x := randf_range(-420, 420)
-		var z := randf_range(-420, 420)
-		var p: Vector3 = mundo.suelo(x, z)
-		if p.y > 1.3 and p.y < 30 and mundo.pendiente(x, z) < 0.28 and mundo.contaminado(p) == (tipo == "jaguar_mutante") and p.distance_to(jugador.global_position) > 90 and not mundo.en_claro(x, z, 8.0):
-			crear_animal(tipo, p)
-			return
+func primera(id: String, frase: String) -> void:
+	# lo que el cazador piensa la primera vez que ve algo
+	if not id in Estado.partida.vistos and hud.callado():
+		Estado.partida.vistos.append(id)
+		hud.decir(frase, 5)
+
+func romper_cristal(a) -> void:
+	for k in 4:
+		salpicar(a.centro() + Vector3(randf_range(-0.5, 0.5), randf_range(-0.2, 0.5), randf_range(-0.5, 0.5)), true)
+	congelar(110)
+	jugador.temblar(0.9)
+	hud.aviso_corto("Coraza rota")
+	Estado.dar("muestra", 1)
+	hud.recogido([["muestra", 1]])
+
+func congelar(ms: int) -> void:
+	# la imagen se detiene un instante al acertar: es lo que hace que el golpe se sienta
+	if Estado.config.temblor and not Estado.probando:
+		_congela = Time.get_ticks_msec() + ms
+
+func camara_lenta(ms: int) -> void:
+	if not Estado.probando:
+		_lenta = Time.get_ticks_msec() + ms
 
 # ---------- recursos ----------
 func _poner_cosas() -> void:
@@ -461,7 +555,31 @@ func _process(d: float) -> void:
 		f.light_energy = 2.2 + sin(Time.get_ticks_msec() * 0.011) * 0.35 + sin(Time.get_ticks_msec() * 0.027) * 0.25
 	# concentración
 	var lento: bool = jugador.apuntando and Estado.tiene("tiempo") and jugador.energia > 1.0 and not jugador._cansado
-	Engine.time_scale = lerpf(Engine.time_scale, 0.35 if lento else 1.0, minf(10.0 * d / Engine.time_scale, 1.0))
+	var ms := Time.get_ticks_msec()
+	if ms < _congela:
+		Engine.time_scale = 0.05
+	elif Engine.time_scale < 0.1:
+		Engine.time_scale = 1.0
+	else:
+		Engine.time_scale = lerpf(Engine.time_scale, 0.35 if lento or ms < _lenta else 1.0, minf(10.0 * d / Engine.time_scale, 1.0))
+	_primeras()
+	_resolucion(d / maxf(Engine.time_scale, 0.05))
+
+func _primeras() -> void:
+	if not jugador.libre or Engine.get_process_frames() % 30 != 0:
+		return
+	if noche():
+		primera("noche", "De noche el valle cambia de dueño.")
+	elif lluvia > 0.6:
+		primera("lluvia", "Con la lluvia no me oyen llegar. A ellos tampoco.")
+	for a in animales:
+		if a.vivo() and a.global_position.distance_to(jugador.global_position) < 24.0:
+			match a.tipo:
+				"tapir": primera("tapir", "Un tapir. Enorme, tranquilo y casi ciego.")
+				"pantera": primera("pantera", "Una pantera. Si la vi, es porque quiso.")
+				"ciervo_mutante": primera("ciervo_mutante", "Un venado no ataca. Ese sí. Se prepara antes de embestir.")
+				"tapir_mutante": primera("tapir_mutante", "El cristal lo cubre entero. Primero hay que romperlo.")
+				"jaguar_mutante": primera("jaguar_mutante", "El cristal le hace de coraza. La cabeza es lo que más le duele.")
 
 func _musica(d: float) -> void:
 	var pelea := false
@@ -503,10 +621,11 @@ func _physics_process(d: float) -> void:
 	if Input.is_action_just_pressed("rugir") and Estado.tiene("rugido") and _enf_rugido <= 0:
 		_enf_rugido = 25.0
 		Estado.son3d("rugido", jugador.global_position, 6.0)
-		jugador.temblor = 1.5
+		jugador.temblar(1.5)
 		for a in animales:
 			if a.vivo() and a.global_position.distance_to(jugador.global_position) < 16.0:
 				a.aturdido = 3.5 if not a.jefe else 1.2
+		fauna.asustar(jugador.global_position, 60.0)
 
 func _unhandled_input(e: InputEvent) -> void:
 	if not listo or not jugador.libre or panel.visible or e.is_echo():
@@ -571,11 +690,12 @@ func curar() -> void:
 		return
 	Estado.son("come", -4)
 	hud.curado = 1.0
+	historia.evento("cura", null)
 
 # ---------- trampas ----------
 func poner_trampa() -> void:
 	if Estado.partida.inv.trampas <= 0:
-		hud.aviso_corto("No tienes trampas. Se fabrican en el inventario (Tab)")
+		hud.aviso_corto("No tienes trampas. Se fabrican en el inventario")
 		return
 	Estado.dar("trampas", -1)
 	var p: Vector3 = jugador.global_position + Basis(Vector3.UP, jugador.cuerpo.rotation.y) * Vector3(0, 0, -1.2)
@@ -634,7 +754,7 @@ func disparar() -> void:
 	if h:
 		meta = h.pos
 	elif Estado.config.ayuda_punteria:
-		var mejor := 0.9985
+		var mejor := 0.9985 if not Estado.tactil else 0.9935
 		for a in animales:
 			if a.vivo() and not a.fijo:
 				var v: Vector3 = a.centro() - o
@@ -642,9 +762,9 @@ func disparar() -> void:
 				if v.length() < 60 and c > mejor and not _rayo(o + dir * 2.0, a.centro()):
 					mejor = c
 					meta = a.centro()
-	var dano := 34.0 * (1.2 if Estado.tiene("pulso") else 1.0)
-	if not jugador.apuntando:
-		dano *= 0.8
+	var fuerza: float = lerpf(0.72, 1.28, jugador.tension) if jugador.apuntando else 0.7
+	var dano := 34.0 * (1.2 if Estado.tiene("pulso") else 1.0) * (1.25 if Estado.lleva("arco_guia") else 1.0) * (1.2 if Estado.lleva("arco") else 1.0) * fuerza
+	fauna.asustar(jugador.global_position, 15.0)
 	var sale: Vector3 = jugador.global_position + Vector3(0, 1.42, 0) + Basis(Vector3.UP, jugador.giro) * Vector3(0.1, 0, -0.6)
 	_lanzar(sale, meta, dano)
 	if Estado.tiene("doble") and Estado.partida.inv.flechas > 1:
@@ -699,7 +819,9 @@ func _mover_flechas(d: float) -> void:
 				Estado.son("critico1", -4)
 			Estado.son3d("clava", h.pos, 4.0)
 			hud.acierto = 1.0
-			an.recibir(x, jugador.global_position)
+			x *= jugador.usar_furia()
+			congelar(95 if h.cabeza else 55)
+			an.recibir(x, jugador.global_position, true, h.cabeza)
 			if Estado.tiene("fuego") and an.vivo():
 				an.fuego = 4.0
 			if Estado.tiene("recupera") and randf() < 0.5:
@@ -717,6 +839,7 @@ func _mover_flechas(d: float) -> void:
 			f.clavada = true
 			f.t = 40.0
 			Estado.son3d("clava", r.position, -4.0)
+			fauna.asustar(r.position, 7.0)
 			var u := {"pos": r.position, "radio": 2.0, "texto": "Recuperar flecha", "activo": true}
 			u["usar"] = func():
 				interactivos.erase(u)
@@ -734,19 +857,21 @@ func golpe_machete() -> void:
 	var o: Vector3 = jugador.global_position + Vector3(0, 0.9, 0)
 	var fr: Vector3 = Basis(Vector3.UP, jugador.cuerpo.rotation.y) * Vector3(0, 0, -1)
 	var dio := false
+	var fu: float = 30.0 * (1.4 if Estado.tiene("filo") else 1.0) * (1.3 if Estado.lleva("filo") else 1.0) * (1.8 if jugador.remate else 1.0) * jugador.usar_furia()
 	for a in animales.duplicate():
 		if not a.vivo() or a.fijo:
 			continue
 		var v: Vector3 = a.centro() - o
 		v.y = 0
 		if v.length() < 2.0 + a.t.radio + a.t.largo * 0.4 and (v.normalized().dot(fr) > 0.25 or v.length() < 0.9):
-			a.recibir(30.0 * (1.4 if Estado.tiene("filo") else 1.0) * randf_range(0.92, 1.1), jugador.global_position)
+			a.recibir(fu * randf_range(0.92, 1.1), jugador.global_position, true, jugador.remate)
 			dio = true
-	if historia.machete(o + fr * 1.4, 30.0 * (1.4 if Estado.tiene("filo") else 1.0)):
+	if historia.machete(o + fr * 1.4, fu):
 		dio = true
 	if dio:
 		Estado.son("carne", -2)
-		jugador.temblor = maxf(jugador.temblor, 0.5)
+		congelar(120 if jugador.remate else 70)
+		jugador.temblar(1.0 if jugador.remate else 0.5)
 		hud.acierto = 1.0
 
 func salpicar(p: Vector3, mutante: bool) -> void:
@@ -793,12 +918,12 @@ func fogata(p: Vector3) -> Node3D:
 	l.light_color = Color(1.0, 0.52, 0.2)
 	l.omni_range = 11.0
 	l.position.y = 0.9
-	l.shadow_enabled = true
+	l.shadow_enabled = not Estado.movil
 	n.add_child(l)
 	_fuegos.append(l)
 	for tipo in 2:
 		var g := GPUParticles3D.new()
-		g.amount = [36, 14][tipo]
+		g.amount = ([16, 7] if Estado.movil else [36, 14])[tipo]
 		g.lifetime = [0.75, 2.2][tipo]
 		var pm := ParticleProcessMaterial.new()
 		pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_SPHERE
@@ -829,7 +954,7 @@ func fogata(p: Vector3) -> Node3D:
 		q.material = m
 		g.draw_pass_1 = q
 		g.position.y = 0.2
-		n.add_child(g)
+		n.add_child(_particulas(g))
 	return n
 
 func guardar() -> void:
@@ -876,6 +1001,7 @@ func _murio() -> void:
 				p = c + Vector3(2, 0, 1.5)
 		for a in animales:
 			if a.estado in ["persigue", "ataca"]:
+				a.aviso = 0.0
 				a.estado = "calma"
 				a.alerta = 0
 		jugador.revivir(mundo.suelo(p.x, p.z) + Vector3(0, 0.3, 0))

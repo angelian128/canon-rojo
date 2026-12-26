@@ -8,3 +8,5 @@
 - **Movimientos, armas, campamento, estación y nidos:** hechos para este juego con [Bob](https://github.com/Bndrwe/bob) (MIT). Los archivos fuente están en `modelos/fuente/`.
 - **Árboles, palmas, pasto, cielo y agua:** hechos por código para este juego.
 - **Sonido:** ambiente, rugidos e instinto hechos por código (`modelos/fuente/ambiente.py`). La música y los demás efectos vienen de Cañón Rojo; sus créditos están en ese proyecto.
+- **Aves, monos, peces, ranas, tortugas y mariposas:** hechos por código (`modelos/fuente/fauna.py`). Cierva, tapir, pecarí, pantera, ocelote y los mutantes nuevos son variantes de los animales de este juego.
+- **Fauna, avisos de combate y radio:** sonidos hechos por código.

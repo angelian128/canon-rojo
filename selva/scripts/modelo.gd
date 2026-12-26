@@ -3,6 +3,9 @@ class_name Modelo
 
 static var _mats := {}
 static var _props := {}
+static var _fauna := {}
+# especies que comparten cuerpo y mapas con otra
+const BASE := {"cierva": "venado", "tapir": "carpincho", "pecari": "carpincho"}
 
 const ROPA := {
 	"pelo": [0x1b120c, 0.6, 160.0], "cuero2": [0x4a2c19, 0.55, 50.0], "panuelo": [0x8e2f1c, 0.9, 110.0], "cobre": [0x9a5a30, 0.4, 60.0],
@@ -15,11 +18,15 @@ static func _superficie(p: Dictionary) -> ShaderMaterial:
 		m.set_shader_parameter(k, p[k])
 	return m
 
-static func _pintado(n: String, p := {}) -> ShaderMaterial:
+const SUFIJO := {"color": "", "normal": "_n", "dato": "_o"}
+
+static func _pintado(n: String, p := {}, piel := "") -> ShaderMaterial:
+	# piel: otra pintura para el mismo cuerpo (pantera sobre jaguar); lo que no trae lo toma del original
 	var m := ShaderMaterial.new()
 	m.shader = load("res://shaders/criatura.gdshader")
-	for k in {"color": "", "normal": "_n", "dato": "_o"}:
-		m.set_shader_parameter(k, load("res://modelos/tex/%s%s.webp" % [n, {"color": "", "normal": "_n", "dato": "_o"}[k]]))
+	for k in SUFIJO:
+		var ruta := "res://modelos/tex/%s%s.webp" % [piel if piel else n, SUFIJO[k]]
+		m.set_shader_parameter(k, load(ruta if ResourceLoader.exists(ruta) else "res://modelos/tex/%s%s.webp" % [n, SUFIJO[k]]))
 	for k in p:
 		m.set_shader_parameter(k, p[k])
 	return m
@@ -38,9 +45,14 @@ static func _limpiar(n: Node) -> void:
 		else:
 			_limpiar(h)
 
-static func crear(nombre: String) -> Dictionary:
+static func crear(nombre: String, completo := false) -> Dictionary:
 	# devuelve {raiz, mallas: {nombre: nodo}, anim, lista}
-	var raiz: Node3D = load("res://modelos/%s.glb" % nombre).instantiate()
+	var ruta := "res://modelos/ligero/%s.scn" % nombre
+	if completo or not Estado.movil:
+		ruta = "res://modelos/%s.glb" % nombre
+		if not ResourceLoader.exists(ruta):
+			ruta = "res://modelos/%s.scn" % nombre
+	var raiz: Node3D = load(ruta).instantiate()
 	_limpiar(raiz)
 	var lista := []
 	_mallas(raiz, lista)
@@ -69,6 +81,7 @@ static func cazador() -> Dictionary:
 
 static func animal(nombre: String, k: Dictionary) -> Dictionary:
 	var d := crear(nombre)
+	var pinta: String = BASE.get(nombre, nombre)
 	d["mats"] = []
 	for m in d.lista:
 		for i in m.mesh.get_surface_count():
@@ -79,7 +92,7 @@ static func animal(nombre: String, k: Dictionary) -> Dictionary:
 					p = {"color": k.get("ojos", Color(1, 0.7, 0.1)), "brillo": k.get("ojos", Color(1, 0.6, 0.1)), "fuerza": 3.0, "patron": 6, "aspereza": 0.2}
 				"mutacion":
 					p = {"color": Color(0.45, 0.12, 0.8), "brillo": Color(0.5, 0.1, 1.0), "fuerza": 0.55, "patron": 6, "aspereza": 0.15}
-			var s := _pintado(nombre, {"fuerza": k.get("fuerza", 0.0), "luz": k.get("luz", 1.0), "pelo": k.get("pelo", 0.0)}) if n == "criatura" else _superficie(p)
+			var s := _pintado(pinta, {"fuerza": k.get("fuerza", 0.0), "luz": k.get("luz", 1.0), "pelo": k.get("pelo", 0.0)}, k.get("piel", nombre)) if n == "criatura" else _superficie(p)
 			m.set_surface_override_material(i, s)
 			d.mats.append(s)
 	return d
@@ -145,3 +158,30 @@ static func objeto(padre: Node, nombres: Array, choque := false) -> Node3D:
 		if choque:
 			m.create_trimesh_collision()
 	return n
+
+static func fauna(n: String, ligera := false) -> Mesh:
+	# animales chicos: una malla con color por vértice, el movimiento lo hace el shader
+	var a := "fauna_l" if ligera or Estado.movil else "fauna"
+	if not _fauna.has(a):
+		_fauna[a] = {}
+		var r: Node = load("res://modelos/%s.glb" % a).instantiate()
+		var l := []
+		_mallas(r, l)
+		for m in l:
+			_fauna[a][String(m.name)] = m.mesh
+		r.free()
+	return _fauna[a][n]
+
+static func lejos(t: Dictionary) -> Array:
+	# [malla, material] de un animal visto de lejos, con su animación guardada en una imagen
+	var n: String = t.modelo
+	var malla: Mesh = load("res://modelos/lejos/%s.res" % n)
+	var m := ShaderMaterial.new()
+	m.shader = load("res://shaders/lejos.gdshader")
+	var pinta: String = t.get("piel", n)
+	m.set_shader_parameter("anim", malla.get_meta("textura"))
+	m.set_shader_parameter("color", load("res://modelos/tex/%s.webp" % (pinta if ResourceLoader.exists("res://modelos/tex/%s.webp" % pinta) else BASE.get(n, n))))
+	if t.get("mutante", false):
+		m.set_shader_parameter("dato", load("res://modelos/tex/%s_o.webp" % pinta))
+		m.set_shader_parameter("fuerza", t.get("fuerza", 0.0))
+	return [malla, m]

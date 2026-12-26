@@ -15,9 +15,9 @@ const CAMINOS := [
 const NODOS := {1: Vector2(0, 250), 2: Vector2(-210, 120), 3: Vector2(210, 120), 4: Vector2(-240, -90), 5: Vector2(170, -70), 6: Vector2(-20, -260)}
 const NODOS_M := {1: Vector2(0, 160), 2: Vector2(0, -130)}
 const AJUSTES := {
-	"GENERAL": [["dificultad", "Dificultad", ["Tranquila", "Normal", "Salvaje"], "Cuánta vida y fuerza tienen los animales que atacan."], ["subtitulos", "Subtítulos", null, "Muestra lo que piensa el cazador."], ["ayuda_punteria", "Ayuda de puntería", null, "Las flechas corrigen un poco hacia el animal que tienes en la mira."]],
+	"GENERAL": [["dificultad", "Dificultad", ["Tranquila", "Normal", "Salvaje"], "Cuánta vida y fuerza tienen los animales que atacan."], ["subtitulos", "Subtítulos", null, "Muestra lo que piensa el cazador."], ["ayuda_punteria", "Ayuda de puntería", null, "Las flechas corrigen un poco hacia el animal que tienes en la mira."], ["temblor", "Temblor y pausas de impacto", null, "Sacude la cámara y detiene la imagen un instante al acertar.\nQuítalo si te marea."]],
 	"PANTALLA": [["completa", "Pantalla completa", null, "También la cambias con F11."], ["limite", "Límite de cuadros", ["Sin límite", "30", "60", "120", "144"], "Limitar los cuadros baja el calor y el ruido de la PC."], ["vsync", "Sincronización vertical", null, "Evita que la imagen se corte al mover la cámara."], ["fov", "Campo de visión", [60, 100, 5], "Qué tan abierta es la cámara."]],
-	"GRÁFICOS": [["calidad", "Bordes suaves", ["No", "Medio", "Medio", "Alto"], "Quita los dientes de sierra de los bordes."], ["escala", "Escala de resolución", [50, 100, 10], "Por debajo de 100 el juego dibuja menos y rellena el resto. Es lo que más ayuda si va lento."], ["vegetacion", "Vegetación", ["Ligera", "Media", "Densa"], "Cantidad de plantas y hierba en el mundo.\nBájala si el juego no se siente fluido."], ["sombras", "Sombras", ["Bajas", "Medias", "Altas"], "Nitidez y distancia de las sombras."], ["ssao", "Sombras de contacto", null, "Oscurece los rincones donde se juntan las cosas."], ["niebla", "Niebla volumétrica", null, "Rayos de luz entre los árboles."]],
+	"GRÁFICOS": [["luz", "Luz rebotada", ["No", "De pantalla", "Global"], "La luz que pega en el suelo y las paredes ilumina lo que está cerca.\nGlobal es la más real y la más pesada."], ["calidad", "Bordes suaves", ["No", "FSR 2", "Medio", "Alto"], "Quita los dientes de sierra de los bordes.\nFSR 2 combina varios cuadros: úsalo con la escala en 70 u 80 para ganar velocidad sin perder nitidez."], ["escala", "Escala de resolución", [50, 100, 10], "Por debajo de 100 el juego dibuja menos y rellena el resto. Es lo que más ayuda si va lento."], ["auto", "Resolución automática", null, "Baja la resolución solo cuando el juego lo necesita para seguir fluido."], ["vegetacion", "Vegetación", ["Ligera", "Media", "Densa"], "Cantidad de plantas y hierba en el mundo.\nBájala si el juego no se siente fluido."], ["sombras", "Sombras", ["Bajas", "Medias", "Altas"], "Nitidez y distancia de las sombras."], ["ssao", "Sombras de contacto", null, "Oscurece los rincones donde se juntan las cosas."], ["niebla", "Niebla volumétrica", null, "Rayos de luz entre los árboles."], ["acabado", "Acabado de cámara", null, "Enfoque, grano fino y orillas un poco más oscuras."]],
 	"SONIDO": [["general", "Volumen general", [0, 100, 5], "Volumen de todo el juego."], ["musica", "Música", [0, 100, 5], "Volumen de la música."], ["efectos", "Efectos y ambiente", [0, 100, 5], "Pasos, armas, animales y selva."]],
 	"CONTROLES": [["sensibilidad", "Sensibilidad de la cámara", [5, 100, 5], "Velocidad de la cámara con el ratón y con el control."], ["invertir", "Invertir cámara vertical", null, "Mover hacia arriba mira hacia abajo."]],
 }
@@ -35,6 +35,11 @@ var _mapa: ImageTexture
 var _fila := ""
 var _chispa := 0.0
 var _al_final := []
+var _lista := "ENCARGOS"
+
+func _ajustes(op: String) -> Array:
+	# en el navegador no se muestran los ajustes que no hacen nada ahí
+	return AJUSTES[op].filter(func(a): return not a[0] in ["completa", "vsync", "ssao", "niebla", "luz", "acabado", "vegetacion"]).map(func(a): return ["calidad", "Bordes suaves", ["No", "No", "Medio", "Alto"], "Quita los dientes de sierra de los bordes. Gasta más batería."] if a[0] == "calidad" else a) if Estado.movil else AJUSTES[op]
 
 func abrir(p: String) -> void:
 	_config = solo_config or p in OPCIONES
@@ -42,6 +47,8 @@ func abrir(p: String) -> void:
 		_op = p if p in OPCIONES else "GRÁFICOS"
 	else:
 		pag = p
+		if p == "MAPA" and _mapa == null:
+			hacer_mapa()
 	_camino = -1
 	visible = true
 	_abre = 0.0
@@ -59,7 +66,7 @@ func cerrar() -> void:
 	if not solo_config:
 		get_viewport().disable_3d = false
 		get_tree().paused = false
-		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+		juego.atrapar_raton()
 
 func atras() -> void:
 	if _config and not solo_config:
@@ -109,6 +116,8 @@ func _ir(p: String) -> void:
 	else:
 		pag = p
 		_camino = -1
+		if p == "MAPA" and _mapa == null:
+			hacer_mapa()
 	sobre = ""
 	Estado.son("pagina", -6)
 
@@ -237,10 +246,14 @@ func _constelacion() -> void:
 		var fin: bool = i == 6 or (c[0] == "mutacion" and i == 2)
 		var r := 62.0 if fin else 46.0
 		var s := zona(Rect2(p - Vector2.ONE * r, Vector2.ONE * r * 2), "n_" + id, func():
+			if Estado.tactil and _nodo != id:
+				_nodo = id  # con el dedo: el primer toque enseña, el segundo aprende
+				Estado.son("toque", -8)
+				return
 			_nodo = id
 			if Estado.aprender(id):
 				_chispa = 1.0)
-		if s:
+		if s and not Estado.tactil:
 			_nodo = id
 		var tiene: bool = Estado.tiene(id)
 		var libre: bool = Estado.desbloqueada(id)
@@ -279,7 +292,7 @@ func _constelacion() -> void:
 			tx = "Primero aprende la anterior" if c[0] != "mutacion" or Estado.partida.mutacion else "Destruye un nido de cristal"
 			tc = APAGADO
 		else:
-			tx = "Cuesta %d %s" % [h[2], "punto" if h[2] == 1 else "puntos"]
+			tx = "Cuesta %d %s%s" % [h[2], "punto" if h[2] == 1 else "puntos", ". Tócala otra vez" if Estado.tactil and Estado.partida.puntos >= h[2] else ""]
 			tc = ORO if Estado.partida.puntos >= h[2] else Color(0.95, 0.4, 0.3)
 	texto(Vector2(1540, 770), tx, 31, tc, "rajdhani-700", 1)
 	var rs := zona(Rect2(1190, 1010, 330, 56), "reasignar", func(): Estado.reasignar())
@@ -304,31 +317,46 @@ func _inventario() -> void:
 	var y := 220.0
 	for r in Estado.RECETAS:
 		var ok: bool = Estado.puede_fabricar(r)
-		var s := zona(Rect2(1000, y, 850, 150), "r_" + r[0], func(): Estado.fabricar(r))
-		imagen("fila.png", Rect2(1000, y, 850, 150), (Color(0.52, 0.33, 0.19) if s else Color(0.19, 0.13, 0.09)) if ok else Color(0.09, 0.07, 0.055))
-		icono(r[3], Vector2(1080, y + 74), 88, HUESO if ok else APAGADO.darkened(0.35))
-		texto(Vector2(1150, y + 54), "%s%s" % [r[2], "  x%d" % r[1] if r[1] > 1 else ""], 33, HUESO if ok else APAGADO)
-		texto(Vector2(1150, y + 84), r[5], 21, Color(0.8, 0.76, 0.68) if ok else APAGADO.darkened(0.2), "barlow-400")
-		var x := 1162.0
-		for k in r[4]:
-			var t: int = Estado.partida.inv.get(k, 0)
-			icono(Estado.RECURSOS[k][1], Vector2(x, y + 114), 28, HUESO if t >= r[4][k] else Color(0.9, 0.35, 0.25))
-			var tx := "%d / %d" % [mini(t, 99), r[4][k]]
-			texto(Vector2(x + 22, y + 122), tx, 23, HUESO if t >= r[4][k] else Color(0.9, 0.35, 0.25))
-			x += 118
-		if s:
-			texto(Vector2(1818, y + 88), "Fabricar" if ok else "Falta material", 25, ORO if ok else APAGADO, "rajdhani-700", 2)
-		y += 162
+		var ya: bool = r[1] == 0 and Estado.lleva(r[0])
+		var s := zona(Rect2(1000, y, 850, 88), "r_" + r[0], func(): Estado.fabricar(r))
+		imagen("fila.png", Rect2(1000, y, 850, 88), (Color(0.52, 0.33, 0.19) if s else Color(0.19, 0.13, 0.09)) if ok else (Color(0.13, 0.15, 0.10) if ya else Color(0.09, 0.07, 0.055)))
+		icono(r[3], Vector2(1052, y + 44), 60, ORO if ya else (HUESO if ok else APAGADO.darkened(0.35)))
+		texto(Vector2(1102, y + 38), "%s%s" % [r[2], "  x%d" % r[1] if r[1] > 1 else ""], 29, HUESO if ok or ya else APAGADO)
+		texto(Vector2(1102, y + 68), r[5], 21, Color(0.8, 0.76, 0.68) if ok or ya else APAGADO.darkened(0.2), "barlow-400")
+		if ya:
+			texto(Vector2(1824, y + 53), "Lo llevas puesto", 24, ORO, "rajdhani-700", 2)
+		else:
+			var x := 1822.0
+			var l: Array = r[4].keys()
+			l.reverse()
+			for k in l:
+				var t: int = Estado.partida.inv.get(k, 0)
+				var c := HUESO if t >= r[4][k] else Color(0.9, 0.35, 0.25)
+				texto(Vector2(x, y + 53), "%d/%d" % [mini(t, 99), r[4][k]], 23, c, "rajdhani-700", 2)
+				icono(Estado.RECURSOS[k][1], Vector2(x - 72, y + 45), 28, c)
+				x -= 108
+		y += 94
+	# premios de los encargos
+	var x2 := 100.0
+	for id in Estado.REGALOS:
+		var g: Array = Estado.REGALOS[id]
+		var t: bool = Estado.lleva(id)
+		icono(g[1], Vector2(x2 + 24, 926), 48, ORO if t else Color(1, 1, 1, 0.12))
+		if t:
+			texto(Vector2(x2 + 56, 920), g[0], 21, HUESO)
+			texto(Vector2(x2 + 56, 946), g[2], 19, APAGADO, "barlow-400")
+		x2 += 285
 	_al_final.append(func(): tecla(Vector2(1590, 1018), "Enter", "Fabricar"))
 
 # ---------- mapa ----------
 func hacer_mapa() -> void:
 	var m = juego.mundo
-	var im := Image.create(m.N, m.N, false, Image.FORMAT_RGB8)
-	for j in m.N:
-		for i in m.N:
+	var q := 2 if Estado.movil else 1
+	var im := Image.create(m.N / q, m.N / q, false, Image.FORMAT_RGB8)
+	for j in range(0, m.N - q + 1, q):
+		for i in range(0, m.N - q + 1, q):
 			var h: float = m.alturas[j * m.N + i]
-			var h2: float = m.alturas[mini(j + 1, m.N - 1) * m.N + mini(i + 1, m.N - 1)]
+			var h2: float = m.alturas[mini(j + q, m.N - 1) * m.N + mini(i + q, m.N - 1)]
 			var c: Color
 			if h < 0:
 				var x: float = i * m.PASO - m.TAM / 2
@@ -342,7 +370,7 @@ func hacer_mapa() -> void:
 					c = c.darkened(0.45)
 				if h > 6 and int(h / 8.0) != int(h2 / 8.0):
 					c = c.darkened(0.2)
-			im.set_pixel(i, j, c)
+			im.set_pixel(i / q, j / q, c)
 	im.resize(1024, 1024, Image.INTERPOLATE_CUBIC)
 	_mapa = ImageTexture.create_from_image(im)
 
@@ -355,6 +383,18 @@ func _dibuja_mapa() -> void:
 	for k in 5:
 		draw_line(Vector2(545 + k * 212.5, 128), Vector2(545 + k * 212.5, 978), Color(0, 0, 0, 0.12), 1)
 		draw_line(Vector2(545, 128 + k * 212.5), Vector2(1395, 128 + k * 212.5), Color(0, 0, 0, 0.12), 1)
+	if juego.historia.tex_niebla:
+		draw_texture_rect(juego.historia.tex_niebla, Rect2(545, 128, 850, 850), false)
+	if "radio" in Estado.partida.encargos_hechos:
+		var vistos := {}
+		for a in juego.manadas.seres:
+			if not vistos.has(a.grupo):
+				vistos[a.grupo] = true
+				icono("paw-print", _en_mapa(a.pos), 20, Color(0.75, 0.45, 1.0, 0.8) if a.t.get("mutante", false) else (Color(0.95, 0.4, 0.25, 0.8) if a.t.has("dano") else Color(0.95, 0.93, 0.85, 0.7)))
+	var me = juego.historia.marca_encargo()
+	if me != null:
+		draw_circle(_en_mapa(me), 19, Color(0.04, 0.07, 0.09, 0.9))
+		icono(juego.historia.ENCARGOS[Estado.partida.sigue][1], _en_mapa(me), 27, Color(0.6, 0.9, 1.0))
 	var camps: Dictionary = juego.historia.campamentos()
 	for id in camps:
 		var c: Dictionary = camps[id]
@@ -370,7 +410,7 @@ func _dibuja_mapa() -> void:
 		if s:
 			texto(p + Vector2(0, -34), "Viajar a " + c.nombre, 24, Color(0, 0, 0), "rajdhani-700", 1)
 			texto(p + Vector2(-1, -35), "Viajar a " + c.nombre, 24, Color.WHITE, "rajdhani-700", 1)
-	if Estado.partida.paso >= 8:
+	if Estado.partida.paso >= 10:
 		for n in juego.historia.nidos():
 			icono("crystal-growth", _en_mapa(n.pos), 34, Color(0.8, 0.5, 1.0))
 	var m = juego.historia.marca()
@@ -393,6 +433,8 @@ func _dibuja_mapa() -> void:
 	texto(Vector2(132, y + 9), "Objetivo", 25, HUESO, "rajdhani-500")
 	draw_rect(Rect2(86, y + 40, 28, 18), Color(0.42, 0.22, 0.55))
 	texto(Vector2(132, y + 58), "Agua contaminada", 25, HUESO, "rajdhani-500")
+	texto(Vector2(80, y + 150), "Explorado: %d%%" % int(100.0 * Estado.partida.descubierto.size() / 1024.0), 29, ORO)
+	parrafo(Vector2(80, y + 190), "Las antenas repetidoras abren zonas enteras del mapa.", 400, 23, APAGADO)
 
 # ---------- misiones ----------
 func _misiones() -> void:
@@ -426,23 +468,65 @@ func _misiones() -> void:
 		texto(Vector2(134, y), it[1], 37, ORO if s else HUESO, "rajdhani-700", 0, 0, 3)
 		y += 76
 	imagen("barra_v.png", Rect2(945, 150, 22, 810), HUESO)
-	texto(Vector2(1010, 190), "NOTAS   %d / %d" % [Estado.partida.notas.size(), juego.historia.NOTAS.size()], 33, ORO, "rajdhani-700", 0, 0, 3)
-	y = 215
-	for id in juego.historia.NOTAS:
-		var t: bool = id in Estado.partida.notas
-		var s := zona(Rect2(1000, y, 850, 60), "t_" + id, func(): pass) and t
-		imagen("fila.png", Rect2(1000, y, 850, 60), Color(0.52, 0.33, 0.19) if s else Color(0.19, 0.13, 0.09))
-		texto(Vector2(1036, y + 40), juego.historia.NOTAS[id][0] if t else "Sin encontrar", 27, HUESO if t else APAGADO.darkened(0.25), "barlow-500")
+	var h = juego.historia
+	var x := 1010.0
+	for q in [["ENCARGOS", "ENCARGOS   %d / %d" % [Estado.partida.encargos_hechos.size(), h.ENCARGOS.size()]], ["NOTAS", "NOTAS   %d / %d" % [Estado.partida.notas.size(), h.NOTAS.size()]]]:
+		var w: float = fuente("rajdhani-700").get_string_size(q[1], 0, -1, 33).x + q[1].length() * 3
+		var s := zona(Rect2(x - 14, 146, w + 28, 64), "l_" + q[0], func():
+			_lista = q[0]
+			_fila = "")
+		texto(Vector2(x, 190), q[1], 33, ORO if _lista == q[0] else (HUESO if s else APAGADO), "rajdhani-700", 0, 0, 3)
+		if _lista == q[0]:
+			imagen("linea.png", Rect2(x - 8, 198, w + 16, 20), ORO)
+		x += w + 60
+	y = 232
+	if _lista == "NOTAS":
+		var i := 0
+		for id in h.NOTAS:
+			var t: bool = id in Estado.partida.notas
+			var p2 := Vector2(1000 + (i % 2) * 428, y + (i / 2) * 62)
+			var s := zona(Rect2(p2, Vector2(420, 58)), "t_" + id, func(): pass) and t
+			imagen("fila.png", Rect2(p2, Vector2(420, 58)), Color(0.52, 0.33, 0.19) if s or _fila == id else Color(0.19, 0.13, 0.09))
+			texto(p2 + Vector2(24, 38), h.NOTAS[id][0] if t else "Sin encontrar", 23, HUESO if t else APAGADO.darkened(0.25), "barlow-500")
+			if s:
+				_fila = id
+			i += 1
+		if _fila in Estado.partida.notas:
+			parrafo(Vector2(1010, y + 62 * ceili(i / 2.0) + 38), h.NOTAS[_fila][1], 830, 24, Color(0.84, 0.8, 0.73))
+		return
+	for id in h.ENCARGOS:
+		var e: Array = h.ENCARGOS[id]
+		var va: bool = Estado.partida.encargos.has(id)
+		var hecho: bool = id in Estado.partida.encargos_hechos
+		var s := zona(Rect2(1000, y, 850, 72), "e_" + id, func():
+			_fila = id
+			if va:
+				Estado.partida.sigue = id
+				Estado.son("equipa", -6))
 		if s:
 			_fila = id
-		y += 65
-	if _fila in Estado.partida.notas:
-		parrafo(Vector2(1010, y + 38), juego.historia.NOTAS[_fila][1], 830, 23, Color(0.84, 0.8, 0.73))
+		imagen("fila.png", Rect2(1000, y, 850, 72), Color(0.52, 0.33, 0.19) if s or _fila == id else Color(0.19, 0.13, 0.09))
+		icono(e[1] if va or hecho else "uncertainty", Vector2(1046, y + 36), 46, ORO if hecho else (Color(0.6, 0.9, 1.0) if va else APAGADO.darkened(0.3)))
+		texto(Vector2(1088, y + 46), e[0] if va or hecho else "Aún no lo descubres", 29, HUESO if va or hecho else APAGADO.darkened(0.2))
+		texto(Vector2(1824, y + 46), "Cumplido" if hecho else ("%s%d / %d" % ["Siguiendo   " if Estado.partida.sigue == id else "", h.hechos(id), e[3]] if va else ""), 25, ORO if hecho else HUESO, "rajdhani-700", 2)
+		y += 78
+	if h.ENCARGOS.has(_fila) and (Estado.partida.encargos.has(_fila) or _fila in Estado.partida.encargos_hechos):
+		var e: Array = h.ENCARGOS[_fila]
+		var alto := parrafo(Vector2(1010, y + 38), e[5], 830, 27, HUESO)
+		texto(Vector2(1010, y + 52 + alto), e[2], 26, Color(0.6, 0.9, 1.0))
+		texto(Vector2(1010, y + 90 + alto), "Recompensa: " + e[4], 25, ORO)
+	else:
+		parrafo(Vector2(1010, y + 38), "Los encargos se descubren explorando, leyendo notas y hablando por la radio. Elige uno para verlo en la brújula.", 830, 25, APAGADO)
 
 # ---------- bestiario ----------
 func _bestiario() -> void:
 	var info := {
-		"venado": ["deer", "Come en claros y cerca del río. Escucha antes de ver: acércate agachado y con el arco listo."], "carpincho": ["beaver", "Vive en grupo junto al agua. Si uno corre, corren todos."],
+		"venado": ["deer", "Cuida a su grupo. Escucha antes de ver: acércate agachado y con el arco listo."], "cierva": ["deer", "Pasta con sus crías. Al amanecer y al atardecer el grupo baja a beber."],
+		"pecari": ["paw-print", "Anda en piaras de hasta ocho. Deja mucho cuero para lo pequeño que es."], "tapir": ["paw-print", "Enorme y pacífico. Ve mal, oye bien. Da más carne y cuero que nadie."],
+		"ocelote": ["tiger-head", "Pequeño y rapidísimo. Casi siempre te ve primero."], "pantera": ["tiger-head", "Caza venados y pecaríes. De noche solo verás sus ojos."],
+		"ciervo_mutante": ["deer", "Ruge, baja la cabeza y embiste en línea recta. Hazte a un lado."], "tapir_mutante": ["spiky-eclipse", "Todo él es coraza. Rómpela antes de gastar flechas buenas."],
+		"corona": ["crown-of-thorns", "El venado blanco de los cuentos. Vive lejos, al oeste."], "sombra": ["wolf-howl", "Nadie ha vuelto con su piel. Ronda el sur."], "abuelo": ["snake", "Más viejo que el pueblo. Su orilla está al suroeste."],
+		"carpincho": ["beaver", "Vive en grupo junto al agua. Si uno corre, corren todos."],
 		"jaguar": ["tiger-head", "Caza solo. Te mira de frente antes de atacar. Esquiva hacia un lado, no hacia atrás."], "caiman": ["snake", "Espera quieto en la orilla. En tierra se cansa: aléjate del agua y te dejará en paz."],
 		"jaguar_mutante": ["lion", "El cristal le quitó el miedo. De noche te nota desde más lejos. La cabeza sigue siendo su punto débil."], "caiman_mutante": ["spiky-eclipse", "Más grande, más lento y con mucha más fuerza. Las trampas lo detienen."],
 		"alfa": ["death-skull", "El primero que cambió. Lleva once años solo."]}
@@ -450,15 +534,15 @@ func _bestiario() -> void:
 	var ver := ""
 	for id in info:
 		var n: int = int(Estado.partida.bestiario.get(id, 0))
-		var visto: bool = n > 0 or (id == "alfa" and Estado.partida.paso > 4)
-		var p := Vector2(90 + (i % 3) * 280, 165 + (i / 3) * 268)
-		var s := zona(Rect2(p, Vector2(266, 254)), "b_" + id, func(): _fila = "b" + id)
+		var visto: bool = n > 0 or (id == "alfa" and Estado.partida.paso > 5)
+		var p := Vector2(84 + (i % 4) * 218, 142 + (i / 4) * 167)
+		var s := zona(Rect2(p, Vector2(210, 160)), "b_" + id, func(): _fila = "b" + id)
 		if s:
 			_fila = "b" + id
 		var act: bool = _fila == "b" + id
-		imagen("panel.png", Rect2(p, Vector2(266, 254)), Color(0.45, 0.29, 0.17) if act else Color(0.16, 0.115, 0.08))
-		icono(info[id][0] if visto else "uncertainty", p + Vector2(133, 106), 128, HUESO if visto else Color(1, 1, 1, 0.14))
-		texto(p + Vector2(133, 218), preload("res://scripts/animal.gd").TIPOS[id].nombre if visto else "???", 27, HUESO if visto else APAGADO, "rajdhani-700", 1)
+		imagen("panel.png", Rect2(p, Vector2(210, 160)), Color(0.45, 0.29, 0.17) if act else Color(0.16, 0.115, 0.08))
+		icono(info[id][0] if visto else "uncertainty", p + Vector2(105, 66), 84, HUESO if visto else Color(1, 1, 1, 0.14))
+		texto(p + Vector2(105, 138), preload("res://scripts/animal.gd").TIPOS[id].nombre.get_slice(",", 0) if visto else "???", 22, HUESO if visto else APAGADO, "rajdhani-700", 1)
 		if act and visto:
 			ver = id
 		i += 1
@@ -473,7 +557,7 @@ func _bestiario() -> void:
 	texto(Vector2(1070, 236), t.nombre.to_upper(), 46, HUESO, "rajdhani-700", 0, 0, 3)
 	parrafo(Vector2(1070, 340), info[ver][1], 720, 30, HUESO)
 	var y := 520.0
-	for q in [["Vida", t.vida / 900.0 if ver == "alfa" else t.vida / 200.0], ["Fuerza", t.get("dano", 0.0) / 32.0], ["Velocidad", t.corre / 10.5], ["Vista", minf(t.ve / 30.0, 1)]]:
+	for q in [["Vida", t.vida / 900.0 if ver == "alfa" else t.vida / 380.0], ["Fuerza", t.get("dano", 0.0) / 32.0], ["Velocidad", t.corre / 10.5], ["Vista", minf(t.ve / 30.0, 1)]]:
 		texto(Vector2(1070, y), q[0], 28, Color(0.8, 0.76, 0.68))
 		for k in 10:
 			draw_rect(Rect2(1250 + k * 46, y - 18, 38, 14), (Color(0.7, 0.4, 1.0) if mu else ORO) if k < int(ceil(q[1] * 10)) else Color(1, 1, 1, 0.1))
@@ -490,7 +574,7 @@ func _valor(a: Array) -> String:
 	return str(int(v))
 
 func _cambiar(id: String, d: int) -> void:
-	for a in AJUSTES[_op]:
+	for a in _ajustes(_op):
 		if a[0] != id:
 			continue
 		if a[2] == null:
@@ -504,8 +588,8 @@ func _cambiar(id: String, d: int) -> void:
 
 func _dibuja_config() -> void:
 	var y := 150.0
-	var act: Array = AJUSTES[_op][0]
-	for a in AJUSTES[_op]:
+	var act: Array = _ajustes(_op)[0]
+	for a in _ajustes(_op):
 		var s := zona(Rect2(56, y, 860, 58), "a_" + a[0], func(): _cambiar(a[0], -1 if _raton.x < 660 and _raton.x > 500 and not _usa_mando else 1))
 		if s or _fila == a[0]:
 			act = a
@@ -535,4 +619,4 @@ func _dibuja_config() -> void:
 	texto(Vector2(1010, 200), act[1].to_upper(), 42, HUESO, "rajdhani-700", 0, 0, 1)
 	parrafo(Vector2(1010, 268), act[3], 800, 27, Color(0.82, 0.79, 0.73))
 	if _op == "GENERAL":
-		parrafo(Vector2(1010, 800), "Creado con Godot. Plantas y texturas de Poly Haven (CC0). Iconos de game-icons.net (CC BY 3.0). Letras Cinzel, Rajdhani y Barlow (OFL). Animales y cazador modelados con Bob.", 820, 22, APAGADO)
+		parrafo(Vector2(1010, 800), "Creado con Godot. Plantas y texturas de Poly Haven (CC0). Iconos de game-icons.net (CC BY 3.0). Letras Cinzel, Rajdhani y Barlow (OFL). Los créditos completos están en CREDITOS.md.", 820, 22, APAGADO)

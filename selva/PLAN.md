@@ -1,25 +1,72 @@
 # Plan de Selva Mutante
 
 ## Cómo jugarlo
-**En tu PC:** descarga el archivo de Windows, descomprímelo y abre `SelvaMutante.exe`. **Con Godot 4.8:** abre la carpeta `selva/` y presiona F5.
+- **En el celular o en cualquier navegador:** https://angelian128.github.io/canon-rojo/selva/jugar/ (acostado, con los botones de la pantalla).
+- **En tu PC:** descarga el archivo de Windows, descomprímelo y abre `SelvaMutante.exe`. También puedes abrir la carpeta `selva/` con Godot 4.8 y presionar F5.
 
-## Qué ya está hecho (versión 0.3)
-- Valle de 1 km × 1 km con ríos, cuatro lagos, riscos, selva densa, día y noche, lluvia y zona contaminada.
-- Personajes nuevos: cazador, animales y mutantes rediseñados, con textura pintada, relieve, metal y brillo.
-- Cazador: camina, corre, salta, se agacha, esquiva, nada, arco, machete y trampas.
-- Siete animales: venado, carpincho, jaguar, caimán y sus mutantes, más el Primero (jefe final).
-- Historia de cuatro capítulos con dos finales, 8 notas y 3 nidos.
-- 20 habilidades en 4 caminos, inventario, fabricación, mapa con viaje rápido, bestiario, seis campamentos y guardado automático.
-- Panel principal y configuración con el estilo de los bocetos.
+## ¿Ya es profesional?
+Ya es un juego jugable de principio a fin, pero no es un juego comercial terminado. Se siente como una **demo sólida**: tiene mundo, historia, combate, progreso y animales con vida propia. Lo que lo separa de uno profesional es sobre todo cantidad de contenido, voces, animaciones capturadas de personas reales y muchas horas de gente probándolo.
 
-## Qué falta
-- Probarlo en tu PC: aquí no hay tarjeta de video, así que **no sé a cuántos cuadros corre**.
-- Cascadas, cuevas, botes que se usen, peces, aves, monos y serpiente gigante.
-- Escalar, lanza y rifle. Encargos secundarios. Voces.
-- Nombre del cazador y nombre final del juego.
+## Qué debe tener un juego así, comparado con el nuestro
+De lo más urgente a lo menos urgente dentro de cada grupo.
+
+### 1. Que se pueda jugar (crítico)
+| Qué necesita | Cómo está |
+|---|---|
+| Jugarse desde el celular | **Listo en 0.4.** Falta probarlo en un iPhone de verdad |
+| Correr fluido | **Mejorado en 0.4:** resolución automática. Falta medirlo en tu PC y en tu celular |
+| Guardar solo | Listo |
+| Que otra gente lo pruebe y diga dónde se aburre o se atora | **Falta** |
+
+### 2. Que enganche (crítico)
+| Qué necesita | Cómo está |
+|---|---|
+| Un ciclo claro: explorar, cazar, fabricar, atreverse con algo más difícil | **Listo en 0.4:** equipo que se fabrica y premios por explorar |
+| Golpes que se sientan | **Listo en 0.4:** pausa al acertar, números de daño, arco que se tensa, remate con machete |
+| Enemigos que avisan antes de pegar | **Listo en 0.4:** destello rojo y sonido. Esquivar justo a tiempo frena el tiempo |
+| Más de una forma de ganar cada pelea | A medias: coraza que se rompe, trampas y sigilo. Faltan armas |
+| Variedad de jefes | **Falta:** hay un jefe y tres leyendas |
+
+### 3. Historia y misiones (crítico)
+| Qué necesita | Cómo está |
+|---|---|
+| Un motivo personal | **Listo en 0.4:** tu hermana Nela está enferma por el río |
+| Alguien con quien hablar | **Listo en 0.4:** Inés, por la radio |
+| Un final que cueste decidir | **Listo en 0.4:** hay una sola dosis |
+| Misiones secundarias con historia | **Listo en 0.4:** seis encargos |
+| Voces | **Falta** |
+| Personajes que se vean en persona | **Falta** |
+
+### 4. Mundo vivo (muy importante)
+| Qué necesita | Cómo está |
+|---|---|
+| Muchos animales | **Listo en 0.4:** más de 300 grandes, más aves, monos, peces y mariposas |
+| Animales que viven sin ti | **Listo en 0.4:** manadas que bajan a beber, depredadores que cazan, zopilotes |
+| Lugares sorpresa | A medias: antenas, trampas, barriles y el rastro de Tomás. Faltan cuevas, ruinas y cascadas |
+| Zonas que se sientan distintas | **Falta:** pantano y selva alta |
+
+### 5. Gráficos (importante)
+| Qué necesita | Cómo está |
+|---|---|
+| Luz que rebota, color de cine, hojas que dejan pasar el sol | **Listo en 0.4** en PC |
+| Suelo, roca y pasto creíbles | **Listo en 0.4** |
+| Lluvia que moja y deja charcos | **Listo en 0.4** |
+| Árboles y animales lejanos baratos | **Listo en 0.4** |
+| Pies que pisan bien el terreno y cabezas que miran | **Listo en 0.4** (los pies, solo en PC) |
+| Animaciones de personas y animales reales | **Falta.** Es lo que más se nota |
+
+### 6. Después
+Escalar, montar un animal, bote que se use, lanza, pesca, fotos, más islas o valles, control de vibración, otros idiomas y tienda para publicarlo.
+
+## Lo siguiente que haría
+1. Que lo juegues 20 minutos en el celular y me digas dónde te atoraste o te aburriste.
+2. Medir la velocidad en tu PC.
+3. Dos jefes nuevos con su propia zona: pantano y cueva.
+4. Mejores animaciones del cazador al correr, trepar y golpear.
+5. Voces para Nela, Inés y el cazador.
 
 ---
-El plan original:
+## El plan original
 
 Todo lo de aquí es una **propuesta**. Cámbialo, quita o agrega lo que quieras antes de programar.
 

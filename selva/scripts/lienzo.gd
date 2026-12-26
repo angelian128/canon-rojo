@@ -55,6 +55,8 @@ func todo(c: Color) -> void:
 	draw_rect(Rect2(-_des / _esc, size / _esc), c)
 
 func texto(pos: Vector2, s: String, tam := 24, c := Color.WHITE, f := "rajdhani-700", al := 0, ancho := 0.0, sep := 0) -> void:
+	if Estado.tactil:
+		tam = maxi(tam, 24)
 	var fu := fuente(f)
 	if sep > 0:
 		var clave := "%s_%d" % [f, sep]
@@ -93,6 +95,10 @@ func rombo(p: Vector2, r: float, relleno: Color, borde := Color.TRANSPARENT, g :
 		draw_polyline(v, borde, g, true)
 
 func tecla(pos: Vector2, k: String, etiqueta := "", alfa := 1.0) -> void:
+	if Estado.tactil:
+		if etiqueta != "" and k != "Enter":
+			texto(pos + Vector2(2, 29), etiqueta, 29, Color(0.95, 0.76, 0.3, alfa), "rajdhani-700")
+		return
 	var w := maxf(40, 20 + 13 * k.length())
 	imagen("tecla.png", Rect2(pos, Vector2(w, 38)), Color(1, 1, 1, alfa))
 	texto(pos + Vector2(w / 2, 26), k, 20, Color(0.08, 0.07, 0.05, alfa), "rajdhani-700", 1)

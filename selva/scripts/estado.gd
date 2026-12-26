@@ -29,10 +29,16 @@ const HABILIDADES := {
 const REQUIERE := {1: [], 2: [1], 3: [1], 4: [2], 5: [2, 3], 6: [4, 5]}
 const RECETAS := [
 	["flechas", 8, "Flechas", "arrow-cluster", {"madera": 2, "piedra": 1}, "Para el arco."],
-	["vendas", 1, "Venda", "bandage-roll", {"fibra": 3}, "Cura 45 de vida. Úsala con H."],
-	["trampas", 1, "Trampa", "wolf-trap", {"madera": 3, "piedra": 3, "fibra": 1}, "Colócala con T. Atrapa al primero que la pise."],
-	["antidoto", 1, "Antídoto", "test-tubes", {"muestra": 3, "hierba": 4}, "Hecho con lo que sueltan los mutantes."],
+	["vendas", 1, "Venda", "bandage-roll", {"fibra": 3}, "Cura 45 de vida."],
+	["trampas", 1, "Trampa", "wolf-trap", {"madera": 3, "piedra": 3, "fibra": 1}, "Atrapa al primero que la pise."],
+	["antidoto", 1, "Antídoto", "test-tubes", {"muestra": 3, "hierba": 4}, "Alcanza para una persona."],
+	# cantidad 0 = equipo que se hace una sola vez y se lleva siempre
+	["arco", 0, "Arco reforzado", "bow-arrow", {"madera": 8, "cuero": 3}, "Tus flechas hacen 20% más daño."],
+	["peto", 0, "Peto de cuero", "animal-hide", {"cuero": 6, "fibra": 5}, "Recibes 20% menos daño."],
+	["botas", 0, "Botas suaves", "sprint", {"cuero": 3, "fibra": 4}, "Haces 20% menos ruido."],
+	["filo", 0, "Filo de cristal", "machete", {"muestra": 3, "piedra": 6}, "El machete hace 30% más daño."],
 ]
+const REGALOS := {"arco_guia": ["Arco de Tomás", "high-shot", "25% más daño con el arco."], "manto": ["Manto de leyenda", "tiger-head", "12% menos daño."], "raiz": ["Raíz del valle", "health-normal", "25 puntos más de vida."]}
 const RECURSOS := {
 	"madera": ["Madera", "wood-pile"], "piedra": ["Piedra", "stone-pile"], "fibra": ["Fibra", "high-grass"], "hierba": ["Hierba curativa", "herbs-bundle"],
 	"carne": ["Carne", "meat"], "cuero": ["Cuero", "animal-hide"], "muestra": ["Muestra mutante", "test-tubes"],
@@ -41,8 +47,10 @@ const RECURSOS := {
 
 var partida := {}
 var config := {"calidad": 2, "vegetacion": 2, "sombras": 2, "ssao": true, "niebla": true, "vsync": true, "limite": 0, "escala": 100, "fov": 70, "completa": true,
-	"general": 80, "musica": 55, "efectos": 85, "sensibilidad": 50, "invertir": false, "ayuda_punteria": true, "subtitulos": true, "dificultad": 1}
+	"general": 80, "musica": 55, "efectos": 85, "sensibilidad": 50, "invertir": false, "ayuda_punteria": true, "subtitulos": true, "dificultad": 1, "temblor": true, "luz": 1, "acabado": true, "auto": true}
 var probando := false
+var movil := OS.has_feature("web") or "--movil" in OS.get_cmdline_user_args()  # versión de navegador: todo más ligero
+var tactil := "--tactil" in OS.get_cmdline_user_args()
 
 var _musica: AudioStreamPlayer
 var _musica_b: AudioStreamPlayer
@@ -52,6 +60,11 @@ var _cache := {}
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	if OS.has_feature("web") and DisplayServer.is_touchscreen_available():
+		tactil = true
+	if movil:
+		config.merge({"calidad": 0, "vegetacion": 1, "sombras": 1, "ssao": false, "niebla": false, "escala": 80, "completa": false, "luz": 0, "acabado": false}, true)
+		Engine.max_physics_steps_per_frame = 4
 	for b in ["Musica", "Efectos"]:
 		AudioServer.add_bus()
 		AudioServer.set_bus_name(AudioServer.bus_count - 1, b)
@@ -75,9 +88,10 @@ func _reproductor(bus: String) -> AudioStreamPlayer:
 
 # ---------- partida ----------
 func nueva() -> void:
-	partida = {"nivel": 1, "xp": 0, "puntos": 0, "habilidades": [], "paso": 0, "cuenta": 0, "hora": 0.29, "campamentos": [], "pos": [], "vida": 100.0, "notas": [],
+	partida = {"nivel": 1, "xp": 0, "puntos": 0, "habilidades": [], "paso": 0, "cuenta": 0, "hora": 0.29, "campamentos": [], "pos": [], "vida": 62.0, "notas": [],
 		"bestiario": {}, "nidos": [], "final": "", "mutacion": false, "oso_usado": false,
-		"inv": {"madera": 0, "piedra": 0, "fibra": 0, "hierba": 0, "carne": 0, "cuero": 0, "muestra": 0, "flechas": 12, "vendas": 1, "trampas": 0, "antidoto": 0}}
+		"version": 4, "vistos": [], "equipo": [], "encargos": {}, "encargos_hechos": [], "sigue": "", "descubierto": [],
+		"inv": {"madera": 0, "piedra": 0, "fibra": 0, "hierba": 0, "carne": 0, "cuero": 0, "muestra": 0, "flechas": 12, "vendas": 0, "trampas": 0, "antidoto": 0}}
 
 func hay_partida() -> bool:
 	return FileAccess.file_exists("user://partida.json")
@@ -97,6 +111,9 @@ func cargar() -> bool:
 	if not d is Dictionary:
 		return false
 	nueva()
+	if not d.has("version"):
+		# partidas de la versión 0.3: la historia tiene dos pasos más
+		d.paso = [0, 1, 2, 4, 5, 6, 7, 8, 10, 11, 12, 12, 12, 15][clampi(int(d.get("paso", 0)), 0, 13)]
 	for k in d:
 		if k == "inv":
 			for r in d.inv:
@@ -110,8 +127,11 @@ func cargar() -> bool:
 func tiene(id: String) -> bool:
 	return id in partida.habilidades
 
+func lleva(id: String) -> bool:
+	return id in partida.equipo
+
 func vida_max() -> float:
-	return 100.0 + (partida.nivel - 1) * 4.0 + (30.0 if tiene("vida") else 0.0) - (20.0 if tiene("sangre") else 0.0)
+	return 100.0 + (25.0 if lleva("raiz") else 0.0) + (partida.nivel - 1) * 4.0 + (30.0 if tiene("vida") else 0.0) - (20.0 if tiene("sangre") else 0.0)
 
 func id_de(camino: String, pos: int) -> String:
 	for id in HABILIDADES:
@@ -175,6 +195,8 @@ func dar(que: String, n: int) -> void:
 	cambio.emit()
 
 func puede_fabricar(r: Array) -> bool:
+	if r[1] == 0 and lleva(r[0]):
+		return false
 	for k in r[4]:
 		if partida.inv.get(k, 0) < r[4][k]:
 			return false
@@ -186,7 +208,10 @@ func fabricar(r: Array) -> bool:
 		return false
 	for k in r[4]:
 		partida.inv[k] -= r[4][k]
-	partida.inv[r[0]] += r[1]
+	if r[1] == 0:
+		partida.equipo.append(r[0])
+	else:
+		partida.inv[r[0]] += r[1]
 	son("fabrica")
 	cambio.emit()
 	return true
@@ -199,11 +224,19 @@ func guardar_config() -> void:
 			f.store_string(JSON.stringify(config))
 	aplicar_config()
 
+func escala_3d() -> float:
+	var e: float = config.escala / 100.0
+	if movil:
+		# los celulares tienen pantallas de muchísimos puntos: con unos 830 de alto ya se ve nítido
+		var alto := float(DisplayServer.window_get_size().y)
+		e *= minf(1.0, 830.0 / maxf(alto, 1.0))
+	return e
+
 func aplicar_config() -> void:
 	AudioServer.set_bus_volume_db(0, linear_to_db(maxf(config.general / 100.0, 0.0001)))
 	AudioServer.set_bus_volume_db(AudioServer.get_bus_index("Musica"), linear_to_db(maxf(config.musica / 100.0, 0.0001)) - 4.0)
 	AudioServer.set_bus_volume_db(AudioServer.get_bus_index("Efectos"), linear_to_db(maxf(config.efectos / 100.0, 0.0001)))
-	if not probando and DisplayServer.get_name() != "headless":
+	if not probando and not movil and DisplayServer.get_name() != "headless":
 		DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED if config.vsync else DisplayServer.VSYNC_DISABLED)
 		var modo := DisplayServer.WINDOW_MODE_FULLSCREEN if config.completa else DisplayServer.WINDOW_MODE_WINDOWED
 		if DisplayServer.window_get_mode() != modo:
@@ -211,9 +244,10 @@ func aplicar_config() -> void:
 	Engine.max_fps = [0, 30, 60, 120, 144][int(config.limite)]
 	var v := get_viewport()
 	if v:
-		v.scaling_3d_scale = config.escala / 100.0
-		v.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR if config.escala < 100 else Viewport.SCALING_3D_MODE_BILINEAR
-		v.msaa_3d = [Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_2X, Viewport.MSAA_4X][int(config.calidad)]
+		var temporal: bool = int(config.calidad) == 1 and not movil
+		v.scaling_3d_scale = escala_3d()
+		v.scaling_3d_mode = Viewport.SCALING_3D_MODE_BILINEAR if movil else (Viewport.SCALING_3D_MODE_FSR2 if temporal else Viewport.SCALING_3D_MODE_FSR)
+		v.msaa_3d = [Viewport.MSAA_DISABLED, Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_4X][int(config.calidad)]
 	cambio.emit()
 
 # ---------- sonido ----------

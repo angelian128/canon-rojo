@@ -5,27 +5,42 @@ const PASOS := [
 	["CAPÍTULO 1 · LA ORILLA", "Revisa lo que quedó del bote", 1],
 	["CAPÍTULO 1 · LA ORILLA", "Junta madera y fibra para el refugio", 6],
 	["CAPÍTULO 1 · LA ORILLA", "Enciende la fogata del campamento", 1],
+	["CAPÍTULO 1 · LA ORILLA", "Fabrica una venda y cúrate las heridas", 2],
 	["CAPÍTULO 1 · LA ORILLA", "Caza un venado o un carpincho y despójalo", 1],
-	["CAPÍTULO 1 · LA ORILLA", "Usa tu instinto (V) y sigue las huellas", 1],
+	["CAPÍTULO 1 · LA ORILLA", "Usa tu instinto y sigue las huellas", 1],
 	["CAPÍTULO 2 · EL AGUA MORADA", "Caza dos mutantes donde el agua cambia de color", 2],
 	["CAPÍTULO 2 · EL AGUA MORADA", "Encuentra la estación abandonada", 1],
 	["CAPÍTULO 2 · EL AGUA MORADA", "Busca respuestas dentro de la estación", 1],
+	["CAPÍTULO 2 · EL AGUA MORADA", "Algo suena en la radio. Contesta", 1],
 	["CAPÍTULO 3 · LOS NIDOS", "Destruye los nidos de cristal", 3],
-	["CAPÍTULO 3 · LOS NIDOS", "Fabrica el antídoto en el inventario (Tab)", 1],
+	["CAPÍTULO 3 · LOS NIDOS", "Fabrica el antídoto en el inventario", 1],
 	["CAPÍTULO 4 · EL PRIMERO", "Ve al claro del este y espera", 1],
 	["CAPÍTULO 4 · EL PRIMERO", "Sobrevive al Primero", 1],
-	["CAPÍTULO 4 · EL PRIMERO", "Decide qué hacer con él", 1],
+	["CAPÍTULO 4 · EL PRIMERO", "Decide para quién es el antídoto", 1],
 	["EL VALLE", "El valle es tuyo. Explora, caza y mejora", 1],
 ]
 const NOTAS := {
-	"bote": ["Mi propia nota", "Tres semanas siguiendo las mismas huellas. Cuatro dedos, demasiado grandes para un jaguar, y siempre junto al agua.\n\nEn el pueblo dicen que no existe. Anoche partió mi bote en dos. Existe."],
+	"bote": ["Lo que le prometí a Nela", "Primero enfermó el río. Luego los peces, los venados y mi hermana: fiebre, y una luz morada bajo la piel.\n\nLo único nuevo eran unas huellas junto al agua. Cuatro dedos, demasiado grandes. Le prometí a Nela cazar a ese animal y volver con la cura.\n\nTres semanas río arriba. Anoche partió mi bote en dos. Tragué agua. Sabe a metal."],
 	"campamento": ["Marcas en un tronco", "Alguien acampó aquí antes que yo. Dejó una fecha de hace once años y una sola frase:\n\n\"No tomes del agua que brilla\"."],
-	"mirador": ["Libreta de un guía", "La doctora paga bien, pero ya no duerme. Dice que la medicina que tiró al lago iba a curar a los animales enfermos.\n\nLos curó. Y no se detuvo."],
-	"estacion": ["Bitácora de la doctora Lea Montiel", "Día 212. El compuesto cristaliza dentro de ellos y los nidos lo devuelven al agua. Mientras haya nidos, no se va a acabar.\n\nEl primero que tratamos era un cachorro herido. Todavía viene por las noches y se queda mirando la ventana. No ataca. Creo que me recuerda.\n\nEl antídoto funciona: tres muestras de tejido y hierba azul. Solo haría falta dárselo a él. Su sangre haría el resto."],
+	"mirador": ["Libreta de Tomás, guía", "La doctora paga bien, pero ya no duerme. Dice que la medicina que tiró al lago iba a curar a los animales enfermos.\n\nLos curó. Y no se detuvo.\n\nMañana la dejo en la estación y me voy al oeste, siguiendo el río. Dejaré marcas, por si alguien viene a buscarme."],
+	"estacion": ["Bitácora de la doctora Lea Montiel", "Día 212. El compuesto se hace cristal dentro de ellos y los nidos lo devuelven al agua. Río abajo la gente ya tiene fiebre. Fui yo.\n\nEl primero que tratamos era un cachorro herido. Todavía viene por las noches y mira la ventana. No ataca. Creo que me recuerda.\n\nEl antídoto funciona, pero solo pude juntar para uno: tres muestras y hierba azul. Si se lo diera a él, su sangre limpiaría el agua."],
 	"rio": ["Papel mojado", "Los venados ya no bajan al lago grande. Ellos saben."],
-	"oeste": ["Carta sin enviar", "Si encuentras esto, dile a mi hija que el valle es hermoso. Que valió la pena verlo, aunque sea una vez."],
-	"norte": ["Dibujo de un niño", "Un animal negro con luces en el lomo. Al lado, una mujer con bata le da de comer. Los dos están sonriendo."],
-	"nido": ["Última página", "Fui yo. Quise salvar uno y enfermé a todos. Si alguien llega hasta aquí con un arco, que antes de disparar lo mire a los ojos."],
+	"oeste": ["Carta sin enviar", "Inés: el valle es hermoso. Quise que lo vieras y no supe cuidarlo.\n\nTu cachorro creció. Ya no cabe en la puerta. Cuando canto lo que te cantaba a ti, se acuesta y cierra los ojos.\n\nNo vengas. Pero si un día vienes, no le tengas miedo.\n\nMamá"],
+	"norte": ["Dibujo de una niña", "Un cachorro negro con luces en el lomo. Al lado, una mujer con bata y una niña de trenzas. Los tres están sonriendo.\n\nAbajo, con letras chuecas: \"Primero, mamá y yo\"."],
+	"nido": ["Última página", "Quise salvar a uno y enfermé a todos. Si alguien llega hasta aquí con un arco, que antes de disparar lo mire a los ojos."],
+	"tomas1": ["Cuerda cortada", "Un nudo de guía, bien hecho, cortado con prisa. Hay sangre seca en la corteza y una flecha tallada que señala al suroeste."],
+	"tomas2": ["Fogata vieja", "Alguien durmió aquí varias noches. En una piedra grabó: \"Me siguen dos. No los mato: hace un mes comían de mi mano\"."],
+	"tomas3": ["Marca de Tomás", "Una T y tres rayas. Debajo: \"El río del oeste sigue limpio. Los venados cruzan de noche y yo les cuido el paso\"."],
+	"tomas4": ["El último guía", "Se quedó sentado mirando el río. A su lado, un arco envuelto en cuero, sin una sola grieta.\n\n\"Ya no puedo tensarlo. Si lo encuentras, es tuyo. Aquí no hace falta gente que mate mejor. Hace falta gente que sepa cuándo no\"."],
+}
+# encargos: se descubren explorando y se pueden hacer en cualquier orden
+const ENCARGOS := {
+	"trampas": ["Trampas ajenas", "wolf-trap", "Libera a los animales atrapados", 4, "Los animales te reconocen: te notan más tarde.", "Trampas de hierro, nuevas. Alguien más sabe de este valle y no viene a curarlo."],
+	"tomas": ["El último guía", "footprint", "Sigue las marcas de Tomás", 4, "El arco de Tomás: 25% más daño.", "La libreta habla de un guía que se fue al oeste. Prometió dejar marcas."],
+	"leyendas": ["Tres leyendas", "tiger-head", "Caza a Corona, a Sombra y al Abuelo", 3, "Manto de leyenda: 12% menos daño.", "En el pueblo contaban de tres animales que nadie ha podido cazar. Los tres viven aquí."],
+	"radio": ["La voz de la antena", "spyglass", "Enciende las antenas repetidoras", 3, "Inés te marca las manadas en el mapa.", "Inés puede ver el valle si alguien enciende las antenas de su mamá."],
+	"agua": ["Agua limpia", "drop", "Cierra los barriles que gotean", 4, "Raíz del valle: 25 puntos más de vida.", "Quedaron barriles abiertos junto al agua. Cada gota llega hasta donde vive Nela."],
+	"carta": ["Carta para Inés", "notebook", "Léele la carta por la radio de la estación", 1, "150 de experiencia.", "La carta que nunca se envió es para Inés. Tiene que escucharla."],
 }
 
 var juego
@@ -36,6 +51,7 @@ var _alfa = null
 var _refugio: Node3D
 var _camp := {}
 var _escena := false
+var _lugares := []  # {encargo, i, pos, hecho, ...}
 
 func paso() -> int:
 	return Estado.partida.paso
@@ -49,10 +65,10 @@ func marca():
 	match paso():
 		0: return s.bote
 		2: return s.campamento
-		4: return s.mirador
-		5: return Vector3(125, 0, 95)
-		6, 7: return s.estacion
-		8:
+		5: return s.mirador
+		6: return Vector3(125, 0, 95)
+		7, 8, 9: return s.estacion
+		10:
 			var m = null
 			var md := 1e9
 			for n in _nidos:
@@ -61,8 +77,29 @@ func marca():
 					md = d
 					m = n.pos
 			return m
-		10: return s.arena
+		12: return s.arena
 	return null
+
+func marca_encargo():
+	# lugar del encargo que se está siguiendo, o null
+	var id: String = Estado.partida.sigue
+	if id == "" or not Estado.partida.encargos.has(id):
+		return null
+	if id == "carta":
+		return juego.mundo.sitios.estacion
+	var j: Vector3 = juego.jugador.global_position
+	var m = null
+	var md := 1e9
+	for q in _lugares:
+		if q.encargo != id or q.hecho:
+			continue
+		var p: Vector3 = q.ser.pos if q.get("ser") != null else q.pos
+		if id == "tomas":
+			return p  # estas van en orden
+		if p.distance_to(j) < md:
+			md = p.distance_to(j)
+			m = p
+	return m
 
 func montar() -> void:
 	var m = juego.mundo
@@ -90,6 +127,8 @@ func montar() -> void:
 	_nota("estacion", s.estacion + Vector3(3.0, 0.94, -2.4), "Leer la bitácora", 2.6)
 	_nota("campamento", s.campamento + Vector3(-3.4, 0, 1.0), "Leer las marcas")
 	_nota("mirador", s.mirador + Vector3(-2.6, 0, 1.6), "Leer la libreta")
+	_radio(s.estacion + Vector3(-1.2, 0.95, -2.4))
+	_poner_encargos()
 	_nota("rio", m.seco(60, -110), "Leer")
 	_nota("oeste", m.seco(-330, 160), "Leer")
 	_nota("norte", m.seco(-90, -350), "Leer")
@@ -123,7 +162,7 @@ func montar() -> void:
 		get_tree().call_group("cristales", "hide")
 
 func _nota(id: String, p: Vector3, texto: String, radio := 2.2) -> void:
-	if p.y == 0 or id in ["bote", "campamento", "mirador", "nido"]:
+	if p.y == 0 or id in ["bote", "campamento", "mirador", "nido"] or id.begins_with("tomas"):
 		p.y = juego.mundo.altura(p.x, p.z)
 	var n := Modelo.objeto(juego, ["nota"])
 	n.global_position = p + Vector3(0, 0.03, 0)
@@ -145,11 +184,16 @@ func _nota(id: String, p: Vector3, texto: String, radio := 2.2) -> void:
 		juego.hud.leer(NOTAS[id][0], NOTAS[id][1])
 		if id == "bote" and paso() == 0:
 			_avanzar()
-		if id == "estacion" and paso() in [6, 7]:
-			if paso() == 6:
+		if id == "estacion" and paso() in [7, 8]:
+			if paso() == 7:
 				_avanzar(true)
 			_avanzar()
-			juego.hud.decir("Los nidos devuelven el veneno al agua. Hay tres.", 6)
+			Estado.son("radio", -4)
+			juego.hud.decir("Eso... ¿es la radio?", 5)
+		if id == "mirador":
+			empezar_encargo("tomas")
+		if id == "oeste" and paso() > 9:
+			empezar_encargo("carta")
 	juego.interactivos.append(u)
 
 func _campamento(id: String, p: Vector3, nombre: String) -> void:
@@ -190,7 +234,7 @@ func _campamento(id: String, p: Vector3, nombre: String) -> void:
 				Estado.dar("madera", -4)
 				Estado.dar("fibra", -2)
 				_avanzar()
-				juego.hud.decir("Techo y fuego. Ahora, comida.", 5)
+				juego.hud.decir("Techo y fuego. Ahora, esta herida.", 5)
 			juego.guardar()
 		else:
 			juego.descansar(p)
@@ -255,14 +299,12 @@ func empezar() -> void:
 	if paso() == 0 and Estado.partida.pos.is_empty():
 		juego.jugador.libre = false
 		juego.jugador.mirar_a(juego.mundo.sitios.campamento + Vector3(0, 2, 0))
-		juego.hud.escena(["En mi tierra dicen que es un cuento para asustar niños.", "Un animal que nadie ha podido nombrar.", "Seguí sus huellas durante tres semanas, río abajo,\nhasta donde se acaban los mapas.", "Esta noche, él me encontró primero."], func():
+		juego.hud.escena(["Primero enfermó el río. Después, mi hermana.", "Junto al agua siempre aparecían las mismas huellas.\nUn animal que nadie ha podido nombrar.", "Le prometí a Nela volver con la cura.\nLo seguí tres semanas, río arriba, hasta donde se acaban los mapas.", "Esta noche, él me encontró primero."], func():
 			juego.jugador.libre = true
 			juego.hud.aviso("CAPÍTULO 1", "La Orilla", "paw-print")
 			juego.hud.decir("Sin bote no hay regreso. Veamos qué quedó.", 5))
-	elif paso() == 11:
-		Estado.partida.paso = 10
-	elif paso() == 12:
-		Estado.partida.paso = 10
+	elif paso() in [13, 14]:
+		Estado.partida.paso = 12
 
 func _avanzar(callado := false) -> void:
 	var antes: Array = dato()
@@ -290,26 +332,32 @@ func evento(que: String, x) -> void:
 				elif Estado.partida.inv.madera >= 4 and Estado.partida.inv.fibra < 2:
 					juego.hud.aviso_corto("Falta fibra")
 		"despojo":
-			if paso() == 3 and x.tipo in ["venado", "carpincho"]:
+			if paso() == 4 and juego._familia(x.tipo) in ["venado", "carpincho"]:
 				_avanzar()
 				juego.hud.decir("Algo grande pasó por aquí mientras cazaba. Son sus huellas.", 6)
+		"cura":
+			if paso() == 3 and Estado.partida.cuenta >= 1:
+				_avanzar()
+				juego.hud.decir("Mejor. Con algo de comer aguanto otro día.", 5)
 		"muerte":
-			if paso() == 5 and x.t.get("mutante", false):
+			if x.t.get("leyenda", false):
+				_leyenda(x)
+			if paso() == 6 and x.t.get("mutante", false):
 				Estado.partida.cuenta += 1
 				if Estado.partida.cuenta >= 2:
 					_avanzar()
-					juego.hud.decir("Cristal dentro de la carne. Esto no nació así. Hay una antena al norte del lago.", 7)
+					juego.hud.decir("Es la misma luz que Nela tiene bajo la piel. Hay una antena al norte del lago.", 7)
 		"jefe":
 			_alfa = x
 			_avanzar()
-			juego.hud.decir("Está cansado. No aparta la mirada.", 6)
-			var u := {"pos": x.global_position, "radio": 5.5, "texto": "Terminar la cacería", "texto2": "Darle el antídoto", "activo": true}
+			juego.hud.platica([["", "Está cansado. No aparta la mirada."], ["Inés", "Solo hay uno. Nadie te va a culpar si es para ella."], ["Inés", "Pero si es para él, el agua se limpia. Para Nela y para todos. Solo que tarda."]])
+			var u := {"pos": x.global_position, "radio": 5.5, "texto": "Cazarlo y llevarle el antídoto a Nela", "texto2": "Darle el antídoto a él", "activo": true}
 			u["usar"] = func(): _final("caza", u)
 			u["usar2"] = func(): _final("antidoto", u)
 			juego.interactivos.append(u)
 		"revive":
-			if paso() == 11:
-				Estado.partida.paso = 10
+			if paso() == 13:
+				Estado.partida.paso = 12
 				if _alfa and is_instance_valid(_alfa):
 					juego.animales.erase(_alfa)
 					_alfa.queue_free()
@@ -324,19 +372,26 @@ func _process(_d: float) -> void:
 	var s: Dictionary = juego.mundo.sitios
 	_mat_huella.set_shader_parameter("fuerza", 0.12 + 1.1 * clampf(juego.instinto / 1.5, 0, 1))
 	for h in _huellas:
-		h.visible = paso() == 4
-	if paso() == 8 and _nidos.is_empty():
+		h.visible = paso() == 5
+	if paso() == 3:
+		if Estado.partida.cuenta == 0 and Estado.partida.inv.vendas > 0:
+			Estado.partida.cuenta = 1
+			juego.hud.mision_nueva = 1.0
+		elif Estado.partida.cuenta == 1 and juego.jugador.vida >= Estado.vida_max() - 1:
+			evento("cura", null)
+	if paso() == 10 and _nidos.is_empty():
 		_avanzar()
-	if paso() == 9 and Estado.partida.inv.antidoto > 0:
+	if paso() == 11 and Estado.partida.inv.antidoto > 0:
 		_avanzar()
-		juego.hud.decir("Un frasco. Una sola oportunidad.", 5)
-	if paso() == 6 and j.distance_to(s.estacion) < 24.0:
+		juego.hud.platica([["", "Un frasco. Una dosis."], ["Inés", "Él vuelve siempre al claro del este. Ahí le enseñé a traer la pelota."]])
+	if paso() == 7 and j.distance_to(s.estacion) < 24.0:
 		_avanzar()
 		juego.hud.decir("Paredes, en medio de la nada. Alguien trabajaba aquí.", 5)
-	if paso() == 4 and not _escena and j.distance_to(s.mirador) < 13.0:
+	if paso() == 5 and not _escena and j.distance_to(s.mirador) < 13.0:
 		_encuentro()
-	if paso() == 10 and not _escena and j.distance_to(s.arena) < 17.0:
+	if paso() == 12 and not _escena and j.distance_to(s.arena) < 17.0:
 		_pelea_final()
+	_ver_encargos(j)
 	for n in _nidos:
 		if not n.aviso and n.pos.distance_to(j) < 30.0:
 			n.aviso = true
@@ -372,7 +427,7 @@ func _encuentro() -> void:
 	await get_tree().create_timer(4.0, false).timeout
 	a.animar("attack", 0.7)
 	Estado.son3d("rugido", a.global_position, 8.0)
-	jug.temblor = 2.0
+	jug.temblar(2.0)
 	await get_tree().create_timer(2.2, false).timeout
 	a.fijo = false
 	a.estado = "huye"
@@ -383,6 +438,7 @@ func _encuentro() -> void:
 	jug.libre = true
 	_escena = false
 	_avanzar()
+	get_tree().create_timer(9.0, false).timeout.connect(func(): empezar_encargo("leyendas"))
 	await get_tree().create_timer(7.0, false).timeout
 	juego.animales.erase(a)
 	a.queue_free()
@@ -396,7 +452,7 @@ func _pelea_final() -> void:
 	_alfa.mirar(juego.jugador.global_position)
 	_alfa.animar("attack", 0.6)
 	Estado.son3d("rugido", _alfa.global_position, 9.0)
-	juego.jugador.temblor = 2.0
+	juego.jugador.temblar(2.0)
 	juego.hud.aviso("CAPÍTULO 4", "El Primero", "tiger-head")
 	juego.jefe = _alfa
 	juego.hud.jefe = _alfa
@@ -424,17 +480,22 @@ func _final(como: String, u: Dictionary) -> void:
 	juego.interactivos.erase(u)
 	Estado.partida.final = como
 	juego.jugador.libre = false
+	Estado.dar("antidoto", -1)
+	var carta: bool = "carta" in Estado.partida.encargos_hechos
 	if como == "caza":
 		Estado.son("critico", 0)
 		_alfa.estado = "muerto"
-		juego.hud.escena(["No se defendió.", "La piel más buscada del mundo pesa menos de lo que imaginaba.", "En el pueblo me creyeron, por fin.", "Pero el agua del valle sigue brillando,\ny cada noche escucho a los suyos llamarlo.", "FIN"], _despues)
+		var l := ["No se defendió.", "Nela abrió los ojos a los dos días.\nMe preguntó cuánto me había costado.", "No supe qué contestarle.", "El río sigue brillando. Cada semana llega alguien nuevo con fiebre,\ny ya no queda nada que darle."]
+		l.append("Inés no volvió a llamar." if carta else "La radio sigue encendida. No me atrevo a contestar.")
+		juego.hud.escena(l + ["FIN"], _despues)
 	else:
-		Estado.dar("antidoto", -1)
 		Estado.son("instinto", 0)
 		var m = juego.mundo
 		var t := create_tween()
 		t.tween_method(func(r): m.poner_mancha(Vector3(m.mancha.x, m.mancha.y, r)), m.mancha.z, 1.0, 9.0)
-		juego.hud.escena(["Bajé el arco.", "La luz de su lomo se fue apagando, despacio,\ncomo una brasa bajo la lluvia.", "Al amanecer se levantó, me miró una última vez y se fue hacia los árboles.", "El agua volvió a ser agua.", "En el pueblo todavía preguntan si lo encontré.\nLes digo que no existe.", "FIN"], _despues)
+		var l := ["Bajé el arco.", "La luz de su lomo se fue apagando, despacio,\ncomo una brasa bajo la lluvia.", "Al amanecer se levantó, me miró una última vez y se fue hacia los árboles.", "Cuando llegué a casa, el río ya bajaba claro.\nNela tardó todo el invierno en sanar. Pero sanó."]
+		l.append("Inés vino en primavera, con la carta de su mamá en el bolsillo.\nTrajo una manta vieja, por si él quería volver a dormir en ella." if carta else "En el pueblo todavía preguntan si lo encontré.\nLes digo que no existe.")
+		juego.hud.escena(l + ["FIN"], _despues)
 
 func _despues() -> void:
 	if _alfa and is_instance_valid(_alfa):
@@ -444,9 +505,9 @@ func _despues() -> void:
 	if Estado.partida.final == "antidoto":
 		get_tree().call_group("cristales", "hide")
 		for a in juego.animales.duplicate():
-			if a.t.get("mutante", false):
-				juego.animales.erase(a)
-				a.queue_free()
+			if a.t.get("mutante", false) and a.ser == null:
+				juego.quitar_animal(a)
+		juego.manadas.sanar()
 	juego.hora = 0.28
 	juego.jugador.libre = true
 	juego.jugador.vida = Estado.vida_max()
@@ -476,12 +537,14 @@ func _danar_nido(n: Dictionary, cuanto: float) -> void:
 	juego.hud.xp(90, Estado.ganar_xp(90))
 	if not Estado.partida.mutacion:
 		Estado.partida.mutacion = true
-		juego.hud.aviso("MUTACIÓN", "Algo del nido se quedó en ti. Hay un nuevo camino de habilidades", "dna2")
-	if paso() == 8:
+		juego.hud.aviso("MUTACIÓN", "El agua que tragaste despertó. Hay un nuevo camino de habilidades", "dna2")
+	if paso() == 10:
 		Estado.partida.cuenta = Estado.partida.nidos.size()
 		if _nidos.is_empty():
 			_avanzar()
-			juego.hud.decir("Se acabaron los nidos. Falta él.", 5)
+			juego.hud.platica([["Inés", "La lectura del agua está bajando. ¡Lo lograste!"], ["Inés", "Ahora el antídoto. Tres muestras y cuatro hierbas azules. Tú decides para quién."]])
+		else:
+			juego.hud.decir(["Dos más, y el río deja de recibir veneno.", "Uno más."][clampi(Estado.partida.nidos.size() - 1, 0, 1)], 5)
 
 func flecha(a: Vector3, b: Vector3, dano: float) -> bool:
 	for n in _nidos:
@@ -497,3 +560,244 @@ func machete(p: Vector3, dano: float) -> bool:
 			_danar_nido(n, dano * 1.5)
 			return true
 	return false
+
+# ---------- la radio ----------
+func _radio(p: Vector3) -> void:
+	var l := OmniLight3D.new()
+	l.light_color = Color(1.0, 0.45, 0.2)
+	l.light_energy = 0.7
+	l.omni_range = 2.4
+	juego.add_child(l)
+	l.global_position = p + Vector3(0, 0.4, 0)
+	var u := {"pos": p, "radio": 2.4, "texto": "Usar la radio", "activo": true}
+	u["usar"] = func(): _hablar()
+	juego.interactivos.append(u)
+
+func _hablar() -> void:
+	Estado.son("radio", -4)
+	var hud = juego.hud
+	if paso() < 9:
+		hud.decir("Solo estática. Tal vez la bitácora diga algo.", 4)
+		return
+	if paso() == 9:
+		_avanzar()
+		hud.platica([["Radio", "...aquí Inés Montiel, en la frecuencia de siempre. Once años llamando. Si alguien me escucha..."], ["Tú", "Te escucho."], ["Inés", "¿Quién habla? ¿Dónde está mi mamá?"], ["Tú", "Aquí no hay nadie desde hace mucho. Dejó su bitácora."],
+			["Inés", "...El cachorro que menciona dormía a los pies de mi cama. Yo le puse Primero."], ["Tú", "Mi hermana tiene la fiebre. ¿El antídoto la cura?"], ["Inés", "Sí. Pero alcanza para uno. Y mientras haya nidos, el agua va a seguir enfermando gente."], ["Inés", "Son tres. Rómpelos y luego hablamos de para quién es."]], func():
+				empezar_encargo("radio")
+				empezar_encargo("agua")
+				if "oeste" in Estado.partida.notas:
+					empezar_encargo("carta"))
+		return
+	if Estado.partida.encargos.has("carta"):
+		hud.platica([["Tú", "Encontré una carta de tu mamá. Dice: \"Inés: el valle es hermoso. Quise que lo vieras y no supe cuidarlo\"."], ["Tú", "\"Tu cachorro creció. Cuando canto lo que te cantaba a ti, se acuesta y cierra los ojos\"."], ["Inés", "..."], ["Inés", "Gracias. Llevaba once años preguntándome si se acordaba de mí."]])
+		cumplir("carta", 0)
+		return
+	if hud.callado():
+		var l := ["Si ves zopilotes dando vueltas, hay carne abajo. O problemas.", "Los animales bajan a beber al amanecer y al atardecer. Mi mamá los contaba desde la ventana.", "Cuando un mutante brille en rojo, quítate de enfrente. Eso me lo enseñó Tomás."]
+		if paso() == 15 and Estado.partida.final == "antidoto":
+			l = ["Ayer lo escuché por la radio. Estaba ronroneando.", "El agua sale limpia. Voy a ir. Esta vez sí voy a ir."]
+		hud.platica([["Inés", l[randi() % l.size()]]])
+
+# ---------- encargos ----------
+func empezar_encargo(id: String) -> void:
+	if Estado.partida.encargos.has(id) or id in Estado.partida.encargos_hechos:
+		return
+	Estado.partida.encargos[id] = []
+	if Estado.partida.sigue == "":
+		Estado.partida.sigue = id
+	var e: Array = ENCARGOS[id]
+	juego.hud.aviso("NUEVO ENCARGO", e[0], e[1])
+	if id != "carta":
+		juego.hud.platica([["", e[5]]])
+
+func hechos(id: String) -> int:
+	return ENCARGOS[id][3] if id in Estado.partida.encargos_hechos else Estado.partida.encargos.get(id, []).size()
+
+func cumplir(id: String, i: int) -> void:
+	# marca la parte i de un encargo; al completar todas da el premio
+	empezar_encargo(id)
+	var l: Array = Estado.partida.encargos.get(id, [])
+	if i in l.map(func(x): return int(x)):
+		return
+	l.append(i)
+	for q in _lugares:
+		if q.encargo == id and q.i == i:
+			q.hecho = true
+	var e: Array = ENCARGOS[id]
+	juego.hud.xp(45, Estado.ganar_xp(45))
+	Estado.son("f_hallazgo", -5)
+	if l.size() < e[3]:
+		juego.hud.aviso_corto("%s   %d / %d" % [e[0], l.size(), e[3]])
+		juego.guardar()
+		return
+	Estado.partida.encargos.erase(id)
+	Estado.partida.encargos_hechos.append(id)
+	match id:
+		"tomas": Estado.partida.equipo.append("arco_guia")
+		"leyendas": Estado.partida.equipo.append("manto")
+		"agua": Estado.partida.equipo.append("raiz")
+		"carta": Estado.ganar_xp(105)
+	Estado.partida.puntos += 1
+	juego.hud.aviso("ENCARGO CUMPLIDO", e[0], e[1])
+	juego.hud.aviso("RECOMPENSA", e[4], "upgrade")
+	if id == "radio":
+		juego.hud.platica([["Inés", "Puedo ver el valle entero. Es... es como en las fotos de mi mamá."], ["Inés", "Te voy marcando las manadas en el mapa."]])
+	if Estado.partida.sigue == id:
+		Estado.partida.sigue = ""
+		for k in Estado.partida.encargos:
+			Estado.partida.sigue = k
+			break
+	Estado.cambio.emit()
+	juego.guardar()
+
+func _hecho(id: String, i: int) -> bool:
+	return id in Estado.partida.encargos_hechos or i in Estado.partida.encargos.get(id, []).map(func(x): return int(x))
+
+func _lugar(id: String, i: int, p: Vector3, texto: String, usar: Callable, radio := 2.6) -> Dictionary:
+	var q := {"encargo": id, "i": i, "pos": p, "hecho": _hecho(id, i), "ser": null, "animal": null}
+	if not q.hecho and texto != "":
+		var u := {"pos": p, "radio": radio, "texto": texto, "activo": true}
+		u["usar"] = func():
+			juego.interactivos.erase(u)
+			usar.call(q)
+		juego.interactivos.append(u)
+	_lugares.append(q)
+	return q
+
+func _luz(p: Vector3, c: Color, e: float, r: float) -> OmniLight3D:
+	var l := OmniLight3D.new()
+	l.light_color = c
+	l.light_energy = e
+	l.omni_range = r
+	juego.add_child(l)
+	l.global_position = p
+	return l
+
+func _poner_encargos() -> void:
+	var m = juego.mundo
+	# el camino de Tomás, hacia el oeste
+	var ct := [m.seco(-95, 70), m.seco(-165, 40), m.seco(-235, 85), m.seco(-255, 15)]
+	for i in 4:
+		var p: Vector3 = ct[i]
+		var o: Node3D = Modelo.objeto(juego, [["rama"], ["fogata_piedras"], ["tronco"], ["lona", "palos"]][i])
+		o.global_position = p + Vector3(0, 0.02, 0) + (Vector3(1.4, 0, -1.0) if i == 3 else Vector3.ZERO)
+		var luz := _luz(p + Vector3(0, 0.7, 0), Color(1, 0.8, 0.45), 0.8 if not _hecho("tomas", i) else 0.0, 3.0)
+		_lugar("tomas", i, p, ["Examinar la cuerda", "Examinar la fogata", "Leer la marca", "Acercarte"][i], func(_q):
+			luz.light_energy = 0.0
+			Estado.partida.notas.append("tomas%d" % (i + 1))
+			juego.hud.leer(NOTAS["tomas%d" % (i + 1)][0], NOTAS["tomas%d" % (i + 1)][1])
+			cumplir("tomas", i))
+	# antenas repetidoras
+	var ca := [m.seco(-330, -240), m.seco(370, -170), m.seco(-190, 330)]
+	for i in 3:
+		var p: Vector3 = ca[i]
+		var a := Modelo.objeto(juego, ["antena"], true)
+		a.global_position = p + Vector3(1.6, -0.2, 0)
+		var on := _hecho("radio", i)
+		var luz := _luz(p + Vector3(1.6, 8.6, 0), Color(1, 0.25, 0.15) if not on else Color(0.4, 1, 0.6), 3.0, 14.0)
+		_lugar("radio", i, p, "Encender la antena", func(_q):
+			luz.light_color = Color(0.4, 1, 0.6)
+			Estado.son("radio", -2)
+			revelar(p, 250.0)
+			juego.hud.platica([["Inés", ["¡Te veo! Bueno, veo un puntito verde. Hola, puntito.", "Mi mamá subió esa antena sola. Tenía miedo a las alturas.", "Desde ahí se escucha el río. Déjame oírlo un momento."][i]]])
+			cumplir("radio", i), 3.4)
+	# barriles que gotean
+	var cb := [Vector2(125, 110), Vector2(190, 330), Vector2(330, 120), Vector2(70, 250)]
+	for i in 4:
+		var p: Vector3 = _orilla_cerca(cb[i])
+		var ba := Modelo.objeto(juego, ["barril"], true)
+		ba.global_position = p + Vector3(0, 0.25, 0)
+		ba.rotation = Vector3(PI / 2, i * 1.3, 0)
+		var luz := _luz(p + Vector3(0, 0.8, 0), Color(0.6, 0.2, 1.0), 2.5 if not _hecho("agua", i) else 0.0, 7.0)
+		_lugar("agua", i, p, "Cerrar el barril", func(_q):
+			luz.light_energy = 0.0
+			ba.rotation = Vector3(0, i * 1.3, 0)
+			ba.global_position = p
+			Estado.son("clava1", -2)
+			cumplir("agua", i))
+	# animales atrapados
+	var cj := [["cria", m.seco(40, -215)], ["ocelote", m.seco(-120, -190)], ["cria_carpincho", m.seco(-70, 170)], ["jaguar", m.seco(-280, -90)]]
+	for i in 4:
+		var p: Vector3 = cj[i][1]
+		if not _hecho("trampas", i):
+			Modelo.objeto(juego, ["trampa"]).global_position = p + Vector3(0, 0.03, 0)
+		var q := _lugar("trampas", i, p, "Liberar", func(q):
+			if q.animal:
+				q.animal.fijo = false
+				q.animal.t = q.animal.t.duplicate()
+				q.animal.t.erase("dano")
+				q.animal.estado = "huye"
+				q.animal._espera = 4.0
+				var a = q.animal
+				get_tree().create_timer(14.0, false).timeout.connect(func():
+					if is_instance_valid(a) and a in juego.animales and a.estado != "muerto":
+						juego.quitar_animal(a))
+			Estado.son("clava", -2)
+			if i == 3:
+				juego.hud.decir("Me miró. No atacó. Creo que entendió.", 5)
+			cumplir("trampas", i))
+		q.que = cj[i][0]
+	# leyendas
+	var cl := [["corona", m.seco(-375, -40)], ["sombra", m.seco(-110, 385)], ["abuelo", _orilla_cerca(Vector2(-300, 165))]]
+	for i in 3:
+		var q := _lugar("leyendas", i, cl[i][1], "", Callable())
+		if not q.hecho:
+			q.ser = juego.manadas.agregar(cl[i][0], cl[i][1])
+			q.ser.unico = true
+
+func _orilla_cerca(c: Vector2) -> Vector3:
+	var m = juego.mundo
+	for k in 900:
+		var a := k * 2.4
+		var r := sqrt(k) * 4.0
+		var h: float = m.altura(c.x + cos(a) * r, c.y + sin(a) * r)
+		if h > 0.3 and h < 0.8:
+			return Vector3(c.x + cos(a) * r, h, c.y + sin(a) * r)
+	return m.suelo(c.x, c.y)
+
+func _leyenda(a) -> void:
+	cumplir("leyendas", ["corona", "sombra", "abuelo"].find(a.tipo))
+	juego.hud.aviso("LEYENDA", a.t.nombre, "tiger-head")
+
+func _ver_encargos(j: Vector3) -> void:
+	for q in _lugares:
+		if q.hecho or q.encargo != "trampas":
+			continue
+		var d: float = q.pos.distance_to(j)
+		if q.animal == null and d < 46.0:
+			q.animal = juego.crear_animal(q.que, q.pos)
+			q.animal.fijo = true
+			q.animal.casa = q.pos
+			q.animal.animar("attack", 0.45)
+		elif q.animal != null and d > 70.0:
+			juego.quitar_animal(q.animal)
+			q.animal = null
+		if d < 15.0 and not Estado.partida.encargos.has("trampas") and paso() > 2:
+			empezar_encargo("trampas")
+	if Engine.get_process_frames() % 40 == 0:
+		revelar(j, 62.0)
+
+# ---------- mapa que se va descubriendo ----------
+const LADO_MAPA := 32
+var _desc := {}
+var tex_niebla: ImageTexture
+
+func revelar(p: Vector3, radio: float) -> void:
+	if _desc.is_empty():
+		for k in Estado.partida.descubierto:
+			_desc[int(k)] = true
+	var nuevo := tex_niebla == null
+	var c := TAM_MAPA / LADO_MAPA
+	for j in LADO_MAPA:
+		for i in LADO_MAPA:
+			var k := j * LADO_MAPA + i
+			if not _desc.has(k) and Vector2((i + 0.5) * c - 512 - p.x, (j + 0.5) * c - 512 - p.z).length() < radio:
+				_desc[k] = true
+				Estado.partida.descubierto.append(k)
+				nuevo = true
+	if nuevo:
+		var im := Image.create(LADO_MAPA, LADO_MAPA, false, Image.FORMAT_RGBA8)
+		for k in LADO_MAPA * LADO_MAPA:
+			im.set_pixel(k % LADO_MAPA, k / LADO_MAPA, Color(0.05, 0.045, 0.035, 0.0 if _desc.has(k) else 0.94))
+		tex_niebla = ImageTexture.create_from_image(im)
+const TAM_MAPA := 1024.0

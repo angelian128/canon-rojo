@@ -36,6 +36,12 @@ var _lado := 0.55
 var _dist := 2.9
 var _alto := 1.55
 var _cansado := false
+var tension := 0.0     # qué tan tensado está el arco, 0 a 1
+var remate := false    # el tercer golpe seguido del machete pega más
+var _furia := 0.0      # tras una esquiva perfecta
+var _t_combo := 0.0
+var _mirada
+var _pies
 
 func _ready() -> void:
 	floor_max_angle = deg_to_rad(50)
@@ -52,6 +58,15 @@ func _ready() -> void:
 	_m = Modelo.cazador()
 	cuerpo.add_child(_m.raiz)
 	_m.raiz.rotation.y = PI
+	var sk: Skeleton3D = _m.raiz.find_children("*", "Skeleton3D", true, false)[0]
+	if not Estado.movil:
+		_pies = load("res://scripts/pies.gd").new()
+		_pies.mundo = mundo
+		sk.add_child(_pies)
+	_mirada = load("res://scripts/mirada.gd").new()
+	_mirada.tope = 0.95
+	sk.add_child(_mirada)
+	_mirada.preparar(["neck", "head"])
 	_pivote = Node3D.new()
 	_pivote.top_level = true
 	add_child(_pivote)
@@ -90,6 +105,11 @@ func ruido() -> float:
 		r *= 0.8
 	if Estado.tiene("silencio"):
 		r *= 0.65
+	if Estado.lleva("botas"):
+		r *= 0.8
+	if "trampas" in Estado.partida.encargos_hechos:
+		r *= 0.88
+	r *= 1.0 - 0.3 * juego.lluvia
 	return r
 
 func _anima(c: String, vel := 1.0, mezcla := 0.18) -> void:
@@ -107,10 +127,25 @@ func _accionar(c: String, seg: float, vel: float) -> void:
 func _unhandled_input(e: InputEvent) -> void:
 	if e is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		var s: float = 0.0006 + 0.000040 * Estado.config.sensibilidad
-		if apuntando:
-			s *= 0.6
-		giro -= e.relative.x * s
-		alza = clampf(alza - e.relative.y * s * (-1.0 if Estado.config.invertir else 1.0), -1.25, 0.85)
+		girar(e.relative, s)
+
+func temblar(x: float) -> void:
+	if Estado.config.temblor:
+		temblor = maxf(temblor, x)
+
+func usar_furia() -> float:
+	var x := 1.5 if _furia > 0 else 1.0
+	_furia = 0.0
+	return x
+
+func tocar_camara(rel: Vector2) -> void:
+	girar(rel, 0.0026 + 0.00007 * Estado.config.sensibilidad)
+
+func girar(rel: Vector2, s: float) -> void:
+	if apuntando:
+		s *= 0.6
+	giro -= rel.x * s
+	alza = clampf(alza - rel.y * s * (-1.0 if Estado.config.invertir else 1.0), -1.25, 0.85)
 
 func mirar_a(p: Vector3) -> void:
 	var d := p - (global_position + Vector3(0, 1.5, 0))
@@ -121,6 +156,8 @@ func _physics_process(d: float) -> void:
 	_enfria -= d
 	_accion -= d
 	_sin_dano -= d
+	_furia -= d
+	_t_combo -= d
 	if muerto:
 		velocity.y -= 19.0 * d
 		velocity.x = 0
@@ -165,8 +202,8 @@ func _physics_process(d: float) -> void:
 	energia = clampf(energia + (-gasto if gasto > 0 else 17.0) * d, 0, 100)
 	var firme := is_on_floor()
 	var ace := 11.0 if (firme or nadando) else 2.0
+	_esquiva -= d
 	if _esquiva > 0:
-		_esquiva -= d
 		velocity.x = _dir_esq.x * 9.5
 		velocity.z = _dir_esq.z * 9.5
 	else:
@@ -198,6 +235,10 @@ func _physics_process(d: float) -> void:
 		global_position.y = suelo + 0.1
 	global_position.x = clampf(global_position.x, -495, 495)
 	global_position.z = clampf(global_position.z, -495, 495)
+	var tensa := apuntando and _enfria <= 0
+	if tensa and tension == 0.0:
+		Estado.son("tensa", -12)
+	tension = minf(tension + d / (0.42 if Estado.tiene("tensado") else 0.7) / Engine.time_scale, 1.0) if tensa else 0.0
 	if Estado.tiene("sangre"):
 		vida = minf(vida + 2.2 * d, Estado.vida_max())
 	if libre:
@@ -212,8 +253,28 @@ func _physics_process(d: float) -> void:
 	elif plano > 0.4:
 		cuerpo.rotation.y = lerp_angle(cuerpo.rotation.y, atan2(-velocity.x, -velocity.z), minf(10 * d, 1))
 	_poner_clip(plano)
+	if _pies:
+		_pies.activo = firme and plano < 1.0 and not nadando and _accion <= 0
+	_mirar(d)
 	_pasos(d, plano)
 	_camara(d)
+
+func _mirar(_d: float) -> void:
+	# la cabeza va hacia lo que importa: el animal que lo nota, el objeto a la mano o hacia donde apunta la cámara
+	var m = null
+	if not apuntando and _accion <= 0 and not nadando:
+		var mejor := 16.0
+		for a in juego.animales:
+			if a.vivo() and a.estado in ["alerta", "persigue", "ataca", "caza"]:
+				var x: float = a.global_position.distance_to(global_position)
+				if x < mejor:
+					mejor = x
+					m = a.centro()
+		if m == null and juego.cerca != null:
+			m = juego.cerca.pos + Vector3(0, 0.3, 0)
+		if m == null:
+			m = cam.global_position - cam.global_basis.z * 14.0
+	_mirada.meta = m
 
 func _poner_clip(plano: float) -> void:
 	if _accion > 0:
@@ -263,11 +324,15 @@ func _armas(_d: float) -> void:
 		if arma == 0 and Input.is_action_just_pressed("atacar"):
 			if energia < 8:
 				return
-			_enfria = 0.52
+			_combo = _combo + 1 if _t_combo > 0 else 1
+			remate = _combo == 3
+			_enfria = 0.72 if remate else 0.5
+			_t_combo = 1.1
 			energia -= 8
-			_pega = 0.2
-			_combo += 1
-			_accionar("attack", 0.5, 1.9)
+			_pega = 0.3 if remate else 0.2
+			_accionar("attack", 0.66 if remate else 0.5, 1.45 if remate else 1.9)
+			if remate:
+				_combo = 0
 			agachado = false
 			Estado.son("tajo", -6)
 			if plano_dir() < 0.4:
@@ -275,13 +340,14 @@ func _armas(_d: float) -> void:
 		elif arma == 1:
 			if Estado.partida.inv.flechas <= 0:
 				if Input.is_action_just_pressed("atacar"):
-					juego.hud.aviso_corto("Sin flechas. Fabrica más con madera y piedra (Tab)")
+					juego.hud.aviso_corto("Sin flechas. Fabrica más con madera y piedra")
 					Estado.son("no", -8)
 				return
 			_enfria = 0.85 * (0.6 if Estado.tiene("tensado") else 1.0)
 			cuerpo.rotation.y = giro
 			_accionar("shoot", 0.35, 1.2)
 			juego.disparar()
+			tension = 0.0
 
 func plano_dir() -> float:
 	return Vector2(velocity.x, velocity.z).length()
@@ -307,12 +373,23 @@ func _camara(d: float) -> void:
 	else:
 		cam.position.y = lerpf(cam.position.y, 0.0, minf(10 * real, 1))
 
+func golpe_de(quien, cuanto: float) -> void:
+	if _sin_dano > 0.02 and _sin_dano <= 0.4 and _esquiva > -0.1 and not muerto and libre:
+		# esquivó justo a tiempo
+		_furia = 4.0
+		energia = minf(energia + 25.0, 100.0)
+		juego.camara_lenta(700)
+		juego.hud.aviso_corto("¡Esquiva perfecta! Tu siguiente golpe pega más")
+		Estado.son("perfecta", -3)
+		return
+	danar(cuanto, quien.global_position)
+
 func danar(cuanto: float, desde: Vector3) -> void:
 	if muerto or _sin_dano > 0 or not libre:
 		return
-	vida -= cuanto
+	vida -= cuanto * (0.8 if Estado.lleva("peto") else 1.0) * (0.88 if Estado.lleva("manto") else 1.0)
 	_sin_dano = 0.35
-	temblor = 1.0
+	temblar(1.0)
 	Estado.son("carne", -2)
 	juego.hud.herir(desde)
 	var e := global_position - desde

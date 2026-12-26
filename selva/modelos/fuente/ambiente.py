@@ -32,3 +32,25 @@ out('grunido',growl(.9,95,70,.45)); out('grunido1',growl(1.2,80,55,.5)); out('ru
 def hum(d,f):
     t=np.arange(int(d*R))/R; return (np.sin(2*np.pi*f*t)+.6*np.sin(2*np.pi*f*1.5*t)+.4*np.sin(2*np.pi*f*2.01*t))*np.interp(t,[0,.25,d],[0,1,0])
 out('instinto',hum(1.6,110)+.3*np.pad(hum(1.0,880),(int(.1*R),int(.5*R)))[:int(1.6*R)])
+
+# --- fauna chica, combate y radio ---
+def T(d): return np.arange(int(d*R))/R
+def junta(l,d):
+    s=np.zeros(int(d*R))
+    for t,x,v in l: i=int(t*R); k=min(len(x),len(s)-i); s[i:i+k]+=x[:k]*v
+    return s
+def graz(d,f0,f1,asp,seed=0):
+    t=T(d); f=np.interp(t,[0,d*.25,d],[f0*.8,f0,f1])*(1+.06*np.sin(2*np.pi*63*t)); p=2*np.pi*np.cumsum(f)/R; x=sum(np.sin(k*p)*w for k,w in((1,.5),(2,1),(3,.8),(4,.5),(5,.35),(7,.2))); n=noise(len(t),900,5200)
+    return np.tanh(1.8*(x*.5*(1+asp*np.sin(2*np.pi*112*t))+n*asp*.7))*np.interp(t,[0,.02,d*.7,d],[0,1,.8,0])
+out('guacamaya',junta([(0,graz(.34,820,610,.55),1),(.42,graz(.42,900,560,.6),.9)],.95)); out('guacamaya1',junta([(0,graz(.28,760,690,.5),1),(.31,graz(.25,880,640,.6),.8),(.62,graz(.4,840,520,.6),.9)],1.1))
+out('tucan',junta([(i*.42,graz(.19,430,470,.35),1-.08*i) for i in range(5)],2.2))
+def aull(d,f):
+    t=T(d); g=np.interp(t,[0,d*.2,d*.6,d],[f*.6,f,f*1.15,f*.55])*(1+.03*np.sin(2*np.pi*7*t)); p=2*np.pi*np.cumsum(g)/R; x=sum(np.sin(k*p)*np.exp(-((k*f-760)/520)**2) for k in range(1,14)); return np.tanh(1.5*(x+noise(len(t),350,1300)*.8))*np.interp(t,[0,.12*d,.75*d,d],[0,1,.85,0])
+out('mono',junta([(0,aull(.34,250),.6),(.3,aull(1.5,190),1),(1.7,aull(.9,170),.7)],2.7)); out('mono1',junta([(i*.21,aull(.17,420+30*i),1) for i in range(5)],1.2))
+out('rana',junta([(i*.17,np.sin(2*np.pi*(620+140*np.sin(2*np.pi*31*T(.11)))*T(.11))*np.hanning(len(T(.11))),1) for i in range(3)],.6))
+def aleteo(n,p): return junta([(i*p,noise(int(.11*R),180,1900)*np.hanning(int(.11*R))**.7,1-.05*i) for i in range(n)],n*p+.2)
+out('alas',aleteo(9,.085)); t=T(.7); out('chapoteo',noise(len(t),300,4200)*np.exp(-t*7)+.5*np.sin(2*np.pi*(180+260*t)*t)*np.exp(-t*9))
+t=T(.32); out('aviso',(np.sin(2*np.pi*1480*t)+.6*np.sin(2*np.pi*2220*t))*np.exp(-t*13)*np.minimum(1,t*200)+noise(len(t),2500,9000)*np.exp(-t*30)*.5)
+t=T(.8); out('perfecta',noise(len(t),200,3200)*np.interp(t,[0,.12,.8],[0,1,0])*.7+np.sin(2*np.pi*np.cumsum(np.interp(t,[0,.8],[1250,310]))/R)*np.exp(-t*4)*.6)
+t=T(.5); out('tensa',noise(len(t),160,1300)*(.5+.5*np.sign(np.sin(2*np.pi*(26+60*t)*t)))*np.interp(t,[0,.1,.5],[0,1,0]))
+t=T(.7); out('radio',noise(len(t),500,3600)*np.interp(t,[0,.03,.45,.7],[0,.8,.5,0])*.5+np.sin(2*np.pi*930*t)*((t<.09)|((t>.16)&(t<.25)))*.5)

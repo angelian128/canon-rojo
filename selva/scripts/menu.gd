@@ -10,6 +10,7 @@ func _ready() -> void:
 	super()
 	Entrada.preparar()
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	Input.emulate_mouse_from_touch = true
 	get_tree().paused = false
 	Estado.musica("tema")
 	Estado.ambiente({"selva_dia": 0.35, "selva_noche": 0.0, "agua": 0.25})
@@ -29,6 +30,12 @@ func _process(d: float) -> void:
 			var f := _destino
 			_destino = Callable()
 			f.call()
+
+func _input(e: InputEvent) -> void:
+	if e is InputEventScreenTouch:
+		Estado.tactil = true
+	elif e is InputEventKey or e is InputEventJoypadButton or (e is InputEventMouseButton and e.device != InputEvent.DEVICE_ID_EMULATION):
+		Estado.tactil = false
 
 func _ir(f: Callable) -> void:
 	if not _destino.is_valid():
@@ -65,16 +72,19 @@ func _draw() -> void:
 		items.append(["continuar", "CONTINUAR", _ir.bind(_jugar.bind(false))])
 	items.append(["nueva", "NUEVA PARTIDA", _ir.bind(_jugar.bind(true))])
 	items.append(["config", "CONFIGURACIÓN", func(): panel.abrir("GRÁFICOS")])
-	items.append(["salir", "SALIR", func(): get_tree().quit()])
+	if not OS.has_feature("web"):
+		items.append(["salir", "SALIR", func(): get_tree().quit()])
+	var alto := 74.0 if Estado.tactil else 56.0
+	y -= (alto - 56.0) * 1.5
 	for it in items:
-		var s := zona(Rect2(80, y - 40, 500, 54), it[0], it[2])
+		var s := zona(Rect2(80, y - 12 - alto / 2, 500, alto - 2), it[0], it[2])
 		if s:
 			imagen("linea.png", Rect2(100, y + 6, 480, 24), Color(0.95, 0.76, 0.3))
 			rombo(Vector2(86, y - 12), 8 + sin(reloj * 4), Color(0.95, 0.76, 0.3))
 		texto(Vector2(112, y + 2), it[1], 38, Color(0, 0, 0, 0.6), "rajdhani-700", 0, 0, 3)
 		texto(Vector2(110, y), it[1], 38, Color(0.95, 0.76, 0.3) if s else Color(0.96, 0.94, 0.9), "rajdhani-700", 0, 0, 3)
-		y += 56
-	texto(Vector2(1870, 1046), "Versión 0.2", 20, Color(1, 1, 1, 0.55), "barlow-400", 2)
+		y += alto
+	texto(Vector2(1870, 1046), "Versión 0.4", 20, Color(1, 1, 1, 0.55), "barlow-400", 2)
 	if _salida > 0:
 		todo(Color(0, 0, 0, minf(_salida, 1)))
 		texto(Vector2(960, 560), "Cargando la selva...", 34, Color(1, 1, 1, minf(_salida, 1)), "rajdhani-500", 1, 0, 3)

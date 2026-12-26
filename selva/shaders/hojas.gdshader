@@ -1,6 +1,7 @@
 shader_type spatial;
 render_mode cull_disabled, depth_prepass_alpha, diffuse_lambert_wrap;
 uniform sampler2D tex : source_color, repeat_disable, filter_linear_mipmap_anisotropic;
+global uniform float lluvia;
 uniform vec4 tinte : source_color = vec4(1.0);
 uniform float viento = 1.0;
 uniform float luz = 0.0;
@@ -25,7 +26,8 @@ void fragment() {
 	c = mix(c, vec3(dot(c, vec3(0.45))) * vec3(1.25, 0.45, 1.75), cont * 0.5);
 	ALBEDO = c;
 	if (copa > 0.5) { NORMAL = FRONT_FACING ? NORMAL : -NORMAL; }
-	ROUGHNESS = 0.72; SPECULAR = 0.25;
-	BACKLIGHT = c * 0.75;
+	ROUGHNESS = mix(0.6, 0.28, lluvia); SPECULAR = 0.35;
+	// la luz atraviesa la hoja y sale más amarilla
+	BACKLIGHT = c * vec3(1.25, 1.2, 0.45); AO = mix(1.0, smoothstep(0.1, 0.85, COLOR.r), copa * 0.8); AO_LIGHT_AFFECT = 0.2;
 	EMISSION = c * luz * vec3(0.8, 0.3, 1.4) + c * cont * vec3(0.10, 0.0, 0.22);
 }
