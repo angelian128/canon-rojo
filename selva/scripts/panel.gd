@@ -36,6 +36,7 @@ var _fila := ""
 var _chispa := 0.0
 var _al_final := []
 var _lista := "ENCARGOS"
+var _dijo := ["", 0.0, true]  # qué pasó al tocar una receta
 
 func _ajustes(op: String) -> Array:
 	# en el navegador no se muestran los ajustes que no hacen nada ahí
@@ -84,6 +85,7 @@ func _process(d: float) -> void:
 	super(d)
 	_abre = minf(_abre + d * 5, 1)
 	_chispa = maxf(0, _chispa - d * 1.4)
+	_dijo[1] -= d
 
 func _unhandled_input(e: InputEvent) -> void:
 	if not visible:
@@ -300,6 +302,23 @@ func _constelacion() -> void:
 	_al_final.append(func(): tecla(Vector2(1640, 1018), "Enter", "Aprender"))
 
 # ---------- inventario ----------
+func _fabrica(r: Array) -> void:
+	if r[1] == 0 and Estado.lleva(r[0]):
+		_dijo = ["Ya lo llevas puesto", 3.0, true]
+		return
+	if Estado.fabricar(r):
+		_dijo = ["Listo: %s%s" % [r[2], " x%d" % r[1] if r[1] > 1 else ""], 4.0, true]
+		if juego.historia.pide() == "curar" and r[0] == "vendas":
+			_dijo[0] = "Venda lista. Cierra y toca la cruz para usarla" if Estado.tactil else "Venda lista. Cierra y presiona H para usarla"
+		return
+	var l := []
+	for k in r[4]:
+		var n: int = r[4][k] - Estado.partida.inv.get(k, 0)
+		if n > 0:
+			l.append("%d de %s" % [n, Estado.RECURSOS[k][0].to_lower()])
+	var fin: String = l.pop_back()
+	_dijo = ["Te falta: " + (", ".join(l) + " y " if not l.is_empty() else "") + fin, 4.0, false]
+
 func _inventario() -> void:
 	texto(Vector2(90, 190), "MOCHILA", 33, ORO, "rajdhani-700", 0, 0, 3)
 	var i := 0
@@ -318,8 +337,11 @@ func _inventario() -> void:
 	for r in Estado.RECETAS:
 		var ok: bool = Estado.puede_fabricar(r)
 		var ya: bool = r[1] == 0 and Estado.lleva(r[0])
-		var s := zona(Rect2(1000, y, 850, 88), "r_" + r[0], func(): Estado.fabricar(r))
+		var s := zona(Rect2(1000, y, 850, 88), "r_" + r[0], _fabrica.bind(r))
 		imagen("fila.png", Rect2(1000, y, 850, 88), (Color(0.52, 0.33, 0.19) if s else Color(0.19, 0.13, 0.09)) if ok else (Color(0.13, 0.15, 0.10) if ya else Color(0.09, 0.07, 0.055)))
+		if juego.historia.pide() == r[0]:
+			# lo que pide la misión
+			draw_rect(Rect2(1004, y + 4, 842, 80), Color(ORO, 0.55 + 0.35 * sin(reloj * 5)), false, 3.0)
 		icono(r[3], Vector2(1052, y + 44), 60, ORO if ya else (HUESO if ok else APAGADO.darkened(0.35)))
 		texto(Vector2(1102, y + 38), "%s%s" % [r[2], "  x%d" % r[1] if r[1] > 1 else ""], 29, HUESO if ok or ya else APAGADO)
 		texto(Vector2(1102, y + 68), r[5], 21, Color(0.8, 0.76, 0.68) if ok or ya else APAGADO.darkened(0.2), "barlow-400")
@@ -346,6 +368,8 @@ func _inventario() -> void:
 			texto(Vector2(x2 + 56, 920), g[0], 21, HUESO)
 			texto(Vector2(x2 + 56, 946), g[2], 19, APAGADO, "barlow-400")
 		x2 += 285
+	if _dijo[1] > 0:
+		_al_final.append(func(): texto(Vector2(960, 1046), _dijo[0], 29, Color(ORO if _dijo[2] else Color(1.0, 0.5, 0.38), clampf(_dijo[1] * 2, 0, 1)), "rajdhani-700", 1))
 	_al_final.append(func(): tecla(Vector2(1590, 1018), "Enter", "Fabricar"))
 
 # ---------- mapa ----------
@@ -442,7 +466,7 @@ func _misiones() -> void:
 	imagen("brocha.png", Rect2(70, 150, 780, 130), Color(0.32, 0.29, 0.26))
 	texto(Vector2(110, 236), p[0], 37, HUESO, "rajdhani-700", 0, 0, 2)
 	rombo(Vector2(114, 326), 9, ORO)
-	parrafo(Vector2(140, 338), p[1], 700, 32, HUESO, "barlow-500")
+	parrafo(Vector2(140, 338), juego.historia.tarea()[0], 700, 32, HUESO, "barlow-500")
 	var y := 430.0
 	texto(Vector2(100, y), "Nivel %d" % Estado.partida.nivel, 30, ORO)
 	draw_rect(Rect2(230, y - 16, 500, 10), Color(1, 1, 1, 0.12))
@@ -557,7 +581,7 @@ func _bestiario() -> void:
 	texto(Vector2(1070, 236), t.nombre.to_upper(), 46, HUESO, "rajdhani-700", 0, 0, 3)
 	parrafo(Vector2(1070, 340), info[ver][1], 720, 30, HUESO)
 	var y := 520.0
-	for q in [["Vida", t.vida / 900.0 if ver == "alfa" else t.vida / 380.0], ["Fuerza", t.get("dano", 0.0) / 32.0], ["Velocidad", t.corre / 10.5], ["Vista", minf(t.ve / 30.0, 1)]]:
+	for q in [["Vida", t.vida / 1000.0 if ver == "alfa" else t.vida / 600.0], ["Fuerza", t.get("dano", 0.0) / 32.0], ["Velocidad", t.corre / 10.5], ["Vista", minf(t.ve / 30.0, 1)]]:
 		texto(Vector2(1070, y), q[0], 28, Color(0.8, 0.76, 0.68))
 		for k in 10:
 			draw_rect(Rect2(1250 + k * 46, y - 18, 38, 14), (Color(0.7, 0.4, 1.0) if mu else ORO) if k < int(ceil(q[1] * 10)) else Color(1, 1, 1, 0.1))

@@ -2,25 +2,25 @@ extends Node3D
 # Animales normales y mutantes. Caminan sobre el terreno sin usar el motor de física.
 
 const TIPOS := {
-	"venado": {"modelo": "venado", "pelo": 1.0, "nombre": "Venado", "vida": 40.0, "anda": 1.0, "corre": 9.5, "vel_c": [0.66, 2.0], "alto": 0.85, "largo": 0.75, "radio": 0.5, "ve": 26.0, "xp": 18, "suelta": {"carne": 2, "cuero": 1}},
-	"carpincho": {"modelo": "carpincho", "pelo": 1.0, "nombre": "Carpincho", "vida": 30.0, "anda": 0.8, "corre": 6.0, "vel_c": [0.33, 1.0], "alto": 0.42, "largo": 0.5, "radio": 0.45, "ve": 17.0, "xp": 12, "suelta": {"carne": 2}},
-	"jaguar": {"modelo": "jaguar", "pelo": 1.0, "nombre": "Jaguar", "vida": 80.0, "anda": 1.2, "corre": 8.2, "vel_c": [0.48, 1.44], "alto": 0.62, "largo": 0.8, "radio": 0.5, "ve": 20.0, "xp": 35, "dano": 14.0, "alcance": 2.0, "suelta": {"cuero": 2, "carne": 1}, "caza": true},
-	"caiman": {"modelo": "caiman", "nombre": "Caimán", "vida": 90.0, "anda": 0.8, "corre": 5.2, "vel_c": [0.6, 2.0], "alto": 0.3, "largo": 1.2, "radio": 0.6, "ve": 13.0, "xp": 35, "dano": 20.0, "alcance": 2.6, "suelta": {"cuero": 3, "carne": 1}, "caza": true, "agua": true},
-	"jaguar_mutante": {"modelo": "jaguar_mutante", "nombre": "Jaguar mutante", "vida": 120.0, "fuerza": 1.7, "anda": 1.4, "corre": 9.0, "vel_c": [0.57, 1.72], "alto": 0.74, "largo": 0.9, "radio": 0.6, "ve": 27.0, "xp": 60, "dano": 19.0, "alcance": 2.3, "suelta": {"muestra": 1, "cuero": 1}, "caza": true, "mutante": true, "luz": 1.05},
-	"cierva": {"modelo": "cierva", "pelo": 1.0, "nombre": "Cierva", "vida": 34.0, "anda": 1.0, "corre": 9.6, "vel_c": [0.66, 2.0], "alto": 0.82, "largo": 0.72, "radio": 0.5, "ve": 28.0, "xp": 16, "suelta": {"carne": 2, "cuero": 1}, "familia": "venado"},
-	"cria": {"modelo": "cierva", "pelo": 1.0, "nombre": "Cervatillo", "vida": 16.0, "anda": 0.9, "corre": 8.6, "vel_c": [0.42, 1.25], "alto": 0.5, "largo": 0.42, "radio": 0.36, "ve": 24.0, "xp": 3, "suelta": {"carne": 1}, "esc": 0.6, "familia": "venado"},
-	"cria_carpincho": {"modelo": "carpincho", "pelo": 1.0, "nombre": "Cría de carpincho", "vida": 12.0, "anda": 0.8, "corre": 5.6, "vel_c": [0.17, 0.55], "alto": 0.22, "largo": 0.26, "radio": 0.3, "ve": 15.0, "xp": 3, "suelta": {"carne": 1}, "esc": 0.5, "familia": "carpincho"},
-	"pecari": {"modelo": "pecari", "pelo": 1.0, "nombre": "Pecarí", "vida": 38.0, "anda": 1.0, "corre": 7.2, "vel_c": [0.33, 1.0], "alto": 0.42, "largo": 0.5, "radio": 0.42, "ve": 16.0, "xp": 16, "suelta": {"carne": 2, "cuero": 1}, "esc": 0.9},
-	"tapir": {"modelo": "tapir", "pelo": 0.6, "nombre": "Tapir", "vida": 110.0, "anda": 0.9, "corre": 6.8, "vel_c": [0.55, 1.65], "alto": 0.78, "largo": 0.85, "radio": 0.72, "ve": 18.0, "xp": 34, "suelta": {"carne": 4, "cuero": 3}, "esc": 1.62},
-	"pantera": {"modelo": "jaguar", "piel": "pantera", "pelo": 1.0, "nombre": "Pantera", "vida": 95.0, "anda": 1.2, "corre": 8.6, "vel_c": [0.5, 1.5], "alto": 0.65, "largo": 0.84, "radio": 0.5, "ve": 23.0, "xp": 45, "dano": 16.0, "alcance": 2.1, "suelta": {"cuero": 3, "carne": 1}, "caza": true, "esc": 1.05},
-	"ocelote": {"modelo": "jaguar", "piel": "ocelote", "pelo": 1.0, "nombre": "Ocelote", "vida": 30.0, "anda": 1.0, "corre": 8.8, "vel_c": [0.29, 0.86], "alto": 0.36, "largo": 0.48, "radio": 0.34, "ve": 25.0, "xp": 20, "suelta": {"cuero": 1}, "esc": 0.6},
-	"ciervo_mutante": {"modelo": "venado", "piel": "ciervo_mutante", "nombre": "Ciervo de cristal", "vida": 85.0, "fuerza": 1.5, "anda": 1.2, "corre": 9.8, "vel_c": [0.76, 2.3], "alto": 0.98, "largo": 0.85, "radio": 0.55, "ve": 25.0, "xp": 48, "dano": 15.0, "alcance": 2.2, "suelta": {"muestra": 1, "cuero": 1}, "mutante": true, "embiste": true, "esc": 1.15},
-	"tapir_mutante": {"modelo": "tapir", "piel": "tapir_mutante", "nombre": "Tapir coloso", "vida": 300.0, "fuerza": 1.6, "anda": 0.9, "corre": 6.4, "vel_c": [0.75, 2.2], "alto": 1.08, "largo": 1.2, "radio": 1.0, "ve": 17.0, "xp": 110, "dano": 30.0, "alcance": 3.0, "suelta": {"muestra": 2, "cuero": 4}, "mutante": true, "embiste": true, "esc": 2.2},
-	"corona": {"modelo": "venado", "piel": "corona", "pelo": 1.0, "nombre": "Corona, el venado blanco", "vida": 130.0, "anda": 1.1, "corre": 11.0, "vel_c": [0.86, 2.6], "alto": 1.1, "largo": 1.0, "radio": 0.6, "ve": 36.0, "xp": 150, "suelta": {"carne": 4, "cuero": 4}, "esc": 1.3, "leyenda": true, "familia": "venado"},
-	"sombra": {"modelo": "jaguar", "piel": "pantera", "pelo": 1.0, "nombre": "Sombra, la pantera", "vida": 260.0, "anda": 1.3, "corre": 9.6, "vel_c": [0.65, 1.95], "alto": 0.84, "largo": 1.05, "radio": 0.65, "ve": 26.0, "xp": 200, "dano": 24.0, "alcance": 2.6, "suelta": {"cuero": 5}, "caza": true, "esc": 1.36, "leyenda": true, "ojos": Color(1.0, 0.8, 0.2)},
-	"abuelo": {"modelo": "caiman", "nombre": "El Abuelo", "vida": 380.0, "anda": 1.0, "corre": 6.4, "vel_c": [0.95, 3.1], "alto": 0.5, "largo": 1.9, "radio": 0.95, "ve": 17.0, "xp": 220, "dano": 32.0, "alcance": 3.8, "suelta": {"cuero": 7}, "caza": true, "agua": true, "esc": 1.6, "leyenda": true},
-	"caiman_mutante": {"modelo": "caiman_mutante", "nombre": "Caimán mutante", "vida": 170.0, "fuerza": 1.7, "anda": 1.0, "corre": 6.0, "vel_c": [0.8, 2.4], "alto": 0.45, "largo": 1.6, "radio": 0.85, "ve": 18.0, "xp": 75, "dano": 27.0, "alcance": 3.2, "suelta": {"muestra": 2, "cuero": 2}, "caza": true, "agua": true, "mutante": true, "luz": 1.05},
-	"alfa": {"modelo": "alfa", "nombre": "El Primero", "vida": 900.0, "fuerza": 2.4, "anda": 1.8, "corre": 10.0, "vel_c": [1.03, 3.09], "alto": 1.35, "largo": 1.7, "radio": 1.2, "ve": 90.0, "xp": 400, "dano": 30.0, "alcance": 4.0, "suelta": {}, "caza": true, "mutante": true, "ojos": Color(0.6, 0.2, 1.0), "luz": 1.05},
+	"venado": {"modelo": "venado", "pelo": 1.0, "nombre": "Venado", "vida": 90.0, "anda": 1.0, "corre": 9.5, "vel_c": [0.66, 2.0], "alto": 0.85, "largo": 0.75, "radio": 0.5, "ve": 26.0, "xp": 18, "suelta": {"carne": 2, "cuero": 1}},
+	"carpincho": {"modelo": "carpincho", "pelo": 1.0, "nombre": "Carpincho", "vida": 65.0, "anda": 0.8, "corre": 6.0, "vel_c": [0.33, 1.0], "alto": 0.42, "largo": 0.5, "radio": 0.45, "ve": 17.0, "xp": 12, "suelta": {"carne": 2}},
+	"jaguar": {"modelo": "jaguar", "pelo": 1.0, "nombre": "Jaguar", "vida": 190.0, "anda": 1.2, "corre": 8.2, "vel_c": [0.48, 1.44], "alto": 0.62, "largo": 0.8, "radio": 0.5, "ve": 20.0, "xp": 35, "dano": 14.0, "alcance": 2.0, "suelta": {"cuero": 2, "carne": 1}, "caza": true},
+	"caiman": {"modelo": "caiman", "nombre": "Caimán", "vida": 220.0, "anda": 0.8, "corre": 5.2, "vel_c": [0.6, 2.0], "alto": 0.3, "largo": 1.2, "radio": 0.6, "ve": 13.0, "xp": 35, "dano": 20.0, "alcance": 2.6, "suelta": {"cuero": 3, "carne": 1}, "caza": true, "agua": true},
+	"jaguar_mutante": {"modelo": "jaguar_mutante", "nombre": "Jaguar mutante", "vida": 200.0, "fuerza": 1.7, "anda": 1.4, "corre": 9.0, "vel_c": [0.57, 1.72], "alto": 0.74, "largo": 0.9, "radio": 0.6, "ve": 27.0, "xp": 60, "dano": 19.0, "alcance": 2.3, "suelta": {"muestra": 1, "cuero": 1}, "caza": true, "mutante": true, "luz": 1.05},
+	"cierva": {"modelo": "cierva", "pelo": 1.0, "nombre": "Cierva", "vida": 80.0, "anda": 1.0, "corre": 9.6, "vel_c": [0.66, 2.0], "alto": 0.82, "largo": 0.72, "radio": 0.5, "ve": 28.0, "xp": 16, "suelta": {"carne": 2, "cuero": 1}, "familia": "venado"},
+	"cria": {"modelo": "cierva", "pelo": 1.0, "nombre": "Cervatillo", "vida": 30.0, "anda": 0.9, "corre": 8.6, "vel_c": [0.42, 1.25], "alto": 0.5, "largo": 0.42, "radio": 0.36, "ve": 24.0, "xp": 3, "suelta": {"carne": 1}, "esc": 0.6, "familia": "venado"},
+	"cria_carpincho": {"modelo": "carpincho", "pelo": 1.0, "nombre": "Cría de carpincho", "vida": 22.0, "anda": 0.8, "corre": 5.6, "vel_c": [0.17, 0.55], "alto": 0.22, "largo": 0.26, "radio": 0.3, "ve": 15.0, "xp": 3, "suelta": {"carne": 1}, "esc": 0.5, "familia": "carpincho"},
+	"pecari": {"modelo": "pecari", "pelo": 1.0, "nombre": "Pecarí", "vida": 85.0, "anda": 1.0, "corre": 7.2, "vel_c": [0.33, 1.0], "alto": 0.42, "largo": 0.5, "radio": 0.42, "ve": 16.0, "xp": 16, "suelta": {"carne": 2, "cuero": 1}, "esc": 0.9},
+	"tapir": {"modelo": "tapir", "pelo": 0.6, "nombre": "Tapir", "vida": 240.0, "anda": 0.9, "corre": 6.8, "vel_c": [0.55, 1.65], "alto": 0.78, "largo": 0.85, "radio": 0.72, "ve": 18.0, "xp": 34, "suelta": {"carne": 4, "cuero": 3}, "esc": 1.62},
+	"pantera": {"modelo": "jaguar", "piel": "pantera", "pelo": 1.0, "nombre": "Pantera", "vida": 215.0, "anda": 1.2, "corre": 8.6, "vel_c": [0.5, 1.5], "alto": 0.65, "largo": 0.84, "radio": 0.5, "ve": 23.0, "xp": 45, "dano": 16.0, "alcance": 2.1, "suelta": {"cuero": 3, "carne": 1}, "caza": true, "esc": 1.05},
+	"ocelote": {"modelo": "jaguar", "piel": "ocelote", "pelo": 1.0, "nombre": "Ocelote", "vida": 60.0, "anda": 1.0, "corre": 8.8, "vel_c": [0.29, 0.86], "alto": 0.36, "largo": 0.48, "radio": 0.34, "ve": 25.0, "xp": 20, "suelta": {"cuero": 1}, "esc": 0.6},
+	"ciervo_mutante": {"modelo": "venado", "piel": "ciervo_mutante", "nombre": "Ciervo de cristal", "vida": 150.0, "fuerza": 1.5, "anda": 1.2, "corre": 9.8, "vel_c": [0.76, 2.3], "alto": 0.98, "largo": 0.85, "radio": 0.55, "ve": 25.0, "xp": 48, "dano": 15.0, "alcance": 2.2, "suelta": {"muestra": 1, "cuero": 1}, "mutante": true, "embiste": true, "esc": 1.15},
+	"tapir_mutante": {"modelo": "tapir", "piel": "tapir_mutante", "nombre": "Tapir coloso", "vida": 480.0, "fuerza": 1.6, "anda": 0.9, "corre": 6.4, "vel_c": [0.75, 2.2], "alto": 1.08, "largo": 1.2, "radio": 1.0, "ve": 17.0, "xp": 110, "dano": 30.0, "alcance": 3.0, "suelta": {"muestra": 2, "cuero": 4}, "mutante": true, "embiste": true, "esc": 2.2},
+	"corona": {"modelo": "venado", "piel": "corona", "pelo": 1.0, "nombre": "Corona, el venado blanco", "vida": 240.0, "anda": 1.1, "corre": 11.0, "vel_c": [0.86, 2.6], "alto": 1.1, "largo": 1.0, "radio": 0.6, "ve": 36.0, "xp": 150, "suelta": {"carne": 4, "cuero": 4}, "esc": 1.3, "leyenda": true, "familia": "venado"},
+	"sombra": {"modelo": "jaguar", "piel": "pantera", "pelo": 1.0, "nombre": "Sombra, la pantera", "vida": 420.0, "anda": 1.3, "corre": 9.6, "vel_c": [0.65, 1.95], "alto": 0.84, "largo": 1.05, "radio": 0.65, "ve": 26.0, "xp": 200, "dano": 24.0, "alcance": 2.6, "suelta": {"cuero": 5}, "caza": true, "esc": 1.36, "leyenda": true, "ojos": Color(1.0, 0.8, 0.2)},
+	"abuelo": {"modelo": "caiman", "nombre": "El Abuelo", "vida": 600.0, "anda": 1.0, "corre": 6.4, "vel_c": [0.95, 3.1], "alto": 0.5, "largo": 1.9, "radio": 0.95, "ve": 17.0, "xp": 220, "dano": 32.0, "alcance": 3.8, "suelta": {"cuero": 7}, "caza": true, "agua": true, "esc": 1.6, "leyenda": true},
+	"caiman_mutante": {"modelo": "caiman_mutante", "nombre": "Caimán mutante", "vida": 290.0, "fuerza": 1.7, "anda": 1.0, "corre": 6.0, "vel_c": [0.8, 2.4], "alto": 0.45, "largo": 1.6, "radio": 0.85, "ve": 18.0, "xp": 75, "dano": 27.0, "alcance": 3.2, "suelta": {"muestra": 2, "cuero": 2}, "caza": true, "agua": true, "mutante": true, "luz": 1.05},
+	"alfa": {"modelo": "alfa", "nombre": "El Primero", "vida": 1000.0, "fuerza": 2.4, "anda": 1.8, "corre": 10.0, "vel_c": [1.03, 3.09], "alto": 1.35, "largo": 1.7, "radio": 1.2, "ve": 90.0, "xp": 400, "dano": 30.0, "alcance": 4.0, "suelta": {}, "caza": true, "mutante": true, "ojos": Color(0.6, 0.2, 1.0), "luz": 1.05},
 }
 
 var tipo := ""
@@ -57,6 +57,9 @@ var _susto_de = null    # de quién huye; null es el cazador
 var _mira
 var _come := 0.0
 var _rapido := 1.0
+var clavadas := 0       # flechas que trae encima: al despojarlo se recuperan
+var sangra := 0.0       # segundos que le quedan sangrando
+var _gota := 0.0
 
 func preparar(j, que: String, p: Vector3, escala := 0.0) -> void:
 	juego = j
@@ -93,6 +96,16 @@ func vida_total() -> float:
 
 func coraza_total() -> float:
 	return t.vida * 0.32 if t.get("mutante", false) and tipo != "alfa" else 0.0
+
+func herido() -> float:
+	# mientras menos vida le queda, más despacio corre
+	return lerpf(0.6, 1.0, clampf(vida / vida_total() * 1.25, 0.0, 1.0))
+
+func flechazo() -> void:
+	clavadas += 1
+	if vivo() and not jefe and coraza <= 0:
+		sangra = 14.0
+		juego.primera("herido", "Va herido. Si lo sigo, caerá.")
 
 func es_presa() -> bool:
 	return vivo() and not fijo and not t.has("dano") and not t.get("leyenda", false)
@@ -137,6 +150,16 @@ func _process(d: float) -> void:
 	if fuego > 0:
 		fuego -= d
 		recibir(7.0 * d, j, false)
+		if estado == "muerto":
+			return
+	if sangra > 0:
+		# una flecha no lo tumba, pero lo va venciendo: hay que seguir el rastro
+		sangra -= d
+		_gota -= d
+		if _gota <= 0:
+			_gota = 0.9
+			juego.salpicar(centro() - Vector3(0, t.alto * 0.4, 0), false)
+		recibir(1.6 * d, j, false)
 		if estado == "muerto":
 			return
 	if aturdido > 0:
@@ -198,7 +221,7 @@ func _pensar(d: float, dist: float, j: Vector3) -> void:
 			var m := global_position + Vector3(sin(a), 0, cos(a)) * 12.0
 			if not _se_puede(m):
 				m = global_position + Vector3(sin(a + 1.3), 0, cos(a + 1.3)) * 12.0
-			_ir(m, t.corre, d, 0.5)
+			_ir(m, t.corre * herido(), d, 0.5)
 			if dist > 60 and _espera < 0:
 				estado = "calma"
 				alerta = 0
@@ -210,7 +233,7 @@ func _pensar(d: float, dist: float, j: Vector3) -> void:
 				alerta = 0
 				return
 			_embiste -= d
-			var vel: float = t.corre
+			var vel: float = t.corre * (1.0 if jefe else lerpf(1.0, herido(), 0.5))
 			if jefe and vida < vida_total() * 0.5:
 				vel *= 1.18
 			if (jefe or t.get("embiste", false)) and _embiste < -6.0 and dist > (9.0 if jefe else 6.0):
@@ -400,7 +423,7 @@ func recibir(cuanto: float, desde: Vector3, golpe := true, critico := false) -> 
 	if marcado > 0 and Estado.tiene("presa"):
 		cuanto *= 1.35
 	if golpe and estado in ["calma", "alerta", "come", "caza"] and not jefe:
-		cuanto *= 1.8  # ataque sorpresa
+		cuanto *= 1.4  # ataque sorpresa
 		critico = true
 		juego.hud.aviso_corto("Ataque sorpresa")
 	if coraza > 0 and golpe:

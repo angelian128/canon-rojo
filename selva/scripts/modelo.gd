@@ -78,7 +78,12 @@ static func cazador() -> Dictionary:
 		for i in m.mesh.get_surface_count():
 			var n: String = m.mesh.surface_get_material(i).resource_name.get_slice(".", 0)
 			if n in ["cuerpo_cz", "cabeza_cz"] and not _mats.has("c_" + n):
-				_mats["c_" + n] = _pintado("cazador" if n == "cuerpo_cz" else "cabeza", {"luz": 0.95})
+				_mats["c_" + n] = _pintado("cazador" if n == "cuerpo_cz" else "cabeza", {"luz": 0.8 if Estado.movil else 0.95})
+				if n == "cabeza_cz":
+					# sin las caras de adentro: en el celular se asomaban como motas negras
+					var sh := Shader.new()
+					sh.code = _mats["c_" + n].shader.code.replace("cull_disabled", "cull_back")
+					_mats["c_" + n].shader = sh
 			if not _mats.has("c_" + n):
 				var r: Array = ROPA.get(n, [0x777777, 0.8, 60.0])
 				var c := Color.hex(r[0] * 256 + 255)

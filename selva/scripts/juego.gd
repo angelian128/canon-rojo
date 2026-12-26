@@ -444,6 +444,11 @@ func animal_muerto(a, mio := true) -> void:
 		interactivos.erase(uso)
 		_agacha_y_recoge()
 		var s := []
+		if a.clavadas > 0:
+			# las que no se rompieron
+			var f: int = a.clavadas if Estado.tiene("recupera") else ceili(a.clavadas / 2.0)
+			Estado.dar("flechas", f)
+			s.append(["flechas", f])
 		for k in a.t.suelta:
 			var n: int = a.t.suelta[k] * (2 if Estado.tiene("manos") else 1)
 			Estado.dar(k, n)
@@ -643,6 +648,10 @@ func _physics_process(d: float) -> void:
 	_buscar_cerca()
 	if not jugador.libre or jugador.muerto:
 		return
+	if jugador.nadando and mundo.contaminado(jugador.global_position):
+		# el agua morada enferma a todo el valle: a ti también
+		jugador.vida = maxf(jugador.vida - 2.5 * d, 5.0)
+		primera("agua_mala", "El agua morada quema. Tengo que salir de aquí.")
 	if Input.is_action_just_pressed("usar") and cerca != null:
 		if cerca.has("que"):
 			_recoger(cerca)
@@ -721,11 +730,16 @@ func curar() -> void:
 	elif inv.carne > 0:
 		Estado.dar("carne", -1)
 		jugador.vida = minf(max, jugador.vida + (36.0 if Estado.tiene("cocinero") else 18.0))
-	elif inv.hierba > 0:
+	elif inv.hierba > (4 if historia.paso() in [10, 11] else 0):
 		Estado.dar("hierba", -1)
 		jugador.vida = minf(max, jugador.vida + 12.0)
 	else:
-		hud.aviso_corto("No tienes vendas, carne ni hierba")
+		if inv.fibra >= 3:
+			hud.aviso_corto("Tienes fibra para una venda. " + ("Toca la mochila y fabrícala" if Estado.tactil else "Fabrícala con Tab"))
+		elif inv.hierba > 0:
+			hud.aviso_corto("Guarda la hierba: es para el antídoto")
+		else:
+			hud.aviso_corto("Nada con qué curarte. Una venda necesita 3 de fibra (tienes %d)" % inv.fibra)
 		Estado.son("no", -8)
 		return
 	Estado.son("come", -4)
@@ -749,7 +763,7 @@ func _revisar_trampas() -> void:
 		for a in animales:
 			if a.vivo() and a.t.has("dano") and a.global_position.distance_to(n.global_position) < 1.1 + a.t.radio:
 				var x := 2.0 if Estado.tiene("trampero") else 1.0
-				a.recibir(45.0 * x, n.global_position)
+				a.recibir(80.0 * x, n.global_position)
 				if a.vivo():
 					a.atrapar(4.0 * x)
 				Estado.son3d("clava", n.global_position, 6.0)
@@ -803,9 +817,9 @@ func disparar() -> void:
 					mejor = c
 					meta = a.centro()
 	var fuerza: float = lerpf(0.72, 1.28, jugador.tension) if jugador.apuntando else 0.7
-	var dano := 34.0 * (1.2 if Estado.tiene("pulso") else 1.0) * (1.25 if Estado.lleva("arco_guia") else 1.0) * (1.2 if Estado.lleva("arco") else 1.0) * fuerza
+	var dano := 22.0 * (1.2 if Estado.tiene("pulso") else 1.0) * (1.25 if Estado.lleva("arco_guia") else 1.0) * (1.2 if Estado.lleva("arco") else 1.0) * fuerza
 	fauna.asustar(jugador.global_position, 15.0)
-	var sale: Vector3 = jugador.global_position + Vector3(0, 1.42, 0) + Basis(Vector3.UP, jugador.giro) * Vector3(0.1, 0, -0.6)
+	var sale: Vector3 = jugador.global_position + Vector3(0, 1.02 if jugador.agachado else 1.56, 0) + Basis(Vector3.UP, jugador.giro) * Vector3(0.05, 0, -0.6)
 	_lanzar(sale, meta, dano)
 	if Estado.tiene("doble") and Estado.partida.inv.flechas > 1:
 		_lanzar(sale + Vector3(0, 0.12, 0), meta + Vector3(randf_range(-0.2, 0.2), 0.15, randf_range(-0.2, 0.2)), dano * 0.5)
@@ -869,8 +883,7 @@ func _mover_flechas(d: float) -> void:
 			an.recibir(x, jugador.global_position, true, h.cabeza)
 			if Estado.tiene("fuego") and an.vivo():
 				an.fuego = 4.0
-			if Estado.tiene("recupera") and randf() < 0.5:
-				Estado.dar("flechas", 1)
+			an.flechazo()
 			f.n.queue_free()
 			_flechas.erase(f)
 			continue
@@ -1016,7 +1029,17 @@ func guardar() -> void:
 	Estado.guardar()
 	hud.guardado = 2.0
 
+func perseguido() -> bool:
+	for a in animales:
+		if a.vivo() and a.estado in ["persigue", "ataca"] and a.global_position.distance_to(jugador.global_position) < 45.0:
+			hud.aviso_corto("Ahora no: algo te está cazando")
+			Estado.son("no", -8)
+			return true
+	return false
+
 func descansar(p: Vector3) -> void:
+	if perseguido():
+		return
 	jugador.libre = false
 	hud.telon(func():
 		hora = 0.29 if noche() or hora > 0.68 else 0.80
@@ -1029,6 +1052,8 @@ func descansar(p: Vector3) -> void:
 		guardar())
 
 func viajar(p: Vector3) -> void:
+	if perseguido():
+		return
 	jugador.libre = false
 	hud.telon(func():
 		jugador.global_position = mundo.suelo(p.x + 2.2, p.z + 1.6) + Vector3(0, 0.3, 0)

@@ -25,6 +25,7 @@ class Ser:
 	var escala := 1.0
 	var fase := 0.0
 	var clip := "idle"
+	var vida := -1.0    # la que le quedaba la última vez que estuvo cerca
 	var unico := false  # leyendas: no se reponen
 
 var juego
@@ -187,6 +188,7 @@ func _process(d: float) -> void:
 				continue
 			s.pos = s.nodo.global_position
 			s.rumbo = s.nodo._rumbo
+			s.vida = s.nodo.vida if s.nodo.vida < s.nodo.vida_total() else -1.0
 			s.nodo.casa = casa_de(s.grupo) if s.nodo.estado == "calma" else s.nodo.casa
 			if s.pos.distance_to(j) > r + 22.0 and s.nodo.estado in ["calma", "huye"] and not s.nodo.fijo:
 				juego.quitar_animal(s.nodo)
@@ -214,6 +216,8 @@ func _process(d: float) -> void:
 		# uno por cuadro, para que no se sienta un tirón
 		var a = juego.crear_animal(gana.tipo, gana.pos, gana.escala)
 		a.ser = gana
+		if gana.vida > 0.0:
+			a.vida = minf(gana.vida, a.vida_total())
 		a._rumbo = gana.rumbo
 		a.casa = casa_de(gana.grupo)
 		gana.nodo = a

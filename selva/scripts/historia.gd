@@ -5,7 +5,7 @@ const PASOS := [
 	["CAPÍTULO 1 · LA ORILLA", "Revisa lo que quedó del bote", 1],
 	["CAPÍTULO 1 · LA ORILLA", "Junta madera y fibra para el refugio", 6],
 	["CAPÍTULO 1 · LA ORILLA", "Enciende la fogata del campamento", 1],
-	["CAPÍTULO 1 · LA ORILLA", "Fabrica una venda y cúrate las heridas", 2],
+	["CAPÍTULO 1 · LA ORILLA", "Fabrica una venda y cúrate las heridas", 1],
 	["CAPÍTULO 1 · LA ORILLA", "Caza un venado o un carpincho y despójalo", 1],
 	["CAPÍTULO 1 · LA ORILLA", "Usa tu instinto y sigue las huellas", 1],
 	["CAPÍTULO 2 · EL AGUA MORADA", "Caza dos mutantes donde el agua cambia de color", 2],
@@ -59,14 +59,126 @@ func paso() -> int:
 func dato() -> Array:
 	return PASOS[mini(paso(), PASOS.size() - 1)]
 
+var _busca = null
+var _busca_t := -9999
+var _busca_que := ""
+
+func tarea() -> Array:
+	# [qué hacer, consejo] según lo que ya traes: la misión nunca pide algo sin decir con qué y dónde
+	var inv: Dictionary = Estado.partida.inv
+	var t: bool = Estado.tactil
+	var p: Array = dato()
+	var s: String = p[1]
+	if p[2] > 1:
+		s += "   %d / %d" % [Estado.partida.cuenta, p[2]]
+	var c := ""
+	match paso():
+		0: c = "Izquierda: caminar. Derecha: mirar. Toca el letrero para usar" if t else "W A S D para moverte, ratón para mirar, E para usar"
+		1:
+			s = "Junta madera y fibra para el refugio"
+			c = "Madera %d de 4. Fibra %d de 2. El rombo marca la más cercana" % [mini(inv.madera, 4), mini(inv.fibra, 2)]
+		2: c = "El fuego guarda la partida y te deja descansar"
+		3:
+			if inv.vendas > 0:
+				s = "Usa la venda para curarte"
+				c = "Toca el botón de la cruz, abajo a la derecha" if t else "Presiona H"
+			elif inv.fibra < 3:
+				s = "Junta fibra para una venda   %d / 3" % inv.fibra
+				c = "Son las plantas amarillentas. El rombo marca la más cercana"
+			else:
+				s = "Fabrica una venda"
+				c = "Toca la mochila de arriba y luego toca Venda" if t else "Tab abre el inventario. Elige Venda"
+		4:
+			if _hay_despojo():
+				s = "Despoja al animal que cazaste"
+				c = "Acércate y toca el letrero. También recuperas flechas" if t else "Acércate y presiona E. También recuperas flechas"
+			elif inv.flechas <= 0:
+				c = "Sin flechas. Ocho más cuestan 2 de madera y 1 de piedra"
+			elif t:
+				c = "Agáchate. Mantén el arco para tensar y suéltalo. La cabeza duele el doble"
+			else:
+				c = "C para agacharte. Clic derecho tensa, clic izquierdo suelta. La cabeza duele el doble"
+		5: c = "El ojo enciende tu instinto y las huellas brillan" if t else "V enciende tu instinto y las huellas brillan"
+		6: c = "Cuando brillen en rojo, esquiva%s. La cabeza rompe su cristal más rápido" % ("" if t else " con Alt")
+		9: c = "La radio está junto a la mesa de la estación"
+		10: c = "Dispárales o golpéalos con el machete. No están solos"
+		11:
+			s = "Fabrica el antídoto"
+			c = "Muestras %d de 3. Hierba curativa %d de 4" % [mini(inv.muestra, 3), mini(inv.hierba, 4)]
+			if inv.muestra >= 3 and inv.hierba >= 4:
+				c = "Ya tienes todo. Toca la mochila y luego Antídoto" if t else "Ya tienes todo. Tab abre el inventario"
+		12: c = "Lleva flechas, vendas y trampas"
+	return [s, c]
+
+func pide() -> String:
+	# botón que toca usar ahora, para resaltarlo
+	var inv: Dictionary = Estado.partida.inv
+	if paso() == 3:
+		return "curar" if inv.vendas > 0 else ("vendas" if inv.fibra >= 3 else "")
+	return "antidoto" if paso() == 11 and inv.muestra >= 3 and inv.hierba >= 4 else ""
+
+func _hay_despojo() -> bool:
+	return juego.interactivos.any(func(u): return is_instance_valid(u.get("animal")) and juego._familia(u.animal.tipo) in ["venado", "carpincho"])
+
+func _cerca_de(que: String, f: Callable):
+	# buscar entre cientos de cosas dos veces por segundo basta
+	var ya := Time.get_ticks_msec()
+	if que != _busca_que or ya - _busca_t > 500:
+		_busca_que = que
+		_busca_t = ya
+		_busca = f.call()
+	return _busca
+
+func _recurso(l: Array):
+	var j: Vector3 = juego.jugador.global_position
+	var ya := Time.get_ticks_msec() / 1000.0
+	var md := 1e9
+	var m = null
+	for c in juego.cosas:
+		if c.que in l and ya > c.t:
+			var x: float = c.pos.distance_squared_to(j)
+			if x < md:
+				md = x
+				m = c.pos
+	return m
+
+func _animal(l: Array):
+	var x = juego.manadas.cerca(juego.jugador.global_position, l)
+	return x.pos if x != null else null
+
+func _fibra_junto_al_fuego() -> void:
+	# la fogata gasta la fibra que traías y la venda pide tres: que nunca falte cerca
+	var c: Vector3 = juego.mundo.sitios.campamento
+	var n := 0
+	for k in 40:
+		var a := k * 2.4 + 0.7
+		var p: Vector3 = juego.mundo.suelo(c.x + cos(a) * (6.0 + k * 0.25), c.z + sin(a) * (6.0 + k * 0.25))
+		if n < 5 and p.y > 0.6 and juego.mundo.pendiente(p.x, p.z) < 0.4:
+			juego.agregar_cosa("fibra", p)
+			n += 1
+
 func marca():
 	# lugar al que apunta la brújula, o null
 	var s: Dictionary = juego.mundo.sitios
+	var inv: Dictionary = Estado.partida.inv
 	match paso():
+		1:
+			var l := (["madera"] if inv.madera < 4 else []) + (["fibra"] if inv.fibra < 2 else [])
+			return _cerca_de("recursos%d" % l.size(), _recurso.bind(l))
+		3: return _cerca_de("fibra", _recurso.bind(["fibra"])) if inv.fibra < 3 and inv.vendas <= 0 else null
+		4:
+			for u in juego.interactivos:
+				if is_instance_valid(u.get("animal")) and juego._familia(u.animal.tipo) in ["venado", "carpincho"]:
+					return u.pos
+			return _cerca_de("presa", _animal.bind(["venado", "cierva", "carpincho"]))
+		11:
+			if inv.hierba < 4:
+				return _cerca_de("hierba", _recurso.bind(["hierba"]))
+			return _cerca_de("muestra", _animal.bind(["jaguar_mutante", "ciervo_mutante"])) if inv.muestra < 3 else null
 		0: return s.bote
 		2: return s.campamento
 		5: return s.mirador
-		6: return Vector3(125, 0, 95)
+		6: return _cerca_de("mutante", _animal.bind(["jaguar_mutante", "ciervo_mutante"])) if juego.jugador.global_position.distance_to(Vector3(125, 0, 95)) < 60.0 or juego.mundo.contaminado(juego.jugador.global_position) else Vector3(125, 0, 95)
 		7, 8, 9: return s.estacion
 		10:
 			var m = null
@@ -157,6 +269,8 @@ func montar() -> void:
 		c.rotation.y = k * 1.7
 		c.add_to_group("cristales")
 	_hacer_huellas()
+	if paso() == 3:
+		_fibra_junto_al_fuego()
 	if Estado.partida.final == "antidoto":
 		m.poner_mancha(Vector3(m.mancha.x, m.mancha.y, 1.0))
 		get_tree().call_group("cristales", "hide")
@@ -234,6 +348,7 @@ func _campamento(id: String, p: Vector3, nombre: String) -> void:
 				Estado.dar("madera", -4)
 				Estado.dar("fibra", -2)
 				_avanzar()
+				_fibra_junto_al_fuego()
 				juego.hud.decir("Techo y fuego. Ahora, esta herida.", 5)
 			juego.guardar()
 		else:
@@ -377,7 +492,9 @@ func _process(_d: float) -> void:
 		if Estado.partida.cuenta == 0 and Estado.partida.inv.vendas > 0:
 			Estado.partida.cuenta = 1
 			juego.hud.mision_nueva = 1.0
-		elif Estado.partida.cuenta == 1 and juego.jugador.vida >= Estado.vida_max() - 1:
+		elif juego.jugador.vida >= Estado.vida_max() - 1 and juego.jugador.libre:
+			# también vale haber descansado junto al fuego
+			Estado.partida.cuenta = 1
 			evento("cura", null)
 	if paso() == 10 and _nidos.is_empty():
 		_avanzar()

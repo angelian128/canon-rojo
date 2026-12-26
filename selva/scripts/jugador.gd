@@ -42,6 +42,8 @@ var _furia := 0.0      # tras una esquiva perfecta
 var _t_combo := 0.0
 var _mirada
 var _pies
+var _arquero
+var _posa := 0.0      # sigue en postura un momento después de soltar la flecha
 
 func _ready() -> void:
 	floor_max_angle = deg_to_rad(50)
@@ -63,6 +65,9 @@ func _ready() -> void:
 		_pies = load("res://scripts/pies.gd").new()
 		_pies.mundo = mundo
 		sk.add_child(_pies)
+	_arquero = load("res://scripts/arquero.gd").new()
+	_arquero.juego = juego
+	sk.add_child(_arquero)
 	_mirada = load("res://scripts/mirada.gd").new()
 	_mirada.tope = 0.95
 	sk.add_child(_mirada)
@@ -89,8 +94,9 @@ func poner_arma(a: int) -> void:
 	arma = a
 	for n in ["machete", "mango"]:
 		_m.mallas[n].visible = a == 0
-	for n in ["arco", "cuerda"]:
-		_m.mallas[n].visible = a == 1
+	_m.mallas.arco.visible = a == 1
+	_m.mallas.cuerda.visible = false  # la cuerda que se tensa la pone arquero.gd
+	_arquero.con_arco = a == 1
 
 func ruido() -> float:
 	# qué tan fácil es que lo noten
@@ -171,7 +177,11 @@ func _physics_process(d: float) -> void:
 	var ent := Input.get_vector("izquierda", "derecha", "adelante", "atras") if libre else Vector2.ZERO
 	var dir := Basis(Vector3.UP, giro) * Vector3(ent.x, 0, ent.y)
 	nadando = mundo.altura(global_position.x, global_position.z) < -1.15 and global_position.y < -0.75
-	apuntando = libre and Input.is_action_pressed("apuntar") and arma == 1 and not nadando and _esquiva <= 0
+	# sin flechas no hay nada que tensar: el arco se queda abajo y se avisa qué falta
+	var quiere := libre and Input.is_action_pressed("apuntar") and arma == 1 and not nadando and _esquiva <= 0
+	apuntando = quiere and (Estado.partida.inv.flechas > 0 or (apuntando and _enfria > 0))
+	if quiere and Input.is_action_just_pressed("apuntar") and Estado.partida.inv.flechas <= 0:
+		sin_flechas()
 	if libre and Input.is_action_just_pressed("agacharse"):
 		agachado = not agachado
 	if nadando:
@@ -235,7 +245,7 @@ func _physics_process(d: float) -> void:
 		global_position.y = suelo + 0.1
 	global_position.x = clampf(global_position.x, -495, 495)
 	global_position.z = clampf(global_position.z, -495, 495)
-	var tensa := apuntando and _enfria <= 0
+	var tensa: bool = apuntando and _enfria <= 0 and Estado.partida.inv.flechas > 0
 	if tensa and tension == 0.0:
 		Estado.son("tensa", -12)
 	tension = minf(tension + d / (0.42 if Estado.tiene("tensado") else 0.7) / Engine.time_scale, 1.0) if tensa else 0.0
@@ -247,14 +257,20 @@ func _physics_process(d: float) -> void:
 		_pega -= d
 		if _pega <= 0:
 			juego.golpe_machete()
+	_posa -= d
 	var plano := Vector2(velocity.x, velocity.z).length()
-	if apuntando:
+	if apuntando or _posa > 0:
 		cuerpo.rotation.y = lerp_angle(cuerpo.rotation.y, giro, minf(16 * d, 1))
 	elif plano > 0.4:
 		cuerpo.rotation.y = lerp_angle(cuerpo.rotation.y, atan2(-velocity.x, -velocity.z), minf(10 * d, 1))
 	_poner_clip(plano)
 	if _pies:
 		_pies.activo = firme and plano < 1.0 and not nadando and _accion <= 0
+	_arquero.apunta = (apuntando or (_posa > 0 and arma == 1)) and not nadando
+	_arquero.tension = tension
+	_arquero.alza = clampf(alza + 0.03, -0.95, 0.75)
+	_arquero.con_flecha = Estado.partida.inv.flechas > 0
+	_arquero.fuego = Estado.tiene("fuego")
 	_mirar(d)
 	_pasos(d, plano)
 	_camara(d)
@@ -262,7 +278,7 @@ func _physics_process(d: float) -> void:
 func _mirar(_d: float) -> void:
 	# la cabeza va hacia lo que importa: el animal que lo nota, el objeto a la mano o hacia donde apunta la cámara
 	var m = null
-	if not apuntando and _accion <= 0 and not nadando:
+	if not apuntando and _posa <= 0 and _accion <= 0 and not nadando:
 		var mejor := 16.0
 		for a in juego.animales:
 			if a.vivo() and a.estado in ["alerta", "persigue", "ataca", "caza"]:
@@ -283,16 +299,14 @@ func _poner_clip(plano: float) -> void:
 		_anima("swim", 0.6 + plano * 0.25)
 	elif _aire > 0.25:
 		_anima("jump", 0.7)
-	elif apuntando:
-		if plano > 0.3:
-			_anima("aim_walk", 1.0)
-		else:
-			_anima("aim")
 	elif agachado:
 		if plano > 0.3:
 			_anima("crouch_walk", plano / 0.95)
 		else:
 			_anima("crouch")
+	elif apuntando:
+		# las piernas; los brazos los pone arquero.gd
+		_anima("aim_walk" if plano > 0.3 else "aim", 1.0)
 	elif plano > 2.3:
 		_anima("run", clampf(plano / 4.43, 0.72, 1.6))
 	elif plano > 0.3:
@@ -340,14 +354,23 @@ func _armas(_d: float) -> void:
 		elif arma == 1:
 			if Estado.partida.inv.flechas <= 0:
 				if Input.is_action_just_pressed("atacar"):
-					juego.hud.aviso_corto("Sin flechas. Fabrica más con madera y piedra")
-					Estado.son("no", -8)
+					sin_flechas()
 				return
 			_enfria = 0.85 * (0.6 if Estado.tiene("tensado") else 1.0)
 			cuerpo.rotation.y = giro
-			_accionar("shoot", 0.35, 1.2)
 			juego.disparar()
+			_arquero.con_flecha = Estado.partida.inv.flechas > 0
+			_arquero.soltar(_enfria)
+			_posa = 0.55
 			tension = 0.0
+
+func sin_flechas() -> void:
+	var inv: Dictionary = Estado.partida.inv
+	if inv.madera >= 2 and inv.piedra >= 1:
+		juego.hud.aviso_corto("Sin flechas. " + ("Toca la mochila para fabricar más" if Estado.tactil else "Fabrica más con Tab"))
+	else:
+		juego.hud.aviso_corto("Sin flechas. Para ocho necesitas 2 de madera y 1 de piedra (tienes %d y %d)" % [inv.madera, inv.piedra])
+	Estado.son("no", -8)
 
 func plano_dir() -> float:
 	return Vector2(velocity.x, velocity.z).length()
@@ -405,6 +428,7 @@ func danar(cuanto: float, desde: Vector3) -> void:
 		vida = 0
 		muerto = true
 		apuntando = false
+		_arquero.apunta = false
 		_accion = 0
 		_anima("fall")
 		murio.emit()

@@ -51,7 +51,7 @@ func _reducir(n: String, base: String, ruta: String, caras: int) -> void:
 		var l := []
 		for i in m.mesh.get_surface_count(): l.append([m.mesh.surface_get_arrays(i), m.mesh.surface_get_material(i)])
 		var meta := caras if String(m.name) in ["cuerpo", "cabeza"] else (caras / 5 if String(m.name) == "trenzas" else 0)
-		if String(m.name) == "cabeza": meta = int(caras * 0.6)
+		if String(m.name) == "cabeza": meta = int(caras * 0.85)  # con menos, la textura del pelo se mete en la cara
 		var nueva := ArrayMesh.new()
 		for q in l:
 			if q[1]: q[1] = q[1].duplicate(); q[1] = _mat(q[1].resource_name)

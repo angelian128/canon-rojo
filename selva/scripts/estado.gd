@@ -12,7 +12,7 @@ const HABILIDADES := {
 	"manos": ["rastreador", 5, 2, "high-grass", "Manos rápidas", "Recoges el doble de recursos."],
 	"presa": ["rastreador", 6, 3, "spyglass", "Presa marcada", "Lo que marcas con el instinto recibe 35% más daño."],
 	"pulso": ["arquero", 1, 1, "bow-arrow", "Pulso firme", "Tus flechas hacen 20% más daño."],
-	"recupera": ["arquero", 2, 1, "arrow-cluster", "Recuperar flechas", "Recuperas la mitad de las flechas que aciertan."],
+	"recupera": ["arquero", 2, 1, "arrow-cluster", "Recuperar flechas", "Al despojar un animal recuperas todas tus flechas, no solo la mitad."],
 	"doble": ["arquero", 3, 2, "high-shot", "Doble flecha", "Disparas dos flechas al mismo tiempo. La segunda hace la mitad del daño."],
 	"fuego": ["arquero", 4, 2, "flaming-arrow", "Flecha de fuego", "Tus flechas queman durante cuatro segundos."],
 	"tensado": ["arquero", 5, 2, "target-arrows", "Tensado rápido", "Disparas un 40% más rápido."],
@@ -24,7 +24,7 @@ const HABILIDADES := {
 	"vendaje": ["superviviente", 5, 2, "bandage-roll", "Vendaje experto", "Las vendas curan toda la vida."],
 	"oso": ["superviviente", 6, 3, "bear-face", "Segunda oportunidad", "Una vez por descanso, sobrevives a un golpe mortal."],
 	"sangre": ["mutacion", 1, 2, "drop", "Sangre verde", "Te curas solo muy rápido, pero tienes 20 puntos menos de vida."],
-	"rugido": ["mutacion", 2, 3, "sensuousness", "Rugido", "Con R aturdes a todos los animales cercanos."],
+	"rugido": ["mutacion", 2, 3, "sensuousness", "Rugido", "Aturdes a todos los animales cercanos."],
 }
 const REQUIERE := {1: [], 2: [1], 3: [1], 4: [2], 5: [2, 3], 6: [4, 5]}
 const RECETAS := [

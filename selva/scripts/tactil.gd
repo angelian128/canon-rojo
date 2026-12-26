@@ -3,9 +3,12 @@ extends Control
 
 const ORO := Color(0.95, 0.76, 0.3)
 const HUESO := Color(0.96, 0.94, 0.88)
-# botón: [desde la derecha, desde abajo, radio, icono, acción]; medidas en puntos de pantalla
-const BOTONES := {"fuego": [94, 98, 43, "", ""], "saltar": [34, 40, 25, "^", "saltar"], "esquivar": [168, 46, 27, ">", "esquivar"], "agacharse": [32, 160, 24, "hidden", "agacharse"],
-	"cambiar": [92, 186, 25, "", "cambiar"], "instinto": [158, 160, 25, "semi-closed-eye", "instinto"], "curar": [226, 36, 23, "health-normal", "curar"], "trampa": [216, 92, 22, "wolf-trap", "trampa"], "rugir": [214, 148, 22, "sensuousness", "rugir"]}
+# botón: [desde la derecha, desde abajo, radio, dibujo, acción]; medidas en puntos de pantalla
+const BOTONES := {"fuego": [96, 98, 43, "", ""], "saltar": [34, 40, 25, "saltar", "saltar"], "esquivar": [164, 42, 26, "correr", "esquivar"], "agacharse": [34, 156, 25, "agachado", "agacharse"],
+	"cambiar": [92, 180, 25, "", "cambiar"], "instinto": [177, 102, 25, "ojo", "instinto"], "curar": [222, 38, 24, "curar", "curar"], "trampa": [150, 158, 24, "trampa", "trampa"], "rugir": [208, 152, 23, "craneo", "rugir"]}
+# lugar de cada dibujo en ui/botones.svg (lo hace modelos/fuente/botones.py): los chicos miden 256 y su aro 116; los grandes 384
+const CHICOS := ["ojo", "correr", "saltar", "trampa", "machete", "arco", "agachado", "curar", "craneo", "mochila", "rama", "mapa", "engrane", "perilla"]
+const GRANDES := {"arco": [0, 130], "machete": [1, 130], "palanca": [2, 160], "aro": [3, 160]}
 
 var juego
 var _u := 1.0
@@ -52,7 +55,7 @@ func _donde(b: String) -> Vector2:
 
 func _hay(b: String) -> bool:
 	match b:
-		"curar": return Estado.partida.inv.vendas > 0 or Estado.partida.inv.carne > 0
+		"curar": return Estado.partida.inv.vendas > 0 or Estado.partida.inv.carne > 0 or Estado.partida.inv.hierba > 0 or juego.historia.paso() == 3
 		"trampa": return Estado.partida.inv.trampas > 0
 		"rugir": return Estado.tiene("rugido") if Estado.HABILIDADES.has("rugido") else false
 	return true
@@ -120,7 +123,7 @@ func _levanta(i: int) -> void:
 	_dedos.erase(i)
 
 func _disparar() -> void:
-	if juego.jugador.arma == 1 and Input.is_action_pressed("apuntar"):
+	if juego.jugador.arma == 1 and Input.is_action_pressed("apuntar") and Estado.partida.inv.flechas > 0:
 		# un toque rápido también dispara, con el arco apenas tensado
 		Input.action_press("atacar")
 		_soltar.append(["atacar", 0.14])
@@ -177,32 +180,40 @@ func _process(d: float) -> void:
 	var j = juego.jugador
 	var h = juego.hud
 	var k: Dictionary = juego.cerca if juego.cerca != null else {}
-	var e := [_dedos.keys(), _dedos.values().map(func(q): return q[0]), _m, _palanca, _corre, _u, size, j.arma, j.agachado, j.libre, snappedf(j.tension, 0.05), juego.instinto > 0, Estado.partida.inv.hash(), Estado.partida.puntos, k.get("que", ""), k.get("texto", ""), k.get("texto2", ""), h.ocupado(), h.cine, h.caido, h.cargando >= 0]
+	var e := [_dedos.keys(), _dedos.values().map(func(q): return q[0]), _m, _palanca, _corre, _u, size, j.arma, j.agachado, j.libre, snappedf(j.tension, 0.05), juego.instinto > 0, Estado.partida.inv.hash(), Estado.partida.puntos, k.get("que", ""), k.get("texto", ""), k.get("texto2", ""), h.ocupado(), h.cine, h.caido, h.cargando >= 0, juego.historia.pide(), Time.get_ticks_msec() / 300 % 2 if juego.historia.pide() != "" else 0]
 	if e != _estado:
 		_estado = e
 		queue_redraw()
 
-func _rueda(c: Vector2, r: float, activo_: bool, a := 1.0) -> void:
-	draw_circle(c, r, Color(0.06, 0.05, 0.03, (0.55 if activo_ else 0.34) * a))
-	draw_arc(c, r, 0, TAU, 40, Color(ORO if activo_ else HUESO, (0.95 if activo_ else 0.45) * a), 1.4 * _u, true)
+func _boton(n: String, c: Vector2, r: float, on := false, a := 1.0) -> void:
+	var k := CHICOS.find(n)
+	if on:
+		r *= 0.95
+	draw_texture_rect_region(Lienzo.tex("botones.svg"), Rect2(c - Vector2.ONE * r * 128 / 116, Vector2.ONE * r * 256 / 116), Rect2(k % 6 * 256, 384 + k / 6 * 256, 256, 256), Color(1, 1, 1, a))
+	if on:
+		_grande("aro", c, r)
 
-func _icono(n: String, c: Vector2, t: float, col := HUESO) -> void:
-	var x: Texture2D = Lienzo.tex("iconos/%s.svg" % n)
-	if x:
-		draw_texture_rect(x, Rect2(c - Vector2.ONE * t / 2, Vector2.ONE * t), false, col)
+func _grande(n: String, c: Vector2, r: float, a := 1.0) -> void:
+	var q: Array = GRANDES[n]
+	var t: float = r * 192 / q[1]
+	draw_texture_rect_region(Lienzo.tex("botones.svg"), Rect2(c - Vector2.ONE * t, Vector2.ONE * t * 2), Rect2(q[0] * 384, 0, 384, 384), Color(1, 1, 1, a))
 
 func _pildora(s: String, c: Vector2, col: Color, f: Callable) -> void:
 	var fu := Lienzo.fuente("rajdhani-700")
 	var t := int(17 * _u)
-	var w := fu.get_string_size(s, 0, -1, t).x + 34 * _u
+	var w := fu.get_string_size(s, 0, -1, t).x + 54 * _u
+	c.x = minf(c.x, _donde("curar").x - 32 * _u - w / 2)  # un letrero largo no tapa los botones
 	var r := Rect2(c - Vector2(w / 2, 19 * _u), Vector2(w, 38 * _u))
 	var e := StyleBoxFlat.new()
-	e.bg_color = Color(0.06, 0.05, 0.03, 0.72)
-	e.border_color = col
+	e.bg_color = Color(0.09, 0.095, 0.085, 0.86)
+	e.border_color = Color(HUESO, 0.85)
 	e.set_border_width_all(int(1.5 * _u))
 	e.set_corner_radius_all(int(19 * _u))
 	draw_style_box(e, r)
-	draw_string(fu, Vector2(r.position.x + 17 * _u, c.y + t * 0.33), s, 0, -1, t, col)
+	# rombo de color, como los del botón grande
+	var ro := Vector2(r.position.x + 21 * _u, c.y)
+	draw_colored_polygon(PackedVector2Array([ro - Vector2(0, 7 * _u), ro + Vector2(5.5 * _u, 0), ro + Vector2(0, 7 * _u), ro - Vector2(5.5 * _u, 0)]), col)
+	draw_string(fu, Vector2(r.position.x + 35 * _u, c.y + t * 0.33), s, 0, -1, t, HUESO)
 	_pildoras.append([r, f])
 
 func _draw() -> void:
@@ -215,10 +226,13 @@ func _draw() -> void:
 	for i in _dedos:
 		if _dedos[i][0] == "palanca":
 			c = _dedos[i][1]
-	_rueda(c, 44 * _u, _corre and _palanca != Vector2.ZERO, 0.8)
-	draw_circle(c + _palanca * 44 * _u, 19 * _u, Color(HUESO, 0.42 if _palanca == Vector2.ZERO else 0.7))
+	_grande("palanca", c, 46 * _u, 0.9)
+	if _corre and _palanca != Vector2.ZERO:
+		_grande("aro", c, 46 * _u)
+	_boton("perilla", c + _palanca * 40 * _u, 19 * _u, false, 0.8 if _palanca == Vector2.ZERO else 1.0)
 	# botones
 	var j = juego.jugador
+	var pide: String = juego.historia.pide()
 	var usados := _dedos.values().map(func(q): return q[0])
 	for b in BOTONES:
 		if not _hay(b):
@@ -226,35 +240,35 @@ func _draw() -> void:
 		var p := _donde(b)
 		var r: float = BOTONES[b][2] * _u
 		var on: bool = b in usados or (b == "agacharse" and j.agachado) or (b == "instinto" and juego.instinto > 0)
-		_rueda(p, r, on)
-		var ic: String = BOTONES[b][3]
 		if b == "fuego":
-			ic = "bow-arrow" if j.arma == 1 else "machete"
+			_grande("arco" if j.arma == 1 else "machete", p, r * (0.96 if on else 1.0))
 			if j.tension > 0:
-				draw_arc(p, r + 5 * _u, -PI / 2, -PI / 2 + TAU * j.tension, 48, ORO if j.tension >= 1 else HUESO, 4 * _u, true)
+				draw_arc(p, r + 3 * _u, -PI / 2, -PI / 2 + TAU * j.tension, 48, ORO if j.tension >= 1 else HUESO, 5 * _u, true)
 		elif b == "cambiar":
-			ic = "machete" if j.arma == 1 else "bow-arrow"
-		if ic in ["^", ">"]:
-			for k in 2:
-				var o := (k - 0.5) * r * 0.42
-				var v := PackedVector2Array([p + Vector2(-r * 0.36, o + r * 0.2), p + Vector2(0, o - r * 0.16), p + Vector2(r * 0.36, o + r * 0.2)]) if ic == "^" else PackedVector2Array([p + Vector2(o - r * 0.2, -r * 0.36), p + Vector2(o + r * 0.16, 0), p + Vector2(o - r * 0.2, r * 0.36)])
-				draw_polyline(v, HUESO, 3.0 * _u, true)
+			_boton("machete" if j.arma == 1 else "arco", p, r, on)
 		else:
-			_icono(ic, p, r * 1.2, HUESO)
+			_boton(BOTONES[b][3], p, r, on)
+		if b == "curar" and pide == "curar":
+			_llama(p, r)
 		var n := -1
 		match b:
 			"fuego": n = Estado.partida.inv.flechas if j.arma == 1 else -1
-			"curar": n = Estado.partida.inv.vendas if Estado.partida.inv.vendas > 0 else Estado.partida.inv.carne
+			"curar": n = Estado.partida.inv.vendas if Estado.partida.inv.vendas > 0 else (Estado.partida.inv.carne if Estado.partida.inv.carne > 0 else Estado.partida.inv.hierba)
 			"trampa": n = Estado.partida.inv.trampas
 		if n >= 0:
-			draw_string(fu, p + Vector2(r * 0.55, r * 0.95), str(n), 0, -1, int(16 * _u), ORO if n > 0 else Color(1, 0.35, 0.25))
+			var tn := int(15 * _u)
+			var pn := p + Vector2(r * 0.78, r * 0.74)
+			var an := maxf(fu.get_string_size(str(n), 0, -1, tn).x + 8 * _u, 17 * _u)
+			draw_rect(Rect2(pn - Vector2(an / 2, 9 * _u), Vector2(an, 18 * _u)), Color(0.07, 0.075, 0.065, 0.88))
+			draw_string(fu, pn + Vector2(-an / 2, 5.5 * _u), str(n), HORIZONTAL_ALIGNMENT_CENTER, an, tn, HUESO if n > 0 else Color(1, 0.35, 0.25))
 	# arriba a la derecha
 	var x := size.x - (_m.z + 20) * _u
-	for q in [["cog", "MISIONES"], ["treasure-map", "MAPA"], ["upgrade", "HABILIDADES"], ["knapsack", "INVENTARIO"]]:
+	for q in [["engrane", "MISIONES"], ["mapa", "MAPA"], ["rama", "HABILIDADES"], ["mochila", "INVENTARIO"]]:
 		var p := Vector2(x, (_m.y + 22) * _u)
-		_rueda(p, 19 * _u, q[1] == "HABILIDADES" and Estado.partida.puntos > 0)
-		_icono(q[0], p, 23 * _u)
+		_boton(q[0], p, 20 * _u, q[1] == "HABILIDADES" and Estado.partida.puntos > 0)
 		var pag: String = q[1]
+		if pag == "INVENTARIO" and pide in ["vendas", "antidoto"]:
+			_llama(p, 20 * _u)
 		_pildoras.append([Rect2(p - Vector2.ONE * 19 * _u, Vector2.ONE * 38 * _u), func(): juego.panel.abrir(pag)])
 		x -= 47 * _u
 	# usar
@@ -265,6 +279,11 @@ func _draw() -> void:
 		_pildora(s, p, ORO, _accion.bind("usar"))
 		if k.has("usar2") and Estado.partida.inv.antidoto > 0:
 			_pildora(k.texto2, p - Vector2(0, 46 * _u), Color(0.6, 0.95, 0.7), _accion.bind("usar2"))
+
+func _llama(c: Vector2, r: float) -> void:
+	# late alrededor del botón que pide la misión
+	var k := Time.get_ticks_msec() / 300 % 2
+	draw_arc(c, r + (4 + 4 * k) * _u, 0, TAU, 40, Color(ORO, 1.0 - 0.35 * k), 3 * _u, true)
 
 func _accion(a: String) -> void:
 	Input.action_press(a)

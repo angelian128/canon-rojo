@@ -3,12 +3,6 @@ extends Lienzo
 
 const ORO := Color(0.95, 0.76, 0.3)
 const HUESO := Color(0.96, 0.94, 0.88)
-const CONSEJOS := {0: "W A S D para moverte, ratón para mirar, E para usar", 1: "Las ramas están en el suelo; la fibra son las plantas amarillentas", 2: "El fuego guarda la partida y te deja descansar",
-	3: "Tab abre el inventario: ahí se fabrica. H usa la venda", 4: "C para agacharte. Mantén clic derecho para tensar el arco, clic izquierdo para soltar", 5: "V enciende tu instinto y las huellas brillan",
-	6: "Cuando brillen en rojo, esquiva con Alt. La cabeza rompe su cristal más rápido", 9: "La radio está junto a la mesa de la estación", 10: "Dispárales o golpéalos con el machete. No están solos", 11: "Necesitas 3 muestras y 4 hierbas azules", 12: "Lleva flechas, vendas y trampas"}
-const CONSEJOS_T := {0: "Izquierda: caminar. Derecha: mirar. Toca el letrero para usar", 3: "Toca la mochila de arriba para fabricar. La cruz usa la venda",
-	4: "Agáchate, mantén el botón grande para tensar el arco y suéltalo para disparar", 5: "El ojo enciende tu instinto y las huellas brillan", 6: "Cuando brillen en rojo, esquiva. La cabeza rompe su cristal más rápido"}
-
 var juego
 var cargando := 0.0
 var jefe = null
@@ -363,16 +357,19 @@ func _brujula() -> void:
 func _mision() -> void:
 	var p: Array = juego.historia.dato()
 	var c := HUESO.lerp(ORO, clampf(mision_nueva * 1.5, 0, 1))
+	# sombra que se desvanece hacia la derecha, para que se lea sobre las hojas
+	var f := Color(0, 0, 0, 0.5)
+	var nada := Color(0, 0, 0, 0)
+	for q in [[44.0, 66.0, nada, f], [66.0, 138.0, f, f], [138.0, 166.0, f, nada]]:
+		draw_polygon(PackedVector2Array([Vector2(-60, q[0]), Vector2(360, q[0]), Vector2(360, q[1]), Vector2(-60, q[1])]), PackedColorArray([q[2], q[2], q[3], q[3]]))
+		draw_polygon(PackedVector2Array([Vector2(360, q[0]), Vector2(860, q[0]), Vector2(860, q[1]), Vector2(360, q[1])]), PackedColorArray([q[2], nada, nada, q[3]]))
 	texto(Vector2(52, 72), p[0], 21, ORO, "rajdhani-700", 0, 0, 2)
 	rombo(Vector2(60, 100), 7, ORO)
-	var s: String = p[1]
-	if p[2] > 1:
-		s += "   %d / %d" % [Estado.partida.cuenta, p[2]]
+	var ta: Array = juego.historia.tarea()
+	var s: String = ta[0]
 	texto(Vector2(82, 111), s, 29, Color(0, 0, 0, 0.7), "rajdhani-700")
 	texto(Vector2(80, 109), s, 29, c, "rajdhani-700")
-	var co: String = CONSEJOS.get(int(Estado.partida.paso), "")
-	if Estado.tactil:
-		co = CONSEJOS_T.get(int(Estado.partida.paso), co)
+	var co: String = ta[1]
 	if co != "" and (not Estado.tactil or _avisos.is_empty()):
 		texto(Vector2(81, 143), co, 22, Color(0, 0, 0, 0.7), "barlow-500")
 		texto(Vector2(80, 142), co, 22, Color(HUESO, 0.85), "barlow-500")
@@ -387,13 +384,19 @@ func _mision() -> void:
 
 func _barras(j, inv: Dictionary) -> void:
 	var mx: float = Estado.vida_max()
-	imagen("fila.png", Rect2(40, 968, 440, 40), Color(0, 0, 0, 0.62))
+	# marco oscuro con puntas, como los botones
+	draw_colored_polygon(PackedVector2Array([Vector2(28, 988), Vector2(46, 970), Vector2(474, 970), Vector2(492, 988), Vector2(474, 1006), Vector2(46, 1006)]), Color(0.08, 0.085, 0.075, 0.82))
+	for q in [[Vector2(52, 970), Vector2(468, 970)], [Vector2(52, 1006), Vector2(468, 1006)]]:
+		draw_line(q[0], q[1], Color(HUESO, 0.55), 2.0, true)
+	for g in [[46.0, -1.0], [474.0, 1.0]]:
+		draw_polyline(PackedVector2Array([Vector2(g[0], 964), Vector2(g[0] + 24 * g[1], 988), Vector2(g[0], 1012)]), Color(HUESO, 0.9), 3.0, true)
+		draw_polyline(PackedVector2Array([Vector2(g[0] - 2 * g[1], 974), Vector2(g[0] + 12 * g[1], 988), Vector2(g[0] - 2 * g[1], 1002)]), Color(0.91, 0.57, 0.23), 2.5, true)
 	icono("health-normal", Vector2(70, 988), 26, HUESO)
 	draw_rect(Rect2(94, 979, 370 * clampf(_vida_vis / mx, 0, 1), 18), Color(0.95, 0.85, 0.75, 0.8))
 	draw_rect(Rect2(94, 979, 370 * clampf(j.vida / mx, 0, 1), 18), Color(0.80, 0.16, 0.10))
 	if j.energia < 99:
-		draw_rect(Rect2(94, 1006, 370, 5), Color(0, 0, 0, 0.5))
-		draw_rect(Rect2(94, 1006, 370 * j.energia / 100.0, 5), Color(0.9, 0.8, 0.35) if not j._cansado else Color(0.9, 0.3, 0.2))
+		draw_rect(Rect2(94, 1014, 370, 5), Color(0, 0, 0, 0.5))
+		draw_rect(Rect2(94, 1014, 370 * j.energia / 100.0, 5), Color(0.9, 0.8, 0.35) if not j._cansado else Color(0.9, 0.3, 0.2))
 	if _xp > 0:
 		var a := minf(_xp, 1)
 		texto(Vector2(52, 956), "Nivel %d" % Estado.partida.nivel, 22, Color(HUESO, a), "rajdhani-700")
@@ -454,7 +457,7 @@ func _marcas() -> void:
 		if a.estado in ["alerta"] and a.alerta > 0.05:
 			icono("semi-closed-eye", p, 34, Color(HUESO.lerp(Color(1, 0.35, 0.1), a.alerta), 0.95))
 			draw_arc(p, 24, -PI / 2, -PI / 2 + TAU * minf(a.alerta, 1), 24, Color(1, 0.6, 0.2), 4, true)
-		elif a.vida < a.vida_total() and a.estado in ["persigue", "ataca", "atrapado"]:
+		elif a.vida < a.vida_total() - 0.5:
 			draw_rect(Rect2(p - Vector2(36, 3), Vector2(72, 6)), Color(0, 0, 0, 0.6))
 			draw_rect(Rect2(p - Vector2(36, 3), Vector2(72 * clampf(a.vida / a.vida_total(), 0, 1), 6)), Color(0.85, 0.2, 0.12))
 
