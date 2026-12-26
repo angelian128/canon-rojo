@@ -37,7 +37,33 @@ func _varios(m: Mesh, mat: Material = null) -> void:
 	mm.custom_aabb = AABB(Vector3.ONE * -9, Vector3.ONE * 18)
 	_pon(n)
 
+func _letreros() -> void:
+	# una pieza de cada tipo de dibujo de los letreros, tapada por la pantalla de carga
+	var c := Control.new()
+	c.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	juego.hud.get_parent().add_child(c)
+	juego.hud.get_parent().move_child(c, 0)
+	c.draw.connect(func():
+		var p := PackedVector2Array([Vector2(50, 50), Vector2(80, 50), Vector2(80, 80), Vector2(50, 80)])
+		var t := Lienzo.tex("fila.png")
+		for f in [false, true]:
+			c.draw_line(p[0], p[1], Color.WHITE, 2.0, f)
+			c.draw_arc(p[0], 9, 0, 3, 9, Color.WHITE, 2.0, f)
+			c.draw_polyline(p, Color.WHITE, 2.0, f)
+		c.draw_line(p[0], p[1], Color.WHITE)
+		c.draw_circle(p[0], 5, Color.WHITE)
+		c.draw_colored_polygon(p, Color.WHITE)
+		c.draw_polygon(p, PackedColorArray([Color.WHITE, Color.RED, Color.RED, Color.WHITE]))
+		c.draw_primitive(p, PackedColorArray([Color.WHITE, Color.WHITE, Color.WHITE, Color.WHITE]), PackedVector2Array())
+		c.draw_primitive(p.slice(0, 3), PackedColorArray([Color.WHITE, Color.WHITE, Color.WHITE]), PackedVector2Array())
+		c.draw_texture_rect(t, Rect2(50, 50, 40, 40), false)
+		c.draw_rect(Rect2(50, 50, 40, 40), Color.WHITE)
+		for n in ["rajdhani-700", "barlow-500", "barlow-400", "cinzel-700"]:
+			c.draw_string(Lienzo.fuente(n), p[0], "Aa0", 0, -1, 24))
+	tree_exiting.connect(c.queue_free)
+
 func preparar(avance: Callable) -> void:
+	_letreros()
 	var cam: Camera3D = juego.jugador.cam
 	_luz = OmniLight3D.new()
 	_luz.omni_range = 60.0
@@ -72,7 +98,7 @@ func preparar(avance: Callable) -> void:
 		_malla(juego.malla_flecha(fuego))
 		_pon(juego.gotitas(fuego))
 	var f: Node3D = juego.fogata(Vector3.ZERO)
-	juego._fuegos.pop_back()
+	juego._fuegos.pop_back().free()  # su luz alcanzaría a todo y faltaría preparar lo que no tiene luz cerca
 	_pon(f)
 	for p in f.find_children("*", "CPUParticles3D", true, false):
 		p.preprocess = 0.4

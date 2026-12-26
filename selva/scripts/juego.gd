@@ -112,7 +112,7 @@ func _ready() -> void:
 	if not Estado.movil:
 		panel.hacer_mapa()
 	if Estado.movil:
-		_luces = find_children("*", "OmniLight3D", true, false)
+		_luces = Array(find_children("*", "OmniLight3D", true, false))
 		var ca = load("res://scripts/calentar.gd").new()
 		ca.juego = self
 		add_child(ca)
@@ -522,11 +522,9 @@ func agregar_cosa(que: String, p: Vector3) -> void:
 func _ver_luces() -> void:
 	# un foco lejano no se nota, pero obliga al teléfono a calcularlo en cada planta
 	var j: Vector3 = jugador.global_position
-	for l in _luces.duplicate():
-		if not is_instance_valid(l):
-			_luces.erase(l)
-		else:
-			l.visible = l.global_position.distance_to(j) < l.omni_range + 26.0
+	_luces = _luces.filter(func(l): return is_instance_valid(l))
+	for l in _luces:
+		l.visible = l.global_position.distance_to(j) < l.omni_range + 26.0
 
 func _ver_cosas() -> void:
 	var j: Vector3 = jugador.global_position

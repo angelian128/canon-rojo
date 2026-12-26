@@ -50,7 +50,7 @@ var config := {"calidad": 2, "vegetacion": 2, "sombras": 2, "ssao": true, "niebl
 	"general": 80, "musica": 55, "efectos": 85, "sensibilidad": 50, "invertir": false, "ayuda_punteria": true, "subtitulos": true, "dificultad": 1, "temblor": true, "luz": 1, "acabado": true, "auto": true, "perfil": 0, "contador": false}
 # perfil del celular: lo que cambia entre Fluido y Detallado
 const PERFIL := [
-	{"lineas": 830.0, "pasto": 9.0, "briznas": 26, "ancho": 1.45, "arbol": 26.0, "arbol_medio": 52.0, "bajas": 0.8, "sombra": 15.0, "suelo": 84.0, "animales": 12, "lejos": 85.0, "aves": 0.34, "vida": 38.0},
+	{"lineas": 830.0, "pasto": 9.0, "briznas": 26, "ancho": 1.45, "arbol": 26.0, "arbol_medio": 52.0, "bajas": 0.8, "sombra": 15.0, "suelo": 118.0, "animales": 12, "lejos": 85.0, "aves": 0.34, "vida": 38.0},
 	{"lineas": 1050.0, "pasto": 12.0, "briznas": 34, "ancho": 1.15, "arbol": 44.0, "arbol_medio": 92.0, "bajas": 1.0, "sombra": 26.0, "suelo": 118.0, "animales": 15, "lejos": 125.0, "aves": 0.5, "vida": 52.0}]
 var probando := false
 var movil := OS.has_feature("web") or "--movil" in OS.get_cmdline_user_args()  # versión de navegador: todo más ligero
