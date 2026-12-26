@@ -360,6 +360,14 @@ func _selva(avance: Callable) -> void:
 	bajas.append([Plantas.de_archivo("nettle_plant", {"": H.call("nettle_plant")}), 14, 60.0, 1.2, 2.2, 0.8, 30.0, 0.0])
 	bajas.append([Plantas.de_archivo("rock_moss_set_01", {"": Plantas.solido("rock_moss_set_01")}) + Plantas.de_archivo("rock_moss_set_02", {"": Plantas.solido("rock_moss_set_02")}), 9, 160.0, 0.7, 2.6, -1.5, 90.0, 0.55])
 	bajas.append([Plantas.de_archivo("dead_tree_trunk_02", {"": Plantas.solido("dead_tree_trunk_02")}), 1, 130.0, 0.9, 1.4, 1.2, 40.0, 0.7])
+	# [malla, visible hasta, tamaño mín y máx] para los grupos de plantas bajas; son las mallas ligeras, aquí van muchas y juntas
+	var mata := []
+	for q in [["fern_02", 0, 48.0, 2.2, 3.9], ["fern_02", 1, 48.0, 1.7, 2.9], ["calathea_orbifolia_01", 0, 42.0, 0.8, 1.5], ["anthurium_botany_01", 1, 42.0, 1.0, 1.9]]:
+		var ml: Mesh = Plantas.ligera(q[0], q[1]).duplicate()
+		for i in ml.get_surface_count():
+			ml.surface_set_material(i, H.call(q[0]))
+		mata.append([ml, q[2], q[3], q[4]])
+	mata.append([Modelo.malla("rama"), 38.0, 1.0, 2.6])
 	var lado := int(TAM / CELDA)
 	var cilindros := {}
 	# qué parte de cada planta llega al celular: [nombre, mallas distintas, fracción, visible hasta]
@@ -442,9 +450,43 @@ func _selva(avance: Callable) -> void:
 					var mi := _multi(b[0][m], porm[m], o, 0, b[2], b[4] > 2.3)
 					if b[7] == 0.0:
 						_plantas.append([mi, porm[m].size(), b[2]])
+			_matas(mata, o, puestos, cx + cz * 64)
 		if avance.is_valid() and cz % 4 == 3:
 			await avance.call(0.35 + 0.6 * (cz + 1) / lado)
 	_bajas_movil = guardadas.values()
+
+func _matas(mata: Array, o: Vector3, troncos_: Array, semilla: int) -> void:
+	# grupos al pie de los árboles y en claros del bosque, con ramas caídas. Azar aparte: no mueve nada de lo demás
+	var r := RandomNumberGenerator.new()
+	r.seed = 7000 + semilla
+	var por := {}
+	var centros := []
+	for q in troncos_:
+		if r.randf() < 0.75:
+			centros.append([q.x, q.y, 0.9, 2.4])
+	for k in 38:
+		centros.append([o.x + r.randf_range(-0.5, 0.5) * CELDA, o.z + r.randf_range(-0.5, 0.5) * CELDA, 0.0, 2.8])
+	for c in centros:
+		var que: int = [0, 0, 0, 1, 1, 1, 2, 3][r.randi() % 8]
+		for k in r.randi_range(4, 8):
+			var a := r.randf() * TAU
+			var l := lerpf(c[2], c[3], sqrt(r.randf()))
+			var m: int = 4 if r.randf() < 0.13 else (que if r.randf() < 0.75 else r.randi() % 4)
+			var x: float = c[0] + cos(a) * l * (1.6 if m == 4 else 1.0)
+			var z: float = c[1] + sin(a) * l * (1.6 if m == 4 else 1.0)
+			var h := altura(x, z)
+			if h < 0.7 or h > 60.0 or en_claro(x, z, -1.0) or pendiente(x, z) > 0.46:
+				continue
+			var e := lerpf(mata[m][2], mata[m][3], r.randf()) * (1.15 - 0.35 * l / maxf(c[3], 0.1))
+			var b := Basis(Quaternion(Vector3.UP, normal(x, z).lerp(Vector3.UP, 0.2).normalized())) * Basis(Vector3.UP, r.randf() * TAU)
+			# bloques de 32 m: la distancia de corte se mide al centro del bloque
+			var q := Vector3(o.x + (16.0 if x > o.x else -16.0), o.y, o.z + (16.0 if z > o.z else -16.0))
+			por.get_or_add([m, q], []).append(Transform3D(b.scaled(Vector3.ONE * e), Vector3(x, h + (0.02 if m == 4 else -0.03), z) - q))
+	for c in por:
+		var m: int = c[0]
+		var mi := _multi(mata[m][0], por[c], c[1], 0, mata[m][1], false)
+		if m < 4:
+			_plantas.append([mi, por[c].size(), mata[m][1]])
 
 func _anotar_arbol(clave: String, tr: Transform3D) -> void:
 	arboles.get_or_add(Vector2i(floori(tr.origin.x / 32.0), floori(tr.origin.z / 32.0)), []).append([clave, tr])

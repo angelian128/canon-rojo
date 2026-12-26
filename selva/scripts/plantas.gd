@@ -14,6 +14,10 @@ static func hojas(textura: String, copa := 0.0, viento := 1.0, tinte := Color.WH
 		m.set_shader_parameter("viento", viento)
 		m.set_shader_parameter("tinte", tinte)
 		m.set_shader_parameter("luz", luz)
+		var nr := "res://" + textura.replace(".webp", "_n.webp")
+		if textura.begins_with("plantas/") and not Estado.movil and ResourceLoader.exists(nr):
+			m.set_shader_parameter("relieve", load(nr))
+			m.set_shader_parameter("con_relieve", 1.0)
 		_mats[clave] = m
 	return _mats[clave]
 
