@@ -3,7 +3,7 @@
 Todo lo de aquí es una **propuesta**. Cámbialo, quita o agrega lo que quieras antes de programar.
 
 ## La idea
-Mundo abierto para PC en una selva con ríos y lagos, con animales normales y mutantes. Tercera persona, exploración, supervivencia y combate.
+Mundo abierto para PC en una selva con ríos y lagos, con animales normales y mutantes. Tercera persona, exploración, supervivencia y combate. Estilo visual inspirado en Horizon. Solo mundo abierto para un jugador. Todo con herramientas y recursos gratis.
 
 **Equipo de destino:** Ryzen 7, RTX 5060, 32 GB de RAM. **Meta:** 1080p a 60 cuadros por segundo.
 **Motor:** Godot 4, gratis.
@@ -11,10 +11,15 @@ Mundo abierto para PC en una selva con ríos y lagos, con animales normales y mu
 ## Grupos de trabajo
 
 ### 1. Historia y diseño
-- Quién es el protagonista y por qué está en la selva.
-- Qué causó las mutaciones.
-- El ciclo del juego: explorar, conseguir recursos, fabricar, cazar mutantes, abrir zonas nuevas.
-- Propuesta de historia: eres guardabosques. Tu equipo desapareció cerca de un laboratorio abandonado que contaminó el río.
+**Propuesta de historia:**
+- Eres un cazador. En tu tierra corre el rumor de un animal que nadie ha podido identificar, y decides ir a buscarlo.
+- Las huellas te llevan muy lejos de casa, a un valle de selva aislado que casi no sale en los mapas.
+- Al llegar pierdes tu bote y no puedes regresar. Para salir tienes que cruzar todo el valle.
+- Allí descubres que varios ríos están contaminados y que los animales que beben de ellos mutan.
+- El animal extraño que seguías fue el primero en mutar. Te observa desde el principio y aparece varias veces antes de que puedas enfrentarlo.
+- Al final decides: cazarlo, o usarlo para detener la contaminación y dejarlo vivir.
+
+El ciclo del juego: explorar, rastrear, cazar, fabricar mejores armas y llegar a zonas más peligrosas.
 
 ### 2. Mundo
 | Zona | Qué tiene | Peligro |
@@ -38,16 +43,23 @@ Caminar, correr, saltar, nadar, agacharse, trepar. Vida, energía, hambre (opcio
 Comportamientos: huir, andar en grupo, cazar, emboscar, defender su territorio y cambiar de noche.
 
 ### 5. Combate y supervivencia
-Machete, arco, lanza y un arma de fuego escasa. Sigilo en la vegetación. Fabricar flechas y vendas con lo recogido. Al caer, vuelves al último campamento.
+Rastreo de huellas. Arco, lanza, machete, trampas y un rifle con pocas balas. Sigilo en la vegetación. Fabricar flechas y vendas con lo recogido. Al caer, vuelves al último campamento.
 
 ### 6. Misiones
 Una línea principal de 5 capítulos, encargos secundarios, nidos mutantes que destruir y notas escondidas. Guardado automático.
 
 ### 7. Arte y animación
-Personaje, animales, plantas, rocas, ruinas y efectos. Es **lo más difícil**. Opciones:
-- Modelos gratis de dominio público (Quaternius, Kenney, Poly Haven): sin costo, pero la variedad es limitada.
-- Modelos generados con IA: a la medida, pero gastan créditos y suelen necesitar arreglos.
-- Modelos comprados: mejor calidad, con costo.
+La meta es un estilo **inspirado en Horizon**: paisaje semirrealista, vegetación densa, buena luz y atardeceres. No tendrá el nivel de detalle de Horizon, que lo hizo un estudio grande durante años.
+
+Todo gratis:
+- Plantas, rocas, texturas y cielos: [Poly Haven](https://polyhaven.com) y [ambientCG](https://ambientcg.com), de dominio público.
+- Cuerpo del cazador: MakeHuman. Animaciones: Mixamo (gratis con cuenta de Adobe).
+- Modelado y arreglos: Blender.
+- Terreno: Terrain3D, de GitHub.
+
+**Riesgo principal:** casi no hay animales realistas, animados y gratis. Habrá que adaptar modelos o hacerlos, y los mutantes se pueden crear modificando animales normales.
+
+De cada recurso de GitHub u otra página se revisa la licencia antes de usarlo.
 
 ### 8. Sonido
 Ambiente de selva de día y de noche, agua, animales, pasos, combate y música.
@@ -72,9 +84,9 @@ Cada etapa termina con algo que puedes jugar. No pasamos a la siguiente hasta qu
 | 6. Arte y sonido | Modelos finales, animaciones, música | Ya no parece prototipo |
 | 7. Mundo completo | Las 5 zonas y el jefe | Se puede terminar |
 
-## Lo que necesito que decidas
-1. ¿Te gusta la historia propuesta o tienes otra idea?
-2. ¿Estilo visual? Realista (más difícil de lograr) o estilizado, con colores vivos (se ve bien con menos trabajo). Recomiendo estilizado.
-3. ¿Quieres gastar dinero en arte, o empezamos solo con recursos gratis?
+## Ya decidido
+Protagonista cazador, mundo abierto de selva con mutantes y ríos contaminados, estilo tipo Horizon y todo gratis.
 
-Falta ponerle nombre al juego.
+## Falta decidir
+- Si te gusta la historia propuesta.
+- Nombre del cazador y del juego.
