@@ -117,7 +117,19 @@ func _gui_input(e: InputEvent) -> void:
 	_evento(e)
 
 func _evento(e: InputEvent) -> void:
-	if e is InputEventMouse:
+	if e is InputEventScreenTouch:
+		# el toque se lee directo. Hacerlo pasar por ratón fallaba en iPhone: ahí cada dedo trae un número nuevo
+		# y al cerrar un menú Godot se quedaba esperando que se levantara el anterior
+		if e.pressed:
+			_usa_mando = false
+			_raton = (e.position - _des) / _esc
+			sobre = ""
+			for z in zonas:
+				if z[0].has_point(_raton):
+					sobre = z[1]
+			_activar()
+		accept_event()
+	elif e is InputEventMouse:
 		_usa_mando = false
 		_raton = (e.position - _des) / _esc
 		var antes := sobre

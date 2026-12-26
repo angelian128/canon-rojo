@@ -139,7 +139,12 @@ func _draw() -> void:
 		if not (pag == "HABILIDADES" and _camino >= 0):
 			_barra("", PAGINAS, pag)
 	franja(996, 84 + _des.y / _esc + 2, Color(0, 0, 0, 0.92))
-	if zona(Rect2(40, 1010, 200, 56), "atras", atras):
+	if Estado.tactil:
+		# grande y con marco: es el botón que más se toca
+		var o: Vector2 = -_des / _esc
+		zona(Rect2(o.x, 985, 380 - o.x, 1080 - o.y - 985), "atras", atras)
+		imagen("fila.png", Rect2(20, 1002, 230, 66), Color(0.52, 0.33, 0.19))
+	elif zona(Rect2(40, 1010, 200, 56), "atras", atras):
 		draw_rect(Rect2(40, 1064, 170, 3), ORO)
 	for f in _al_final:
 		f.call()

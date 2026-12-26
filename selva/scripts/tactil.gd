@@ -141,7 +141,6 @@ func _limpiar() -> void:
 		Input.action_release(a)
 
 func _process(d: float) -> void:
-	Input.emulate_mouse_from_touch = juego.panel.visible or not juego.listo
 	visible = activo()
 	if not visible:
 		if not _dedos.is_empty():

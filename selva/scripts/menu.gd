@@ -10,7 +10,6 @@ func _ready() -> void:
 	super()
 	Entrada.preparar()
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-	Input.emulate_mouse_from_touch = true
 	get_tree().paused = false
 	Estado.musica("tema")
 	Estado.ambiente({"selva_dia": 0.35, "selva_noche": 0.0, "agua": 0.25})
