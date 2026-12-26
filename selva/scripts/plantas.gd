@@ -22,15 +22,15 @@ static func mancha(v: Vector3) -> void:
 		if _mats[k] is ShaderMaterial:
 			_mats[k].set_shader_parameter("mancha", v)
 
-static func corteza(c := Color(0.62, 0.55, 0.47)) -> StandardMaterial3D:
-	var clave := "corteza%s" % c
+static func corteza(c := Color(0.62, 0.55, 0.47), textura := "corteza") -> StandardMaterial3D:
+	var clave := "%s%s" % [textura, c]
 	if not _mats.has(clave):
 		var m := StandardMaterial3D.new()
 		m.albedo_color = c
-		m.albedo_texture = load("res://texturas/corteza.webp")
+		m.albedo_texture = load("res://texturas/%s.webp" % textura)
 		m.normal_enabled = true
 		m.normal_scale = 1.4
-		m.normal_texture = load("res://texturas/corteza_n.webp")
+		m.normal_texture = load("res://texturas/%s_n.webp" % textura)
 		m.roughness = 0.95
 		_mats[clave] = m
 	return _mats[clave]
@@ -49,9 +49,17 @@ static func _tubo(st: SurfaceTool, pts: Array, radios: Array, lados: int, aletas
 			var a := TAU * k / lados
 			var r: float = radios[i]
 			if aletas > 0:
-				r *= 1.0 + 2.1 * exp(-pts[i].y * 0.75) * pow(absf(cos(a * aletas / 2.0 + fase)), 4.0)
+				r *= 1.0 + 1.7 * exp(-maxf(pts[i].y, 0.0) * 0.95) * pow(absf(cos(a * aletas / 2.0 + fase)), 3.0)
 			var n := x * cos(a) + y * sin(a)
-			fila.append([pts[i] + n * r, n, Vector2(float(k) / lados * maxf(1.0, roundf(radios[0] * 3.0)), largo * 0.32)])
+			fila.append([pts[i] + n * r, n, Vector2(float(k) / lados * maxf(1.0, roundf(radios[0] * TAU * 0.6)), largo * 0.6)])
+			if i > 0:
+				# el largo se mide sobre la pared, no por el centro: en las raíces abiertas la corteza ya no se estira
+				fila[k][2].y = filas[i - 1][k][2].y + fila[k][0].distance_to(filas[i - 1][k][0]) * 0.6
+		if aletas > 0:
+			for k in lados + 1:
+				# la cara de cada raíz mira hacia donde de verdad está inclinada
+				var t: Vector3 = fila[(k + 1) % lados][0] - fila[posmod(k - 1, lados)][0]
+				fila[k][1] = (fila[k][1] * 0.35 + t.cross(dir).normalized() * signf(t.cross(dir).dot(fila[k][1])) * 0.65).normalized()
 		filas.append(fila)
 	for i in filas.size() - 1:
 		for k in lados:
@@ -154,7 +162,7 @@ static func palma(semilla: int, alto: float, lod: int) -> ArrayMesh:
 	_tubo(st, pts, rad, [10, 5][lod])
 	st.generate_tangents()
 	var malla := st.commit()
-	malla.surface_set_material(0, corteza(Color(0.85, 0.75, 0.62)))
+	malla.surface_set_material(0, corteza(Color(1.0, 0.9, 0.78), "palma"))
 	st = SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var cima: Vector3 = pts[-1]

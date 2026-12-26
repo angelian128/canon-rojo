@@ -25,7 +25,7 @@ void vertex() {
 	float dens = texture(densidad, uv).r;
 	float n = texture(ruido, xz * 0.017).r;
 	float dist = distance(xz, ojo.xz);
-	float s = smoothstep(0.25, 0.6, dens) * smoothstep(0.30, 0.55, n + h2 * 0.18) * (1.0 - smoothstep(radio * 0.7, radio, dist)) * (0.55 + 0.75 * h2);
+	float s = smoothstep(0.25, 0.6, dens) * smoothstep(0.30, 0.55, n + h2 * 0.18) * (1.0 - smoothstep(radio * 0.7, radio, dist)) * (0.45 + 0.65 * h2) * mix(0.62, 1.42, smoothstep(0.32, 0.68, texture(ruido, xz * 0.071 + 0.4).r)); // matas altas y bajas por grupos
 	// cada mata cambia a su propia distancia y las dos mallas se enciman un momento: así no se nota el relevo
 	float dm = distance(id, ojo.xz), lim = cambio - 3.5 + h1 * 2.0;
 	if (nivel == 1) { s *= 1.0 - smoothstep(lim, lim + 1.5, dm); }
@@ -43,9 +43,9 @@ void vertex() {
 	vec2 tx = vec2(1.5 / 513.0, 0.0); vec3 ns = normalize(vec3(texture(alturas, uv - tx).r - texture(alturas, uv + tx).r, 6.0, texture(alturas, uv - tx.yx).r - texture(alturas, uv + tx.yx).r));
 	vec3 nh = NORMAL; nh.xz = rot * nh.xz; NORMAL = normalize(ns + nh * 0.42); alto = k;
 	float c = 1.0 - smoothstep(mancha.z * 0.55, mancha.z * 0.95, distance(xz, mancha.xy));
-	float h3 = fract(UV.x + h1); vec3 punta = mix(vec3(0.085, 0.165, 0.028), vec3(0.155, 0.215, 0.055), clamp(h2 * 0.5 + n * 0.6 - 0.1 + h3 * 0.3, 0.0, 1.0));
+	float h3 = fract(UV.x + h1); vec3 punta = mix(vec3(0.040, 0.098, 0.018), vec3(0.112, 0.160, 0.036), clamp(h2 * 0.5 + n * 0.6 - 0.1 + h3 * 0.3, 0.0, 1.0));
 	if (h3 > 0.955) { punta = vec3(0.31, 0.25, 0.115); } // hojas secas
-	col = mix(vec3(0.048, 0.078, 0.022), punta * (0.8 + 0.4 * h3), smoothstep(0.0, 0.75, k));
+	col = mix(vec3(0.024, 0.038, 0.012), punta * (0.8 + 0.4 * h3), smoothstep(0.0, 0.75, k));
 	col *= mix(1.0, claro, k);
 	col = mix(col, vec3(dot(col, vec3(0.6))) * vec3(1.2, 0.5, 1.6), c * 0.5);
 }

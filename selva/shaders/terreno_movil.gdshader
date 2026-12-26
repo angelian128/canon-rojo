@@ -17,13 +17,13 @@ void vertex() {
 }
 void fragment() {
 	vec2 u = w.xz * 0.28; float n = texture(ruido, w.xz * 0.021).r; float n2 = texture(ruido, w.xz * 0.13).r;
-	vec3 ho = texture(hojas, u).rgb * vec3(0.60, 0.52, 0.38); vec3 pa = texture(pasto, u * 0.8).rgb * mix(vec3(0.27, 0.38, 0.15), vec3(0.31, 0.37, 0.155), n);
+	vec3 ho = texture(hojas, u * 1.25).rgb * vec3(1.15, 1.04, 0.88); vec3 pa = texture(pasto, u * 0.8).rgb * mix(vec3(0.21, 0.29, 0.12), vec3(0.28, 0.30, 0.145), n);
 	vec3 base = mix(ho, pa, smoothstep(0.36, 0.64, n * 0.7 + n2 * 0.3 + (pa.g - ho.g) * 0.8));
 	vec3 q = pow(abs(normalize(wn)), vec3(5.0)); q /= q.x + q.y + q.z;
 	vec3 rc = texture(roca, w.zy * 0.16).rgb * q.x + texture(roca, w.xz * 0.16).rgb * q.y + texture(roca, w.xy * 0.16).rgb * q.z;
 	rc = mix(vec3(rc.g), rc, 0.7) * vec3(0.60, 0.55, 0.48) * (0.7 + 0.6 * texture(ruido, vec2(w.y * 0.09 + n * 0.3, n)).r); rc = mix(rc, pa * 0.9, smoothstep(0.55, 0.8, wn.y + (n2 - 0.5) * 0.5) * 0.8);
 	vec3 ar = texture(arena, u).rgb;
-	base = mix(base, ar * vec3(0.40, 0.29, 0.20), smoothstep(0.35, 0.65, tin.g + (n2 - 0.5) * 0.6));
+	base = mix(base, ar * vec3(0.34, 0.265, 0.19), smoothstep(0.35, 0.65, tin.g + (n2 - 0.5) * 0.6));
 	base = mix(base, ar * vec3(0.82, 0.74, 0.6), smoothstep(0.35, 0.65, tin.r + (n2 - 0.5) * 0.5));
 	base = mix(base, rc, smoothstep(0.35, 0.6, tin.b + (n2 - 0.5) * 0.4));
 	float c = tin.a; float veta = smoothstep(0.47, 0.5, n2) * (1.0 - smoothstep(0.5, 0.53, n2)) * c;

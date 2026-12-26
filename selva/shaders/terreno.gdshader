@@ -22,11 +22,11 @@ void fragment() {
 	vec2 u = w.xz * 0.28; vec3 no = normalize(wn);
 	float n = texture(ruido, w.xz * 0.021).r; float n2 = texture(ruido, w.xz * 0.13).r; float n3 = texture(ruido, w.xz * 0.0052 + 0.3).r;
 	float lejos = smoothstep(14.0, 60.0, -VERTEX.z);
-	vec3 ho = suelto(hojas, u, n2) * vec3(0.54, 0.47, 0.35);
-	vec3 pa = suelto(pasto, u * 0.8, n2); pa = pow(pa, vec3(0.95)) * mix(vec3(0.25, 0.35, 0.14), vec3(0.30, 0.355, 0.15), n3);
+	vec3 ho = suelto(hojas, u * 1.25, n2) * vec3(1.05, 0.95, 0.82);
+	vec3 pa = suelto(pasto, u * 0.8, n2); pa = pow(pa, vec3(0.95)) * mix(vec3(0.185, 0.235, 0.12), vec3(0.245, 0.25, 0.145), n3);
 	float k = capa(smoothstep(0.30, 0.70, n * 0.72 + n2 * 0.28), lum(ho) * 1.6, lum(pa) * 1.6);
 	vec3 base = mix(ho, pa, k); vec2 d = dn(hojas_n, u).xy * mix(1.0, 0.7, k);
-	vec3 ba = suelto(barro, u, n2) * vec3(0.60, 0.53, 0.45); vec3 ar = suelto(arena, u, n2) * vec3(0.78, 0.70, 0.56);
+	vec3 ba = suelto(barro, u, n2) * vec3(0.47, 0.46, 0.42); vec3 ar = suelto(arena, u, n2) * vec3(0.78, 0.70, 0.56);
 	float m = capa(COLOR.g + (n2 - 0.5) * 0.5, lum(base) * 1.4, lum(ba)); base = mix(base, ba, m);
 	float s = capa(COLOR.r + (n2 - 0.5) * 0.5, lum(base) * 1.4, lum(ar)); base = mix(base, ar, s); d = mix(d, dn(arena_n, u).xy, s);
 	// roca por tres lados, con relieve propio y musgo donde se junta el agua
