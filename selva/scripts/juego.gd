@@ -109,6 +109,7 @@ func _ambiente() -> void:
 	c.process_mode = Sky.PROCESS_MODE_INCREMENTAL
 	_amb.sky = c
 	_amb.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
+	_amb.ambient_light_sky_contribution = 0.62
 	_amb.tonemap_mode = Environment.TONE_MAPPER_ACES
 	_amb.tonemap_white = 6.0
 	_amb.glow_enabled = true
@@ -176,7 +177,8 @@ func _luz(d: float) -> void:
 	_cielo.set_shader_parameter("nubes", 0.45 + lluvia * 0.55)
 	_cielo.set_shader_parameter("ruido", mundo.ruido_tex)
 	mundo.mat_agua.set_shader_parameter("dia", maxf(dia * nub, 0.05))
-	_amb.ambient_light_energy = lerpf(1.6, 1.7, dia) + tarde * dia * 0.9
+	_amb.ambient_light_energy = lerpf(1.5, 1.95, dia) + tarde * dia * 0.6
+	_amb.ambient_light_color = Color(0.05, 0.07, 0.13).lerp(Color(0.44, 0.50, 0.46), dia * nub)
 	var cont: bool = jugador != null and mundo.contaminado(jugador.global_position)
 	var fc := hor.lerp(Color(0.30, 0.16, 0.42) * maxf(dia, 0.12), 0.38 if cont else 0.0)
 	_amb.fog_light_color = _amb.fog_light_color.lerp(fc, minf(d * 0.8, 1.0) if d < 1 else 1.0)

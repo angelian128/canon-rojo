@@ -2,53 +2,50 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Selva">
 <link rel="apple-touch-icon" href="icono-180.png">
 <link rel="manifest" href="manifest.webmanifest">
-<title>Selva Mutante · bocetos</title>
+<title>Selva Mutante</title>
 <style>
-html,body{margin:0;height:100%;background:#000;overflow:hidden;touch-action:manipulation;-webkit-user-select:none;user-select:none}
-#giro{position:fixed;left:50%;top:50%;width:100vw;height:100vh;height:100dvh;transform:translate(-50%,-50%);display:flex;align-items:center;justify-content:center}
-@media (orientation:portrait){#giro{width:100vh;width:100dvh;height:100vw;transform:translate(-50%,-50%) rotate(90deg)}}
-#marco{position:relative;aspect-ratio:16/9}
-#marco img{width:100%;height:100%;display:block}
-#marco button{position:absolute;border:0;background:transparent;padding:0;-webkit-tap-highlight-color:rgba(242,193,78,.25)}
+@font-face{font-family:Cinzel;src:url(ui/cinzel-700.ttf)}
+@font-face{font-family:Raj;src:url(ui/rajdhani-700.ttf)}
+@font-face{font-family:Barlow;src:url(ui/barlow-400.ttf)}
+*{box-sizing:border-box}
+body{margin:0;background:#0c0906 url(ui/roca.webp) center/900px;color:#f5f0e4;font:17px/1.5 Barlow,sans-serif}
+header{position:relative;min-height:62vh;background:url(ui/fondo_menu.webp) 40% center/cover;display:flex;align-items:flex-end;justify-content:center;padding:env(safe-area-inset-top) 16px 28px}
+header::after{content:"";position:absolute;inset:0;background:linear-gradient(transparent 55%,#0c0906)}
+header img{position:relative;z-index:1;width:min(80vw,460px)}
+main{max-width:900px;margin:0 auto;padding:0 16px calc(40px + env(safe-area-inset-bottom))}
+h2{font:700 24px Cinzel,serif;letter-spacing:.06em;margin:40px 0 12px;color:#f2c14e}
+figure{margin:0 0 20px}
+figure img{width:100%;display:block;background:#000}
+figcaption{padding:7px 0;color:#cfc6b4}
+small{color:#a99f8c}
 </style>
 </head>
 <body>
-<div id="giro"><div id="marco"><img alt=""></div></div>
-<script>
-// Cada zona: [izquierda, arriba, ancho, alto, pantalla destino, nombre], sobre una imagen de 1920 x 1080
-const P = {
-  menu: ['1-menu', 'Panel principal', [[80, 692, 480, 52, 'habilidades', 'Continuar'], [80, 800, 480, 52, 'ajustes', 'Configuración']]],
-  habilidades: ['2-habilidades', 'Habilidades', [[560, 150, 380, 750, 'arbol', 'Abrir Arquero'], [0, 980, 420, 100, 'menu', 'Cerrar'], [1560, 980, 360, 100, 'arbol', 'Abrir']]],
-  arbol: ['3-arbol', 'Constelación de habilidades', [[1620, 960, 300, 100, 'habilidades', 'Volver']]],
-  ajustes: ['4-configuracion', 'Configuración', [[0, 980, 420, 100, 'menu', 'Volver']]]
-};
-const marco = document.getElementById('marco'), img = marco.querySelector('img');
-function ver(id) {
-  const [archivo, titulo, zonas] = P[id];
-  img.src = 'bocetos/' + archivo + '.jpg';
-  img.alt = 'Boceto: ' + titulo;
-  marco.querySelectorAll('button').forEach(b => b.remove());
-  for (const [x, y, w, h, destino, nombre] of zonas) {
-    const b = document.createElement('button');
-    b.setAttribute('aria-label', nombre);
-    Object.assign(b.style, {left: x / 19.2 + '%', top: y / 10.8 + '%', width: w / 19.2 + '%', height: h / 10.8 + '%'});
-    b.onclick = () => ver(destino);
-    marco.append(b);
-  }
-}
-function medir() {
-  const g = document.getElementById('giro');
-  marco.style.width = Math.min(g.clientWidth, g.clientHeight * 16 / 9) + 'px';
-}
-addEventListener('resize', medir);
-medir();
-ver('menu');
-</script>
+<header><img src="ui/logo.png" alt="Selva Mutante"></header>
+<main>
+<p>Un cazador, un valle que no sale en los mapas y un animal que nadie ha podido nombrar.</p>
+<small>Versión 0.2 para Windows. Este juego no corre en el celular; aquí puedes ver cómo va. Las imágenes salieron del juego.</small>
+<h2>El valle</h2>
+<figure><img src="capturas/mirador.jpg" alt="El Mirador, uno de los seis campamentos" loading="lazy"><figcaption>El Mirador, uno de los seis campamentos</figcaption></figure>
+<figure><img src="capturas/lago.jpg" alt="Lo que quedó de tu bote" loading="lazy"><figcaption>Lo que quedó de tu bote</figcaption></figure>
+<figure><img src="capturas/animales2.jpg" alt="Jaguar y caimán mutantes, y el Primero" loading="lazy"><figcaption>Jaguar y caimán mutantes, y el Primero</figcaption></figure>
+<figure><img src="capturas/caza.jpg" alt="De cacería" loading="lazy"><figcaption>De cacería</figcaption></figure>
+<figure><img src="capturas/camp.jpg" alt="Tu refugio al anochecer" loading="lazy"><figcaption>Tu refugio al anochecer</figcaption></figure>
+<figure><img src="capturas/inicio.jpg" alt="Así empieza la historia" loading="lazy"><figcaption>Así empieza la historia</figcaption></figure>
+<h2>Los menús</h2>
+<figure><img src="capturas/menu.jpg" alt="Panel principal" loading="lazy"><figcaption>Panel principal</figcaption></figure>
+<figure><img src="capturas/hab.jpg" alt="Los cuatro caminos" loading="lazy"><figcaption>Los cuatro caminos</figcaption></figure>
+<figure><img src="capturas/arbol.jpg" alt="Constelación del Arquero" loading="lazy"><figcaption>Constelación del Arquero</figcaption></figure>
+<figure><img src="capturas/inv.jpg" alt="Mochila y fabricación" loading="lazy"><figcaption>Mochila y fabricación</figcaption></figure>
+<figure><img src="capturas/mapa.jpg" alt="El valle completo" loading="lazy"><figcaption>El valle completo</figcaption></figure>
+<figure><img src="capturas/best.jpg" alt="Bestiario" loading="lazy"><figcaption>Bestiario</figcaption></figure>
+<figure><img src="capturas/config.jpg" alt="Configuración" loading="lazy"><figcaption>Configuración</figcaption></figure>
+</main>
 </body>
 </html>
