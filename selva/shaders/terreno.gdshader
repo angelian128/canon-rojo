@@ -29,11 +29,11 @@ void fragment() {
 	nor = mix(nor, texture(roca_n, w.xz * 0.16).rgb, r);
 	float c = COLOR.a;
 	float veta = smoothstep(0.47, 0.5, n2) * (1.0 - smoothstep(0.5, 0.53, n2)) * c;
-	base = mix(base, base * vec3(0.62, 0.45, 0.72), c * 0.8);
+	base = mix(base, base * vec3(0.62, 0.45, 0.72), c * 0.55);
 	float mojado = 1.0 - smoothstep(0.1, 1.1, w.y);
 	ALBEDO = base * (0.75 + n * 0.45) * mix(1.0, 0.55, mojado);
 	NORMAL_MAP = nor;
 	ROUGHNESS = mix(0.95, 0.45, mojado);
 	SPECULAR = 0.3;
-	EMISSION = vec3(0.35, 0.06, 0.6) * veta * 0.5;
+	EMISSION = vec3(0.35, 0.06, 0.6) * veta * 0.35;
 }

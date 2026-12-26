@@ -32,6 +32,8 @@ void vertex() {
 	NORMAL = normalize(vec3(0.0, 1.0, 0.0) + NORMAL * 0.25);
 	float c = 1.0 - smoothstep(mancha.z * 0.55, mancha.z * 0.95, distance(xz, mancha.xy));
 	col = mix(vec3(0.028, 0.055, 0.012), mix(vec3(0.075, 0.155, 0.028), vec3(0.17, 0.20, 0.055), h2 * n), k);
-	col = mix(col, vec3(dot(col, vec3(0.6))) * vec3(1.2, 0.5, 1.6), c * 0.75);
+	col = mix(col, vec3(dot(col, vec3(0.6))) * vec3(1.2, 0.5, 1.6), c * 0.5);
 }
-void fragment() { ALBEDO = col; ROUGHNESS = 0.8; SPECULAR = 0.2; BACKLIGHT = col * 0.8; if (!FRONT_FACING) { NORMAL = -NORMAL; } }
+void fragment() {
+	float dc = smoothstep(0.5, 1.7, -VERTEX.z); if (dc < 1.0 && fract(sin(dot(floor(FRAGCOORD.xy), vec2(12.98, 78.23))) * 43758.5) > dc * dc) { discard; }
+	ALBEDO = col; ROUGHNESS = 0.8; SPECULAR = 0.2; BACKLIGHT = col * 0.8; if (!FRONT_FACING) { NORMAL = -NORMAL; } }

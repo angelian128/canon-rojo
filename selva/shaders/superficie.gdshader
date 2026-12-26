@@ -33,7 +33,7 @@ void fragment() {
 		if (patron == 2) { float d = celda(r * vec3(9.0, 9.0, 9.0)); c = mix(c, vec3(0.62, 0.5, 0.36), (1.0 - smoothstep(0.10, 0.15, d)) * smoothstep(0.62, 0.72, r.y) * 0.6); }
 		if (patron == 4) { float d = celda(r * vec3(26.0, 26.0, 20.0)); c *= 0.55 + 0.75 * smoothstep(0.1, 0.5, 0.75 - d); alto = 1.0 - d; asp = 0.5; }
 		c *= 0.66 + 0.62 * pelo; c *= 0.85 + 0.3 * g2;
-		float veta = vn(r * 6.0 + 3.0) + 0.35 * vn(r * 19.0); veta = smoothstep(0.62, 0.66, veta) * (1.0 - smoothstep(0.68, 0.72, veta)); em *= veta * (0.6 + 0.4 * sin(TIME * 2.2 + r.z * 4.0));
+		float veta = vn(r * 4.2 + 3.0) + 0.16 * vn(r * 15.0); veta = smoothstep(0.545, 0.575, veta) * (1.0 - smoothstep(0.585, 0.615, veta)) * smoothstep(0.35, 0.6, vn(r * 2.3 + 9.0)); em *= veta * (0.6 + 0.4 * sin(TIME * 2.2 + r.z * 4.0));
 	}
 	ALBEDO = mix(c, vec3(1.0, 0.25, 0.15), golpe * 0.6);
 	ROUGHNESS = asp; METALLIC = metal; SPECULAR = 0.35;

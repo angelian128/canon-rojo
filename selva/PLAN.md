@@ -1,4 +1,24 @@
-# Plan del juego de selva (borrador para revisar)
+# Plan de Selva Mutante
+
+## Cómo jugarlo
+**En tu PC:** descarga el archivo de Windows, descomprímelo y abre `SelvaMutante.exe`. **Con Godot 4.8:** abre la carpeta `selva/` y presiona F5.
+
+## Qué ya está hecho (versión 0.2)
+- Valle de 1 km × 1 km con ríos, cuatro lagos, riscos, selva densa, día y noche, lluvia y zona contaminada.
+- Cazador: camina, corre, salta, se agacha, esquiva, nada, arco, machete y trampas.
+- Siete animales: venado, carpincho, jaguar, caimán y sus mutantes, más el Primero (jefe final).
+- Historia de cuatro capítulos con dos finales, 8 notas y 3 nidos.
+- 20 habilidades en 4 caminos, inventario, fabricación, mapa con viaje rápido, bestiario, seis campamentos y guardado automático.
+- Panel principal y configuración con el estilo de los bocetos.
+
+## Qué falta
+- Probarlo en tu PC: aquí no hay tarjeta de video, así que **no sé a cuántos cuadros corre**.
+- Cascadas, cuevas, botes que se usen, peces, aves, monos y serpiente gigante.
+- Escalar, lanza y rifle. Encargos secundarios. Voces.
+- Nombre del cazador y nombre final del juego.
+
+---
+El plan original:
 
 Todo lo de aquí es una **propuesta**. Cámbialo, quita o agrega lo que quieras antes de programar.
 

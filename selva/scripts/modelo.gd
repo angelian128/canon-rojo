@@ -70,9 +70,9 @@ static func animal(nombre: String, k: Dictionary) -> Dictionary:
 				"hueso":
 					p = {"color": Color(0.72, 0.64, 0.48), "aspereza": 0.5, "patron": 0, "grano": 30.0}
 				"ojo_brilla":
-					p = {"color": k.get("ojos", Color(1, 0.7, 0.1)), "brillo": k.get("ojos", Color(1, 0.6, 0.1)), "fuerza": 5.0, "patron": 6, "aspereza": 0.2}
+					p = {"color": k.get("ojos", Color(1, 0.7, 0.1)), "brillo": k.get("ojos", Color(1, 0.6, 0.1)), "fuerza": 3.0, "patron": 6, "aspereza": 0.2}
 				"mutacion":
-					p = {"color": Color(0.45, 0.12, 0.8), "brillo": Color(0.5, 0.1, 1.0), "fuerza": 2.2, "patron": 6, "aspereza": 0.15}
+					p = {"color": Color(0.45, 0.12, 0.8), "brillo": Color(0.5, 0.1, 1.0), "fuerza": 1.1, "patron": 6, "aspereza": 0.15}
 			var s := _superficie(p)
 			m.set_surface_override_material(i, s)
 			d.mats.append(s)
@@ -100,7 +100,7 @@ static func _mat_objeto(n: String) -> Material:
 			"madera_vieja": m = tri("corteza", Color(0.8, 0.68, 0.55), 0.45)
 			"lona": m = tri("arena", Color(0.55, 0.55, 0.36), 1.4)
 			"piedra": m = tri("roca", Color(0.85, 0.85, 0.82), 0.8)
-			"concreto": m = tri("roca", Color(1.15, 1.12, 1.02), 0.32)
+			"concreto": m = tri("arena", Color(0.62, 0.63, 0.60), 0.35)
 			"carbon": m = tri("corteza", Color(0.2, 0.16, 0.14), 0.9)
 			"oxido": m = tri("barro", Color(1.1, 0.55, 0.3), 0.6, 0.35, 0.75)
 			"oxido2": m = tri("barro", Color(1.3, 0.85, 0.55), 0.4, 0.4, 0.7)
@@ -112,7 +112,7 @@ static func _mat_objeto(n: String) -> Material:
 				m.albedo_color = Color(0.42, 0.1, 0.75)
 				m.emission_enabled = true
 				m.emission = Color(0.5, 0.1, 1.0)
-				m.emission_energy_multiplier = 2.0
+				m.emission_energy_multiplier = 0.55
 				m.roughness = 0.15
 		_mats["o_" + n] = m
 	return _mats["o_" + n]

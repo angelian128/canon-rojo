@@ -34,6 +34,7 @@ var _llueve_meta := 0.0
 var _t_clima := 200.0
 var _gotas: GPUParticles3D
 var _bichos: GPUParticles3D
+var _guacamayas: MultiMeshInstance3D
 var _peleando := 0.0
 var _rng := RandomNumberGenerator.new()
 var _enf_instinto := 0.0
@@ -67,6 +68,7 @@ func _ready() -> void:
 	_poner_cosas()
 	_poblar()
 	_clima_nodos()
+	_aves()
 	historia = load("res://scripts/historia.gd").new()
 	historia.juego = self
 	add_child(historia)
@@ -163,8 +165,8 @@ func _luz(d: float) -> void:
 		sc = Color(0.45, 0.58, 0.95)
 	var nub := 1.0 - lluvia * 0.72
 	_sol.light_color = sc
-	_sol.light_energy = (0.16 if luna else lerpf(0.0, 1.75, dia)) * nub
-	var arr := Color(0.012, 0.02, 0.05).lerp(Color(0.12, 0.29, 0.62).lerp(Color(0.16, 0.22, 0.45), tarde), dia).lerp(Color(0.22, 0.25, 0.28) * dia, lluvia * 0.85)
+	_sol.light_energy = (0.26 if luna else lerpf(0.0, 1.75, dia)) * nub
+	var arr := Color(0.02, 0.035, 0.08).lerp(Color(0.12, 0.29, 0.62).lerp(Color(0.16, 0.22, 0.45), tarde), dia).lerp(Color(0.22, 0.25, 0.28) * dia, lluvia * 0.85)
 	var hor := Color(0.03, 0.045, 0.085).lerp(Color(0.60, 0.72, 0.80).lerp(Color(0.95, 0.58, 0.32), tarde), dia).lerp(Color(0.36, 0.4, 0.42) * dia, lluvia * 0.85)
 	_cielo.set_shader_parameter("arriba", arr)
 	_cielo.set_shader_parameter("horizonte", hor)
@@ -174,13 +176,13 @@ func _luz(d: float) -> void:
 	_cielo.set_shader_parameter("nubes", 0.45 + lluvia * 0.55)
 	_cielo.set_shader_parameter("ruido", mundo.ruido_tex)
 	mundo.mat_agua.set_shader_parameter("dia", maxf(dia * nub, 0.05))
-	_amb.ambient_light_energy = lerpf(1.3, 1.7, dia)
+	_amb.ambient_light_energy = lerpf(1.6, 1.7, dia) + tarde * dia * 0.9
 	var cont: bool = jugador != null and mundo.contaminado(jugador.global_position)
-	var fc := hor.lerp(Color(0.30, 0.16, 0.42) * maxf(dia, 0.12), 0.55 if cont else 0.0)
+	var fc := hor.lerp(Color(0.30, 0.16, 0.42) * maxf(dia, 0.12), 0.38 if cont else 0.0)
 	_amb.fog_light_color = _amb.fog_light_color.lerp(fc, minf(d * 0.8, 1.0) if d < 1 else 1.0)
 	_amb.fog_density = lerpf(_amb.fog_density, 0.0008 + lluvia * 0.004 + (0.002 if cont else 0.0) + tarde * 0.0007, minf(d * 0.6, 1.0))
 	_amb.volumetric_fog_density = lerpf(0.0035, 0.012, maxf(lluvia, tarde * 0.6)) + (0.006 if cont else 0.0)
-	_amb.volumetric_fog_albedo = Color(0.9, 0.95, 1.0).lerp(Color(0.75, 0.5, 1.0), 0.6 if cont else 0.0)
+	_amb.volumetric_fog_albedo = Color(0.9, 0.95, 1.0).lerp(Color(0.75, 0.5, 1.0), 0.4 if cont else 0.0)
 	_t_clima -= d
 	if _t_clima < 0:
 		_llueve_meta = 0.0 if _llueve_meta > 0 else (1.0 if randf() < 0.55 else 0.0)
@@ -192,6 +194,7 @@ func _luz(d: float) -> void:
 		_gotas.global_position = jugador.cam.global_position + Vector3(0, 9, 0)
 		_bichos.global_position = jugador.global_position + Vector3(0, 1.8, 0)
 		(_bichos.draw_pass_1.surface_get_material(0) as StandardMaterial3D).emission = Color(0.7, 0.2, 1.0) if cont else (Color(0.7, 1.0, 0.25) if noche() else Color(1.0, 0.85, 0.55) * 0.35)
+	_guacamayas.visible = dia > 0.2 and lluvia < 0.5
 	var rio := clampf(1.0 - absf(jugador.global_position.y) / 9.0, 0.0, 1.0) * 0.4
 	Estado.ambiente({"selva_dia": 0.55 * dia * (1.0 - lluvia * 0.7) * (0.45 if cont else 1.0), "selva_noche": 0.6 * (1.0 - dia) * (1.0 - lluvia * 0.6), "agua": rio, "lluvia": lluvia * 0.7})
 
@@ -250,6 +253,30 @@ func _clima_nodos() -> void:
 	s.material = bm
 	_bichos.draw_pass_1 = s
 	add_child(_bichos)
+
+func _aves() -> void:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for t in [[Vector3(0, 0, 0.28), Vector3(-0.06, 0, -0.05), Vector3(0.06, 0, -0.05)], [Vector3(-0.05, 0, -0.05), Vector3(0, 0, -0.75), Vector3(0.05, 0, -0.05)],
+			[Vector3(0, 0, 0.14), Vector3(-0.32, 0, 0.1), Vector3(0, 0, -0.1)], [Vector3(-0.32, 0, 0.1), Vector3(-0.68, 0, -0.12), Vector3(0, 0, -0.1)],
+			[Vector3(0, 0, 0.14), Vector3(0, 0, -0.1), Vector3(0.32, 0, 0.1)], [Vector3(0.32, 0, 0.1), Vector3(0, 0, -0.1), Vector3(0.68, 0, -0.12)]]:
+		for v in t:
+			st.set_uv(Vector2(v.x, v.z))
+			st.add_vertex(v)
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = st.commit()
+	mm.instance_count = 56
+	for i in 56:
+		mm.set_instance_transform(i, Transform3D())
+	mm.custom_aabb = AABB(Vector3(-512, 0, -512), Vector3(1024, 120, 1024))
+	_guacamayas = MultiMeshInstance3D.new()
+	_guacamayas.multimesh = mm
+	var m := ShaderMaterial.new()
+	m.shader = load("res://shaders/aves.gdshader")
+	_guacamayas.material_override = m
+	_guacamayas.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(_guacamayas)
 
 # ---------- población ----------
 func _poblar() -> void:

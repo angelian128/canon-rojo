@@ -3,6 +3,8 @@ extends Lienzo
 
 const ORO := Color(0.95, 0.76, 0.3)
 const HUESO := Color(0.96, 0.94, 0.88)
+const CONSEJOS := {0: "W A S D para moverte, ratón para mirar, E para usar", 1: "Las ramas están en el suelo; la fibra son las plantas amarillentas", 2: "El fuego guarda la partida y te deja descansar",
+	3: "C para agacharte, clic derecho para apuntar, clic izquierdo para disparar", 4: "V enciende tu instinto y las huellas brillan", 5: "Q cambia al machete, Alt esquiva, H te cura", 8: "Dispárales o golpéalos con el machete. No están solos", 9: "Necesitas 3 muestras y 4 hierbas azules", 10: "Lleva flechas, vendas y trampas"}
 
 var juego
 var cargando := 0.0
@@ -278,6 +280,10 @@ func _mision() -> void:
 		s += "   %d / %d" % [Estado.partida.cuenta, p[2]]
 	texto(Vector2(82, 111), s, 29, Color(0, 0, 0, 0.7), "rajdhani-700")
 	texto(Vector2(80, 109), s, 29, c, "rajdhani-700")
+	var co: String = CONSEJOS.get(Estado.partida.paso, "")
+	if co != "":
+		texto(Vector2(81, 143), co, 22, Color(0, 0, 0, 0.7), "barlow-500")
+		texto(Vector2(80, 142), co, 22, Color(HUESO, 0.85), "barlow-500")
 
 func _barras(j, inv: Dictionary) -> void:
 	var mx: float = Estado.vida_max()
