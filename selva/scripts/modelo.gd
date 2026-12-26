@@ -5,13 +5,21 @@ static var _mats := {}
 static var _props := {}
 
 const ROPA := {
-	"chaqueta": [0x4c5136, 0.9, 70.0], "pantalon": [0x3a3226, 0.92, 90.0], "piel": [0xb07a55, 0.55, 40.0], "guantes": [0x4a3020, 0.6, 50.0], "botas": [0x35231a, 0.55, 40.0],
-	"pelo": [0x1b120c, 0.7, 160.0], "sombrero": [0x5a4128, 0.75, 60.0], "cuero": [0x5b3820, 0.5, 50.0], "cuero2": [0x3d2616, 0.5, 50.0], "panuelo": [0x8e2f1c, 0.9, 110.0], "lona": [0x5b5a3a, 0.95, 90.0],
-	"cobija": [0x7a3b22, 0.98, 80.0], "madera": [0x5f4227, 0.8, 60.0], "plumas": [0xd8d0bd, 0.9, 90.0], "ojo": [0x120c08, 0.1, 5.0], "arco": [0x54331b, 0.45, 60.0], "cuerda": [0xcfc3a4, 0.8, 90.0], "acero": [0xa8adb0, 0.28, 60.0]}
+	"pelo": [0x1b120c, 0.6, 160.0], "cuero2": [0x4a2c19, 0.55, 50.0], "panuelo": [0x8e2f1c, 0.9, 110.0], "cobre": [0x9a5a30, 0.4, 60.0],
+	"madera": [0x5f4227, 0.8, 60.0], "plumas": [0xd8d0bd, 0.9, 90.0], "arco": [0x54331b, 0.45, 60.0], "cuerda": [0xcfc3a4, 0.8, 90.0], "acero": [0xa8adb0, 0.28, 60.0]}
 
 static func _superficie(p: Dictionary) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
 	m.shader = load("res://shaders/superficie.gdshader")
+	for k in p:
+		m.set_shader_parameter(k, p[k])
+	return m
+
+static func _pintado(n: String, p := {}) -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	m.shader = load("res://shaders/criatura.gdshader")
+	for k in {"color": "", "normal": "_n", "dato": "_o"}:
+		m.set_shader_parameter(k, load("res://modelos/tex/%s%s.webp" % [n, {"color": "", "normal": "_n", "dato": "_o"}[k]]))
 	for k in p:
 		m.set_shader_parameter(k, p[k])
 	return m
@@ -49,11 +57,13 @@ static func cazador() -> Dictionary:
 	var d := crear("cazador")
 	for m in d.lista:
 		for i in m.mesh.get_surface_count():
-			var n: String = m.mesh.surface_get_material(i).resource_name
+			var n: String = m.mesh.surface_get_material(i).resource_name.get_slice(".", 0)
+			if n in ["cuerpo_cz", "cabeza_cz"] and not _mats.has("c_" + n):
+				_mats["c_" + n] = _pintado("cazador" if n == "cuerpo_cz" else "cabeza", {"luz": 0.95})
 			if not _mats.has("c_" + n):
 				var r: Array = ROPA.get(n, [0x777777, 0.8, 60.0])
 				var c := Color.hex(r[0] * 256 + 255)
-				_mats["c_" + n] = _superficie({"color": c, "aspereza": r[1], "grano": r[2], "patron": 6 if n in ["piel", "ojo", "acero"] else 0, "metal": 0.85 if n == "acero" else 0.0, "relieve": 0.5})
+				_mats["c_" + n] = _superficie({"color": c, "aspereza": r[1], "grano": r[2], "patron": 6 if n in ["cobre", "acero", "cuero2", "pelo"] else 0, "metal": 0.85 if n in ["cobre", "acero"] else 0.0, "relieve": 0.5})
 			m.set_surface_override_material(i, _mats["c_" + n])
 	return d
 
@@ -62,18 +72,14 @@ static func animal(nombre: String, k: Dictionary) -> Dictionary:
 	d["mats"] = []
 	for m in d.lista:
 		for i in m.mesh.get_surface_count():
-			var n: String = m.mesh.surface_get_material(i).resource_name
+			var n: String = m.mesh.surface_get_material(i).resource_name.get_slice(".", 0)
 			var p := {"color": Color(0.05, 0.035, 0.03), "aspereza": 0.35, "patron": 6}
 			match n:
-				"cuerpo", "cuerpo2":
-					p = {"color": k.color, "color2": k.color2, "aspereza": 0.85, "patron": k.patron, "brillo": k.get("brillo", Color.BLACK), "fuerza": k.get("fuerza", 0.0), "relieve": 1.0, "grano": 60.0}
-				"hueso":
-					p = {"color": Color(0.72, 0.64, 0.48), "aspereza": 0.5, "patron": 0, "grano": 30.0}
 				"ojo_brilla":
 					p = {"color": k.get("ojos", Color(1, 0.7, 0.1)), "brillo": k.get("ojos", Color(1, 0.6, 0.1)), "fuerza": 3.0, "patron": 6, "aspereza": 0.2}
 				"mutacion":
 					p = {"color": Color(0.45, 0.12, 0.8), "brillo": Color(0.5, 0.1, 1.0), "fuerza": 0.55, "patron": 6, "aspereza": 0.15}
-			var s := _superficie(p)
+			var s := _pintado(nombre, {"fuerza": k.get("fuerza", 0.0), "luz": k.get("luz", 1.0), "pelo": k.get("pelo", 0.0)}) if n == "criatura" else _superficie(p)
 			m.set_surface_override_material(i, s)
 			d.mats.append(s)
 	return d

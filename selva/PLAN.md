@@ -3,8 +3,9 @@
 ## Cómo jugarlo
 **En tu PC:** descarga el archivo de Windows, descomprímelo y abre `SelvaMutante.exe`. **Con Godot 4.8:** abre la carpeta `selva/` y presiona F5.
 
-## Qué ya está hecho (versión 0.2)
+## Qué ya está hecho (versión 0.3)
 - Valle de 1 km × 1 km con ríos, cuatro lagos, riscos, selva densa, día y noche, lluvia y zona contaminada.
+- Personajes nuevos: cazador, animales y mutantes rediseñados, con textura pintada, relieve, metal y brillo.
 - Cazador: camina, corre, salta, se agacha, esquiva, nada, arco, machete y trampas.
 - Siete animales: venado, carpincho, jaguar, caimán y sus mutantes, más el Primero (jefe final).
 - Historia de cuatro capítulos con dos finales, 8 notas y 3 nidos.

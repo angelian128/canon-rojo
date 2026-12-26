@@ -33,7 +33,7 @@ var _paso := 0.0
 var _aire := 0.0
 var _combo := 0
 var _lado := 0.55
-var _dist := 3.6
+var _dist := 2.9
 var _alto := 1.55
 var _cansado := false
 
@@ -289,7 +289,7 @@ func plano_dir() -> float:
 func _camara(d: float) -> void:
 	var real := d / maxf(Engine.time_scale, 0.05)
 	_lado = lerpf(_lado, 0.62 if apuntando else 0.42, minf(9 * real, 1))
-	_dist = lerpf(_dist, 1.55 if apuntando else (4.2 if velocity.length() > 5.5 else 3.5), minf(6 * real, 1))
+	_dist = lerpf(_dist, 1.55 if apuntando else (3.6 if velocity.length() > 5.5 else 2.9), minf(6 * real, 1))
 	_alto = lerpf(_alto, 1.12 if agachado else (0.95 if nadando else 1.58), minf(7 * real, 1))
 	_pivote.global_position = _pivote.global_position.lerp(global_position + Vector3(0, _alto, 0), minf(20 * real, 1)) if _pivote.global_position.distance_to(global_position) < 6 else global_position + Vector3(0, _alto, 0)
 	_pivote.rotation = Vector3(0, giro, 0)
