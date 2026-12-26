@@ -16,6 +16,7 @@ var _t_fuego := -1.0
 var _soltar := []       # [acción, segundos]
 var _pildoras := []     # [Rect2, acción]
 var _corre := false
+var _estado := []
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -172,7 +173,14 @@ func _process(d: float) -> void:
 			Input.action_press("correr")
 		else:
 			Input.action_release("correr")
-	queue_redraw()
+	# los botones solo se vuelven a dibujar si algo cambió: hacerlo en cada cuadro gastaba mucho procesador
+	var j = juego.jugador
+	var h = juego.hud
+	var k: Dictionary = juego.cerca if juego.cerca != null else {}
+	var e := [_dedos.keys(), _dedos.values().map(func(q): return q[0]), _m, _palanca, _corre, _u, size, j.arma, j.agachado, j.libre, snappedf(j.tension, 0.05), juego.instinto > 0, Estado.partida.inv.hash(), Estado.partida.puntos, k.get("que", ""), k.get("texto", ""), k.get("texto2", ""), h.ocupado(), h.cine, h.caido, h.cargando >= 0]
+	if e != _estado:
+		_estado = e
+		queue_redraw()
 
 func _rueda(c: Vector2, r: float, activo_: bool, a := 1.0) -> void:
 	draw_circle(c, r, Color(0.06, 0.05, 0.03, (0.55 if activo_ else 0.34) * a))

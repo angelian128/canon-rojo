@@ -4,6 +4,8 @@ class_name Modelo
 static var _mats := {}
 static var _props := {}
 static var _fauna := {}
+static var _escenas := {}  # celular: los cuerpos ya leídos se quedan, así un animal nuevo no frena el juego
+static var _ligeras := {}
 # especies que comparten cuerpo y mapas con otra
 const BASE := {"cierva": "venado", "tapir": "carpincho", "pecari": "carpincho"}
 
@@ -52,7 +54,12 @@ static func crear(nombre: String, completo := false) -> Dictionary:
 		ruta = "res://modelos/%s.glb" % nombre
 		if not ResourceLoader.exists(ruta):
 			ruta = "res://modelos/%s.scn" % nombre
-	var raiz: Node3D = load(ruta).instantiate()
+	var esc: PackedScene = _escenas.get(ruta, null)
+	if esc == null:
+		esc = load(ruta)
+		if Estado.movil:
+			_escenas[ruta] = esc
+	var raiz: Node3D = esc.instantiate()
 	_limpiar(raiz)
 	var lista := []
 	_mallas(raiz, lista)
@@ -155,6 +162,9 @@ static func objeto(padre: Node, nombres: Array, choque := false) -> Node3D:
 		var m := MeshInstance3D.new()
 		m.mesh = malla(x)
 		n.add_child(m)
+		if Estado.movil:
+			# lo chico no se dibuja cuando ya mide unos cuantos puntos
+			m.visibility_range_end = {"nota": 34.0, "trampa": 40.0, "barril": 55.0, "mesas": 60.0, "fogata_piedras": 60.0, "fogata_lenos": 60.0, "cristal": 95.0}.get(x, 0.0)
 		if choque:
 			m.create_trimesh_collision()
 	return n
@@ -168,7 +178,7 @@ static func fauna(n: String, ligera := false) -> Mesh:
 		var l := []
 		_mallas(r, l)
 		for m in l:
-			_fauna[a][String(m.name)] = m.mesh
+			_fauna[a][String(m.name)] = aligerar(m.mesh, 260) if Estado.movil else m.mesh
 		r.free()
 	return _fauna[a][n]
 
@@ -184,4 +194,26 @@ static func lejos(t: Dictionary) -> Array:
 	if t.get("mutante", false):
 		m.set_shader_parameter("dato", load("res://modelos/tex/%s_o.webp" % pinta))
 		m.set_shader_parameter("fuerza", t.get("fuerza", 0.0))
+	if Estado.movil:
+		if not _ligeras.has(n):
+			_ligeras[n] = aligerar(malla, 460)
+		malla = _ligeras[n]
 	return [malla, m]
+
+static func aligerar(m: Mesh, meta: int) -> Mesh:
+	# la misma malla con menos triángulos; los vértices no cambian, así la animación sigue sirviendo
+	var sal := ArrayMesh.new()
+	for s in m.get_surface_count():
+		var a := m.surface_get_arrays(s)
+		var im := ImporterMesh.new()
+		im.add_surface(Mesh.PRIMITIVE_TRIANGLES, a)
+		im.generate_lods(60, 25, [])
+		var mejor: PackedInt32Array = a[Mesh.ARRAY_INDEX]
+		for i in im.get_surface_lod_count(0):
+			var l := im.get_surface_lod_indices(0, i)
+			if absi(l.size() / 3 - meta) < absi(mejor.size() / 3 - meta):
+				mejor = l
+		a[Mesh.ARRAY_INDEX] = mejor
+		sal.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+		sal.surface_set_material(s, m.surface_get_material(s))
+	return sal

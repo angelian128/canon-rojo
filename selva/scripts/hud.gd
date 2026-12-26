@@ -41,7 +41,7 @@ var _t_nota := 0.0
 var _cine := 0.0
 var _caido := 0.0
 var _vida_vis := 100.0
-var _fps := false
+var _t_dibujo := 0.0
 var _abre_ojo := 0.0
 
 func _ready() -> void:
@@ -122,7 +122,7 @@ func leer(titulo: String, cuerpo_: String) -> void:
 
 func _unhandled_input(e: InputEvent) -> void:
 	if e.is_action_pressed("cuadros"):
-		_fps = not _fps
+		Estado.config.contador = not Estado.config.contador
 	elif e.is_action_pressed("completa"):
 		Estado.config.completa = not Estado.config.completa
 		Estado.guardar_config()
@@ -188,6 +188,16 @@ func _process(d: float) -> void:
 			_telon_f.call()
 	elif _telon > 0:
 		_telon = maxf(0, _telon - d * 1.2)
+
+func _toca_dibujar(d: float) -> bool:
+	# celular: los letreros se rehacen 20 veces por segundo, no en cada cuadro; al apuntar, siempre
+	if not Estado.movil or cargando >= 0 or juego.jugador.apuntando or _telon > 0 or _linea >= 0 or _abre_ojo < 1:
+		return true
+	_t_dibujo += d
+	if _t_dibujo < 0.048:
+		return false
+	_t_dibujo = 0.0
+	return true
 
 func _grupo(x := 0.0, y := 0.0) -> void:
 	draw_set_transform(_des + Vector2(x, y) * _esc, 0.0, Vector2.ONE * _esc)
@@ -297,8 +307,6 @@ func _draw() -> void:
 		todo(Color(0, 0, 0, 1 - _abre_ojo))
 	if _telon > 0:
 		todo(Color(0, 0, 0, minf(_telon, 1)))
-	if _fps:
-		texto(Vector2(20, 1060), "%d cuadros por segundo" % Engine.get_frames_per_second(), 22, ORO)
 
 func _dibuja_carga() -> void:
 	fondo("fondo_menu.webp", Color(0.3, 0.3, 0.3))

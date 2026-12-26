@@ -31,7 +31,7 @@ func montar() -> void:
 	for i in (10 if Estado.movil else 26):
 		_mariposas.append({"p": Vector3(9999, 0, 0), "f": randf() * 30.0, "a": randf() * TAU})
 	for q in [["guacamaya_v", 21, 7.0, 1.35, 34.0, 0.0], ["guacamaya2_v", 14, 7.0, 1.35, 41.0, 5.0], ["garza_v", 15, 5.0, 1.3, 27.0, 9.0], ["tucan_v", 12, 4.0, 1.2, 24.0, 13.0]]:
-		_bandadas.append(_bandada(q[0], q[1] if not Estado.movil else q[1] / 2, q[2], q[3], q[4], q[5]))
+		_bandadas.append(_bandada(q[0], q[1] if not Estado.movil else ceili(q[1] * Estado.perfil("aves")), q[2], q[3], q[4], q[5]))
 	_murcielagos = _bandada("zopilote_v", 18 if Estado.movil else 48, 12.0, 0.32, 13.0, 21.0, {"vel": 4.5, "aleteo": 21.0, "tinte": Vector3(0.6, 0.5, 0.5)})
 
 func _conjunto(malla: String, modo: int, hasta: float) -> Dictionary:
@@ -97,7 +97,7 @@ func contar() -> int:
 
 # ---------- aparecer y desaparecer ----------
 func _buscar(j: Vector3) -> void:
-	var lejos := 52.0 if Estado.movil else 82.0
+	var lejos: float = Estado.perfil("vida") if Estado.movil else 82.0
 	for k in _vivos.keys():
 		if _vivos[k].is_empty() or _vivos[k][0].casa.distance_to(j) > lejos + 14.0:
 			_vivos.erase(k)

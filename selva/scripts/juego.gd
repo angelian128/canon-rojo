@@ -28,6 +28,7 @@ var _cielo: ShaderMaterial
 var _flechas := []
 var _trampas := []
 var _fuegos := []
+var contador
 var _celdas := {}
 var _mostradas := {}
 var _mallas_cosa := {}
@@ -41,6 +42,11 @@ var _bichos
 var _mat_bichos: StandardMaterial3D
 var _mojado := 0.0
 var _acabado: CanvasLayer
+var _mallas_flecha := {}
+var _mallas_gota := {}
+var _luces := []          # celular: focos que solo se encienden cerca
+var _res_antes := 0.0     # cuadros por segundo antes de bajar la resolución
+var _res_espera := 6.0    # segundos sin tocar la resolución
 var _t_res := 0.0
 var _cuadros := 0
 var _res := 1.0
@@ -66,6 +72,8 @@ func _ready() -> void:
 	panel.juego = self
 	panel.visible = false
 	capa.add_child(panel)
+	contador = load("res://scripts/contador.gd").new()
+	capa.add_child(contador)
 	await _avance(0.02)
 	_ambiente()
 	if not Estado.movil:
@@ -103,6 +111,12 @@ func _ready() -> void:
 	_config()
 	if not Estado.movil:
 		panel.hacer_mapa()
+	if Estado.movil:
+		_luces = find_children("*", "OmniLight3D", true, false)
+		var ca = load("res://scripts/calentar.gd").new()
+		ca.juego = self
+		add_child(ca)
+		await ca.preparar(_avance)
 	await _avance(1.0)
 	listo = true
 	hud.cargando = -1.0
@@ -190,7 +204,7 @@ func _config() -> void:
 		_acabado.visible = c.acabado and not Estado.movil
 	if Estado.movil:
 		_sol.shadow_enabled = int(c.sombras) > 0
-		_sol.directional_shadow_max_distance = [24.0, 26.0, 34.0][int(c.sombras)]
+		_sol.directional_shadow_max_distance = Estado.perfil("sombra") * [0.8, 1.0, 1.3][int(c.sombras)]
 		RenderingServer.directional_shadow_atlas_set_size([1024, 1024, 2048][int(c.sombras)], true)
 		RenderingServer.directional_soft_shadow_filter_set_quality(RenderingServer.SHADOW_QUALITY_HARD if int(c.sombras) < 2 else RenderingServer.SHADOW_QUALITY_SOFT_LOW)
 		mundo.aplicar_calidad()
@@ -210,9 +224,14 @@ func _resolucion(d: float) -> void:
 		_t_res = 0.0
 		_cuadros = 0
 		return
+	d = minf(d / maxf(Engine.time_scale, 0.05), 1.0)
+	if _res_espera > 0:
+		# recién cargado, o ya se vio que bajar no ayuda
+		_res_espera -= d
+		return
 	_t_res += d
 	_cuadros += 1
-	if _t_res < 1.6:
+	if _t_res < 2.0:
 		return
 	var fps := _cuadros / _t_res
 	_t_res = 0.0
@@ -222,10 +241,19 @@ func _resolucion(d: float) -> void:
 	if Engine.max_fps > 0:
 		meta = minf(meta, Engine.max_fps)
 	var antes := _res
-	if fps < meta * 0.9:
-		_res = maxf(_res - 0.1, 0.55)
-	elif fps > meta * (1.45 if Estado.movil else 0.985):
+	if Estado.movil and _res_antes > 0 and fps < _res_antes * 1.05:
+		# el freno no es la imagen: se devuelve la nitidez y no se insiste por un rato
+		_res = minf(_res + 0.1, 1.0)
+		_res_espera = 45.0
+		_res_antes = 0.0
+	elif fps < meta * 0.9:
+		_res = maxf(_res - 0.1, 0.7 if Estado.movil else 0.55)
+		_res_antes = fps if _res != antes else 0.0
+	elif fps > meta * (1.3 if Estado.movil else 0.985):
 		_res = minf(_res + 0.05, 1.0)
+		_res_antes = 0.0
+	else:
+		_res_antes = 0.0
 	if _res != antes:
 		get_viewport().scaling_3d_scale = Estado.escala_3d() * _res
 
@@ -491,6 +519,15 @@ func agregar_cosa(que: String, p: Vector3) -> void:
 	cosas.append(c)
 	_celdas.get_or_add(Vector2i(floori(p.x / 32.0), floori(p.z / 32.0)), []).append(c)
 
+func _ver_luces() -> void:
+	# un foco lejano no se nota, pero obliga al teléfono a calcularlo en cada planta
+	var j: Vector3 = jugador.global_position
+	for l in _luces.duplicate():
+		if not is_instance_valid(l):
+			_luces.erase(l)
+		else:
+			l.visible = l.global_position.distance_to(j) < l.omni_range + 26.0
+
 func _ver_cosas() -> void:
 	var j: Vector3 = jugador.global_position
 	var ce := Vector2i(floori(j.x / 32.0), floori(j.z / 32.0))
@@ -514,6 +551,8 @@ func _ver_cosas() -> void:
 					var d: Array = _mallas_cosa[c.que]
 					m.mesh = d[0]
 					m.scale = Vector3.ONE * d[1]
+					if Estado.movil:
+						m.visibility_range_end = 30.0
 					m.rotation.y = c.pos.x * 7.0
 					add_child(m)
 					m.global_position = c.pos + Vector3(0, d[2], 0)
@@ -538,7 +577,7 @@ func _process(d: float) -> void:
 	if not listo:
 		return
 	_luz(d)
-	mundo.seguir(jugador.cam.global_position, jugador.global_position)
+	mundo.seguir(jugador.cam.global_position, jugador.global_position, -jugador.cam.global_basis.z)
 	instinto = maxf(0, instinto - d)
 	_enf_instinto -= d
 	_enf_rugido -= d
@@ -546,6 +585,8 @@ func _process(d: float) -> void:
 	if _t_cosas < 0:
 		_t_cosas = 0.4
 		_ver_cosas()
+		if Estado.movil:
+			_ver_luces()
 	_t_guardar += d
 	if _t_guardar > 45.0 and _peleando <= 0 and jugador.libre and not jugador.muerto and jefe == null:
 		_t_guardar = 0
@@ -771,22 +812,27 @@ func disparar() -> void:
 		_lanzar(sale + Vector3(0, 0.12, 0), meta + Vector3(randf_range(-0.2, 0.2), 0.15, randf_range(-0.2, 0.2)), dano * 0.5)
 	Estado.son("arco", -4)
 
+func malla_flecha(fuego: bool) -> Mesh:
+	if not _mallas_flecha.has(fuego):
+		var m := CylinderMesh.new()
+		m.top_radius = 0.008
+		m.bottom_radius = 0.008
+		m.height = 0.72
+		m.radial_segments = 6
+		var mat := StandardMaterial3D.new()
+		mat.albedo_color = Color(0.4, 0.27, 0.15)
+		if fuego:
+			mat.emission_enabled = true
+			mat.emission = Color(1.0, 0.45, 0.1)
+			mat.emission_energy_multiplier = 4.0
+		m.material = mat
+		_mallas_flecha[fuego] = m
+	return _mallas_flecha[fuego]
+
 func _lanzar(o: Vector3, meta: Vector3, dano: float) -> void:
 	Estado.dar("flechas", -1)
 	var n := MeshInstance3D.new()
-	var m := CylinderMesh.new()
-	m.top_radius = 0.008
-	m.bottom_radius = 0.008
-	m.height = 0.72
-	m.radial_segments = 6
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color(0.4, 0.27, 0.15)
-	if Estado.tiene("fuego"):
-		mat.emission_enabled = true
-		mat.emission = Color(1.0, 0.45, 0.1)
-		mat.emission_energy_multiplier = 4.0
-	m.material = mat
-	n.mesh = m
+	n.mesh = malla_flecha(Estado.tiene("fuego"))
 	var g := Node3D.new()
 	add_child(g)
 	g.add_child(n)
@@ -875,6 +921,13 @@ func golpe_machete() -> void:
 		hud.acierto = 1.0
 
 func salpicar(p: Vector3, mutante: bool) -> void:
+	var c := gotitas(mutante)
+	add_child(c)
+	c.global_position = p
+	c.emitting = true
+	get_tree().create_timer(1.2, false).timeout.connect(c.queue_free)
+
+func gotitas(mutante: bool) -> CPUParticles3D:
 	var c := CPUParticles3D.new()
 	c.one_shot = true
 	c.amount = 14
@@ -886,23 +939,22 @@ func salpicar(p: Vector3, mutante: bool) -> void:
 	c.initial_velocity_max = 3.4
 	c.gravity = Vector3(0, -9, 0)
 	c.scale_amount_min = 0.4
-	var m := SphereMesh.new()
-	m.radius = 0.028
-	m.height = 0.056
-	m.radial_segments = 6
-	m.rings = 3
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color(0.45, 0.1, 0.7) if mutante else Color(0.3, 0.02, 0.01)
-	mat.roughness = 0.2
-	if mutante:
-		mat.emission_enabled = true
-		mat.emission = Color(0.4, 0.05, 0.8)
-	m.material = mat
-	c.mesh = m
-	add_child(c)
-	c.global_position = p
-	c.emitting = true
-	get_tree().create_timer(1.2, false).timeout.connect(c.queue_free)
+	if not _mallas_gota.has(mutante):
+		var m := SphereMesh.new()
+		m.radius = 0.028
+		m.height = 0.056
+		m.radial_segments = 6
+		m.rings = 3
+		var mat := StandardMaterial3D.new()
+		mat.albedo_color = Color(0.45, 0.1, 0.7) if mutante else Color(0.3, 0.02, 0.01)
+		mat.roughness = 0.2
+		if mutante:
+			mat.emission_enabled = true
+			mat.emission = Color(0.4, 0.05, 0.8)
+		m.material = mat
+		_mallas_gota[mutante] = m
+	c.mesh = _mallas_gota[mutante]
+	return c
 
 func jefe_vencido(a) -> void:
 	a.rendirse()

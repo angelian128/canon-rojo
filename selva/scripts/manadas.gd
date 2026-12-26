@@ -35,7 +35,7 @@ var _acum := PackedFloat32Array([0, 0, 0, 0, 0, 0])
 var _rng := RandomNumberGenerator.new()
 
 func radio() -> float:
-	return 52.0 if Estado.movil else 105.0
+	return Estado.perfil("vida") if Estado.movil else 105.0
 
 func poblar(semilla: int) -> void:
 	_rng.seed = semilla
@@ -174,7 +174,7 @@ func _process(d: float) -> void:
 	_acum[_turno] = 0.0
 	var gana: Ser = null
 	var cerca_ := r
-	var tope := 15 if Estado.movil else 60
+	var tope: int = Estado.perfil("animales") if Estado.movil else 60
 	var vivos := 0
 	for a in juego.animales:
 		if a.estado != "muerto":
@@ -253,7 +253,7 @@ func _pisa(s: Ser, p: Vector3) -> bool:
 func _dibujar(j: Vector3) -> void:
 	for k in _mm:
 		_mm[k].n = 0
-	var lejos := 125.0 if Estado.movil else 300.0
+	var lejos: float = Estado.perfil("lejos") if Estado.movil else 300.0
 	for s in seres:
 		if s.nodo != null or absf(s.pos.x - j.x) > lejos or absf(s.pos.z - j.z) > lejos:
 			continue

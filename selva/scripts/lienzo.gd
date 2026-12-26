@@ -32,7 +32,11 @@ func _ready() -> void:
 func _process(d: float) -> void:
 	if visible:
 		reloj += d
-		queue_redraw()
+		if _toca_dibujar(d):
+			queue_redraw()
+
+func _toca_dibujar(_d: float) -> bool:
+	return true
 
 func empezar() -> void:
 	zonas.clear()

@@ -39,6 +39,11 @@ var _anotar_choques := false  # solo al hornear
 var _bajas_movil := []
 var _choques := {}
 var _lejanos: ShaderMaterial
+var _losas := []        # versión móvil: [posición, caja, centro] de cada pieza de suelo
+var _losas_mm := []
+var _mira_losas := Vector3.ZERO
+var _c_losas := Vector3(9999, 0, 0)
+var _pasto_bri := 0
 var _receta := {}   # versión móvil: el valle ya calculado
 var _cerca := []    # versión móvil: conjuntos que siguen al jugador
 var _centro := Vector3(9999, 0, 0)
@@ -495,19 +500,31 @@ func _terreno_movil() -> void:
 					var h := alturas[(cz * TROZO + j) * N + cx * TROZO + i]
 					bajo = minf(bajo, h)
 					alto = maxf(alto, h)
-			for l in 2:
-				var mi := MeshInstance3D.new()
-				mi.mesh = finas[l]
-				mi.material_override = mat
-				mi.position = Vector3(cx * CELDA - TAM / 2, 0, cz * CELDA - TAM / 2)
-				mi.custom_aabb = AABB(Vector3(0, bajo - 6, 0), Vector3(CELDA, alto - bajo + 9, CELDA))
-				mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-				if l == 0:
-					mi.visibility_range_end = 118.0
-				else:
-					mi.visibility_range_begin = 118.0
-				add_child(mi)
+			var pos := Vector3(cx * CELDA - TAM / 2, 0, cz * CELDA - TAM / 2)
+			_losas.append([pos, AABB(pos + Vector3(0, bajo - 6, 0), Vector3(CELDA, alto - bajo + 9, CELDA)), Vector2(pos.x + CELDA / 2.0, pos.z + CELDA / 2.0)])
+	for l in 2:
+		# dos conjuntos en lugar de cientos de piezas: cada pieza suelta es una orden más para el teléfono
+		_losas_mm.append(_conjunto(finas[l], {}, CELDA, 0.0, 0.0, false))
+		_losas_mm[l].nodo.material_override = mat
+		_losas_mm[l].mm.instance_count = _losas.size()
 	_choque_suelo()
+
+func _poner_losas(c: Vector3, mira: Vector3) -> void:
+	# el suelo cercano va fino y el lejano grueso; lo que queda atrás de la cámara no se manda
+	var de_cerca: float = Estado.perfil("suelo")
+	var b := [PackedFloat32Array(), PackedFloat32Array()]
+	var f := Vector2(mira.x, mira.z).normalized()
+	var o := Vector2(c.x, c.z)
+	for q in _losas:
+		var v: Vector2 = q[2] - o
+		if v.dot(f) < -CELDA * 1.5:
+			continue
+		b[0 if v.length() < de_cerca else 1].append_array([1.0, 0.0, 0.0, q[0].x, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, q[0].z])
+	for l in 2:
+		var n: int = b[l].size() / 12
+		b[l].resize(_losas.size() * 12)
+		_losas_mm[l].mm.buffer = b[l]
+		_losas_mm[l].mm.visible_instance_count = n
 
 func _rejilla(paso: int) -> ArrayMesh:
 	# un trozo plano con faldón; la altura la pone el shader
@@ -557,8 +574,10 @@ func _selva_movil(avance: Callable) -> void:
 	for k in 6:
 		for l in [[1, 0.0, 44.0, true], [2, 44.0, 92.0, false]]:
 			_seguidor(Plantas.arbol(k * 31 + 5, ALTOS[k], k % 3, l[0]), "a%d" % k, l[1], l[2], l[3])
+			_cerca[-1].rol = "arbol" if l[3] else "arbol2"
 	for k in 3:
 		_seguidor(Plantas.palma(k * 7 + 2, [6.5, 8.5, 10.5][k], 1), "p%d" % k, 0.0, 92.0, true)
+		_cerca[-1].rol = "palma"
 	if avance.is_valid():
 		await avance.call(0.7)
 	var H := func(n: String): return Plantas.hojas("plantas/%s.webp" % n)
@@ -578,7 +597,7 @@ func _selva_movil(avance: Callable) -> void:
 	_lejanos.set_shader_parameter("cerca", 86.0)
 	var zonas := {}
 	for ce in arboles:
-		zonas.get_or_add(Vector2i(floori(ce.x / 4.0), floori(ce.y / 4.0)), []).append_array(arboles[ce].map(func(q): return Plantas.lejano(q[0], q[1])))
+		zonas.get_or_add(Vector2i(floori(ce.x / 8.0), floori(ce.y / 8.0)), []).append_array(arboles[ce].map(func(q): return Plantas.lejano(q[0], q[1])))
 	for z in zonas:
 		_multi_foto(foto, zonas[z], Vector3.ZERO, 0.0)
 	_receta = {}
@@ -613,7 +632,7 @@ func _conjunto(m: Mesh, celdas: Dictionary, lado: float, desde: float, hasta: fl
 
 func _rellenar(c: Vector3) -> void:
 	# junta en cada conjunto lo que quedó a su distancia
-	var k: float = [0.7, 0.85, 1.0][int(Estado.config.vegetacion)]
+	var k: float = [0.7, 0.85, 1.0][int(Estado.config.vegetacion)] * Estado.perfil("bajas")
 	for q in _cerca:
 		var hasta: float = q.hasta * (k if q.desde == 0.0 and q.lado < 20.0 else 1.0)
 		var n := ceili(hasta / q.lado)
@@ -767,8 +786,22 @@ func aplicar_calidad() -> void:
 	for p in _plantas:
 		p[0].multimesh.visible_instance_count = ceili(p[1] * frac)
 		p[0].visibility_range_end = p[2] * [0.7, 0.85, 1.0][v]
-	var radio: float = ([9.0, 12.0, 15.0] if Estado.movil else [18.0, 32.0, 46.0])[v]
+	var radio: float = Estado.perfil("pasto") if Estado.movil else [18.0, 32.0, 46.0][v]
 	_centro = Vector3(9999, 0, 0)
+	if Estado.movil:
+		_c_losas = _centro
+		# árboles: hojas de verdad solo muy cerca, luego una copa sencilla y después una foto
+		for q in _cerca:
+			var a: float = Estado.perfil("arbol")
+			var b: float = Estado.perfil("arbol_medio")
+			match q.get("rol", ""):
+				"arbol": q.hasta = a
+				"arbol2":
+					q.desde = a
+					q.hasta = b
+				"palma": q.hasta = b
+		if _lejanos:
+			_lejanos.set_shader_parameter("cerca", Estado.perfil("arbol_medio") - 6.0)
 	if radio != _r_pasto:
 		_r_pasto = radio
 		if Estado.movil:
@@ -780,7 +813,7 @@ func aplicar_calidad() -> void:
 						pos.append(Vector3(x, 0, z))
 			if _pasto.get_child_count() == 0:
 				_hoja_pasto(0)
-			_pasto.get_child(0).multimesh = _campo(Plantas.pasto(34, 1.15), pos)
+			_pasto.get_child(0).multimesh = _campo(Plantas.pasto(Estado.perfil("briznas"), Estado.perfil("ancho")), pos)
 			_pasto.get_child(0).custom_aabb = AABB(Vector3(-radio, -60, -radio), Vector3(radio * 2, 160, radio * 2))
 		else:
 			if _pasto_mm.is_empty():
@@ -799,8 +832,12 @@ func _exit_tree() -> void:
 		PhysicsServer3D.free_rid(c)
 	_cuerpos.clear()
 
-func seguir(camara: Vector3, pie: Vector3) -> void:
+func seguir(camara: Vector3, pie: Vector3, mira := Vector3.FORWARD) -> void:
 	if Estado.movil:
+		if camara.distance_squared_to(_c_losas) > 64.0 or mira.dot(_mira_losas) < 0.94:
+			_c_losas = camara
+			_mira_losas = mira
+			_poner_losas(camara, mira)
 		_pasto.global_position = Vector3(roundf(camara.x), 0, roundf(camara.z))
 	elif Vector2(camara.x - _ojo_pasto.x, camara.z - _ojo_pasto.z).length() > 1.0:
 		_poner_pasto(camara)

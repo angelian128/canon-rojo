@@ -47,7 +47,11 @@ const RECURSOS := {
 
 var partida := {}
 var config := {"calidad": 2, "vegetacion": 2, "sombras": 2, "ssao": true, "niebla": true, "vsync": true, "limite": 0, "escala": 100, "fov": 70, "completa": true,
-	"general": 80, "musica": 55, "efectos": 85, "sensibilidad": 50, "invertir": false, "ayuda_punteria": true, "subtitulos": true, "dificultad": 1, "temblor": true, "luz": 1, "acabado": true, "auto": true}
+	"general": 80, "musica": 55, "efectos": 85, "sensibilidad": 50, "invertir": false, "ayuda_punteria": true, "subtitulos": true, "dificultad": 1, "temblor": true, "luz": 1, "acabado": true, "auto": true, "perfil": 0, "contador": false}
+# perfil del celular: lo que cambia entre Fluido y Detallado
+const PERFIL := [
+	{"lineas": 830.0, "pasto": 9.0, "briznas": 26, "ancho": 1.45, "arbol": 26.0, "arbol_medio": 52.0, "bajas": 0.8, "sombra": 15.0, "suelo": 84.0, "animales": 12, "lejos": 85.0, "aves": 0.34, "vida": 38.0},
+	{"lineas": 1050.0, "pasto": 12.0, "briznas": 34, "ancho": 1.15, "arbol": 44.0, "arbol_medio": 92.0, "bajas": 1.0, "sombra": 26.0, "suelo": 118.0, "animales": 15, "lejos": 125.0, "aves": 0.5, "vida": 52.0}]
 var probando := false
 var movil := OS.has_feature("web") or "--movil" in OS.get_cmdline_user_args()  # versión de navegador: todo más ligero
 var tactil := "--tactil" in OS.get_cmdline_user_args()
@@ -57,6 +61,7 @@ var _musica_b: AudioStreamPlayer
 var _pista := ""
 var _ambiente := {}
 var _cache := {}
+var _guardados := []
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -217,6 +222,9 @@ func fabricar(r: Array) -> bool:
 	return true
 
 # ---------- configuración ----------
+func perfil(que: String) -> Variant:
+	return PERFIL[clampi(int(config.perfil), 0, 1)][que]
+
 func guardar_config() -> void:
 	if not probando:
 		var f := FileAccess.open("user://config.json", FileAccess.WRITE)
@@ -227,9 +235,9 @@ func guardar_config() -> void:
 func escala_3d() -> float:
 	var e: float = config.escala / 100.0
 	if movil:
-		# los celulares tienen pantallas de muchísimos puntos: con unos 830 de alto ya se ve nítido
+		# los celulares tienen pantallas de muchísimos puntos: con unas líneas menos ya se ve nítido
 		var alto := float(DisplayServer.window_get_size().y)
-		e *= minf(1.0, 830.0 / maxf(alto, 1.0))
+		e *= minf(1.0, perfil("lineas") / maxf(alto, 1.0))
 	return e
 
 func aplicar_config() -> void:
@@ -261,6 +269,24 @@ func _sonido(n: String) -> AudioStream:
 		_cache[n] = lista
 	var l: Array = _cache[n]
 	return l[randi() % l.size()] if l.size() > 0 else null
+
+func sonidos_por_preparar() -> Array:
+	# solo el navegador descomprime el sonido entero la primera vez que se oye
+	if not OS.has_feature("web"):
+		return []
+	var l := []
+	for f in ResourceLoader.list_directory("res://sonidos"):
+		if f.ends_with(".mp3") and not f in ["musica_tema.mp3", "musica_jefe.mp3"]:
+			l.append(f)
+	return l
+
+func preparar_sonido(f: String) -> void:
+	var s: AudioStream = load("res://sonidos/" + f)
+	_guardados.append(s)
+	if s is AudioStreamMP3 and (f.begins_with("musica_") or f in ["selva_dia.mp3", "selva_noche.mp3", "agua.mp3", "lluvia.mp3"]):
+		s.loop = true
+	if not AudioServer.is_stream_registered_as_sample(s):
+		AudioServer.register_stream_as_sample(s)
 
 func son(n: String, db := 0.0, tono := 1.0) -> void:
 	var s := _sonido(n)
