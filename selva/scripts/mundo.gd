@@ -407,7 +407,7 @@ func _selva(avance: Callable) -> void:
 					_multi(palmas[i][1], grupos[clave], o, 80, 150, false)
 				else:
 					_multi(mallas[i][0], grupos[clave], o, 0, 72, true)
-					_multi(mallas[i][1], grupos[clave], o, 72, 150, true)
+					_multi(mallas[i][1], grupos[clave], o, 72, 150, false)
 				for tr in grupos[clave]:
 					lejos_.append(Plantas.lejano(clave, tr))
 			if not lejos_.is_empty():
