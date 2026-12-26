@@ -19,7 +19,7 @@ void vertex() {
 void fragment() {
 	vec4 t = texture(tex, UV);
 	// lo que queda pegado a la cámara se deshace para no tapar la vista
-	float dc = smoothstep(0.7, 2.1, -VERTEX.z); if (dc < 1.0 && fract(sin(dot(floor(FRAGCOORD.xy), vec2(12.98, 78.23))) * 43758.5) > dc * dc) { discard; }
+	float dc = smoothstep(0.7, 2.1, -VERTEX.z); if (dc < 1.0 && fract(sin(dot(floor(FRAGCOORD.xy), vec2(12.98, 78.23))) * 43758.5) > dc * 1.35 - 0.35) { discard; }
 	ALPHA = t.a; ALPHA_SCISSOR_THRESHOLD = 0.42;
 	vec3 c = t.rgb * tinte.rgb * mix(vec3(0.82, 0.9, 0.7), vec3(1.12, 1.05, 0.95), v) * mix(1.0, COLOR.r, copa);
 	c = mix(c, vec3(dot(c, vec3(0.45))) * vec3(1.25, 0.45, 1.75), cont * 0.5);

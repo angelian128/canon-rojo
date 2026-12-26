@@ -270,12 +270,12 @@ func _selva(avance: Callable) -> void:
 	var H := func(n: String, v := 1.0, c := Color.WHITE): return Plantas.hojas("plantas/%s.webp" % n, 0.0, v, c)
 	var bajas := []
 	# [mallas, cuántas por celda, visible hasta, escala mín, escala máx, altura mín, altura máx, radio de choque]
-	bajas.append([Plantas.de_archivo("fern_02", {"": H.call("fern_02")}), 95, 85.0, 1.1, 2.3, 1.2, 60.0, 0.0])
-	bajas.append([Plantas.de_archivo("pachira_aquatica_01", {"bark": Plantas.solido("pachira_aquatica_01_bark"), "": H.call("pachira_aquatica_01_leaves")}), 22, 110.0, 1.6, 3.4, 1.4, 50.0, 0.0])
-	bajas.append([Plantas.de_archivo("anthurium_botany_01", {"": H.call("anthurium_botany_01")}), 30, 80.0, 1.8, 3.4, 1.2, 40.0, 0.0])
-	bajas.append([Plantas.de_archivo("calathea_orbifolia_01", {"": H.call("calathea_orbifolia_01")}), 34, 70.0, 1.6, 3.0, 1.2, 40.0, 0.0])
-	bajas.append([Plantas.de_archivo("shrub_04", {"": H.call("shrub_04")}), 16, 95.0, 1.2, 2.4, 1.4, 55.0, 0.0])
-	bajas.append([Plantas.de_archivo("weed_plant_02", {"": H.call("weed_plant_02")}), 26, 55.0, 1.4, 2.6, 0.9, 40.0, 0.0])
+	bajas.append([Plantas.de_archivo("fern_02", {"": H.call("fern_02")}), 150, 85.0, 1.1, 2.3, 1.2, 60.0, 0.0])
+	bajas.append([Plantas.de_archivo("pachira_aquatica_01", {"bark": Plantas.solido("pachira_aquatica_01_bark"), "": H.call("pachira_aquatica_01_leaves")}), 32, 110.0, 1.6, 3.4, 1.4, 50.0, 0.0])
+	bajas.append([Plantas.de_archivo("anthurium_botany_01", {"": H.call("anthurium_botany_01")}), 48, 80.0, 1.8, 3.4, 1.2, 40.0, 0.0])
+	bajas.append([Plantas.de_archivo("calathea_orbifolia_01", {"": H.call("calathea_orbifolia_01")}), 54, 70.0, 1.6, 3.0, 1.2, 40.0, 0.0])
+	bajas.append([Plantas.de_archivo("shrub_04", {"": H.call("shrub_04")}), 22, 95.0, 1.2, 2.4, 1.4, 55.0, 0.0])
+	bajas.append([Plantas.de_archivo("weed_plant_02", {"": H.call("weed_plant_02")}), 40, 55.0, 1.4, 2.6, 0.9, 40.0, 0.0])
 	bajas.append([Plantas.de_archivo("nettle_plant", {"": H.call("nettle_plant")}), 14, 60.0, 1.2, 2.2, 0.8, 30.0, 0.0])
 	bajas.append([Plantas.de_archivo("rock_moss_set_01", {"": Plantas.solido("rock_moss_set_01")}) + Plantas.de_archivo("rock_moss_set_02", {"": Plantas.solido("rock_moss_set_02")}), 9, 160.0, 0.7, 2.6, -1.5, 90.0, 0.55])
 	bajas.append([Plantas.de_archivo("dead_tree_trunk_02", {"": Plantas.solido("dead_tree_trunk_02")}), 1, 130.0, 0.9, 1.4, 1.2, 40.0, 0.7])

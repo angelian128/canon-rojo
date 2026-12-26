@@ -193,7 +193,7 @@ func _luz(d: float) -> void:
 		_gotas.amount_ratio = clampf(lluvia, 0.05, 1)
 		_gotas.global_position = jugador.cam.global_position + Vector3(0, 9, 0)
 		_bichos.global_position = jugador.global_position + Vector3(0, 1.8, 0)
-		(_bichos.draw_pass_1.surface_get_material(0) as StandardMaterial3D).emission = Color(0.7, 0.2, 1.0) if cont else (Color(0.7, 1.0, 0.25) if noche() else Color(1.0, 0.85, 0.55) * 0.35)
+		(_bichos.draw_pass_1.surface_get_material(0) as StandardMaterial3D).albedo_color = Color(1.6, 0.5, 2.4) if cont else (Color(1.6, 2.4, 0.6) if noche() else Color(0.5, 0.43, 0.28))
 	_guacamayas.visible = dia > 0.2 and lluvia < 0.5
 	var rio := clampf(1.0 - absf(jugador.global_position.y) / 9.0, 0.0, 1.0) * 0.4
 	Estado.ambiente({"selva_dia": 0.55 * dia * (1.0 - lluvia * 0.7) * (0.45 if cont else 1.0), "selva_noche": 0.6 * (1.0 - dia) * (1.0 - lluvia * 0.6), "agua": rio, "lluvia": lluvia * 0.7})
@@ -247,9 +247,8 @@ func _clima_nodos() -> void:
 	bm.albedo_texture = load("res://ui/brillo.png")
 	bm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	bm.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
-	bm.albedo_color = Color(0, 0, 0, 1)
-	bm.emission_enabled = true
-	bm.emission_energy_multiplier = 3.0
+	bm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	bm.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
 	s.material = bm
 	_bichos.draw_pass_1 = s
 	add_child(_bichos)
