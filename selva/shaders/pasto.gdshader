@@ -46,9 +46,9 @@ void vertex() {
 	float h3 = fract(UV.x + h1); vec3 punta = mix(vec3(0.040, 0.098, 0.018), vec3(0.112, 0.160, 0.036), clamp(h2 * 0.5 + n * 0.6 - 0.1 + h3 * 0.3, 0.0, 1.0));
 	if (h3 > 0.955) { punta = vec3(0.31, 0.25, 0.115); } // hojas secas
 	col = mix(vec3(0.024, 0.038, 0.012), punta * (0.8 + 0.4 * h3), smoothstep(0.0, 0.75, k));
-	col *= mix(1.0, claro, k);
+	col *= mix(mix(1.0, claro, 0.7), claro, k);
 	col = mix(col, vec3(dot(col, vec3(0.6))) * vec3(1.2, 0.5, 1.6), c * 0.5);
 }
 void fragment() {
 	float dc = smoothstep(0.5, 1.7, -VERTEX.z); if (dc < 1.0 && fract(sin(dot(floor(FRAGCOORD.xy), vec2(12.98, 78.23))) * 43758.5) > dc * 1.35 - 0.35) { discard; }
-	ALBEDO = col; ROUGHNESS = mix(0.62, 0.3, lluvia); SPECULAR = 0.3; BACKLIGHT = col * vec3(1.15, 1.2, 0.5); AO = mix(0.5, 1.0, smoothstep(0.0, 0.6, alto)); AO_LIGHT_AFFECT = 0.3; if (!FRONT_FACING) { NORMAL = -NORMAL; } }
+	ALBEDO = col; ROUGHNESS = mix(0.62, 0.3, lluvia); SPECULAR = 0.16; BACKLIGHT = col * vec3(0.95, 0.9, 0.35); AO = mix(0.5, 1.0, smoothstep(0.0, 0.6, alto)); AO_LIGHT_AFFECT = 0.3; if (!FRONT_FACING) { NORMAL = -NORMAL; } }

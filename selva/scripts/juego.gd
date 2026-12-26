@@ -174,12 +174,12 @@ func _ambiente() -> void:
 	_amb.fog_sky_affect = 0.0
 	_amb.fog_density = 0.0008
 	_amb.volumetric_fog_length = 110.0
-	_amb.volumetric_fog_anisotropy = 0.65
+	_amb.volumetric_fog_anisotropy = 0.5
 	_amb.volumetric_fog_ambient_inject = 0.08
 	_amb.ssao_radius = 1.4
 	_amb.ssao_intensity = 2.4
 	_amb.adjustment_enabled = true
-	_amb.adjustment_saturation = 1.22
+	_amb.adjustment_saturation = 1.10
 	_amb.adjustment_contrast = 1.10
 	if Estado.movil:
 		# el celular no puede con el reflejo del cielo ni con cuatro niveles de sombra
@@ -189,7 +189,7 @@ func _ambiente() -> void:
 		_amb.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 		_amb.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
 		_amb.glow_enabled = false
-		_amb.adjustment_saturation = 1.08
+		_amb.adjustment_saturation = 1.0
 	var w := WorldEnvironment.new()
 	w.environment = _amb
 	add_child(w)
@@ -286,21 +286,21 @@ func _luz(d: float) -> void:
 	if dir.y < 0.05:
 		dir.y = 0.05
 	_sol.basis = Basis.looking_at(-dir.normalized())
-	var sc := Color(1.0, 0.95, 0.86).lerp(Color(1.0, 0.55, 0.24), tarde)
+	var sc := Color(1.0, 0.90, 0.75).lerp(Color(1.0, 0.55, 0.24), tarde)
 	if luna:
 		sc = Color(0.45, 0.58, 0.95)
 	var nub := 1.0 - lluvia * 0.72
 	_sol.light_color = sc
 	_sol.light_volumetric_fog_energy = 0.3 if luna else 1.0
 	_sol.light_energy = ((0.95 if Estado.movil else 0.42) if luna else lerpf(0.0, 1.75, dia)) * nub
-	var arr := Color(0.02, 0.035, 0.08).lerp(Color(0.12, 0.29, 0.62).lerp(Color(0.16, 0.22, 0.45), tarde), dia).lerp(Color(0.22, 0.25, 0.28) * dia, lluvia * 0.85)
-	var hor := Color(0.03, 0.045, 0.085).lerp(Color(0.60, 0.72, 0.80).lerp(Color(0.95, 0.58, 0.32), tarde), dia).lerp(Color(0.36, 0.4, 0.42) * dia, lluvia * 0.85)
+	var arr := Color(0.02, 0.035, 0.08).lerp(Color(0.19, 0.33, 0.58).lerp(Color(0.16, 0.22, 0.45), tarde), dia).lerp(Color(0.22, 0.25, 0.28) * dia, lluvia * 0.85)
+	var hor := Color(0.03, 0.045, 0.085).lerp(Color(0.68, 0.74, 0.76).lerp(Color(0.95, 0.58, 0.32), tarde), dia).lerp(Color(0.36, 0.4, 0.42) * dia, lluvia * 0.85)
 	_cielo.set_shader_parameter("arriba", arr)
 	_cielo.set_shader_parameter("horizonte", hor)
 	_cielo.set_shader_parameter("sol_color", sc)
 	_cielo.set_shader_parameter("sol_dir", dir.normalized())
 	_cielo.set_shader_parameter("dia", dia * nub)
-	_cielo.set_shader_parameter("nubes", 0.45 + lluvia * 0.55)
+	_cielo.set_shader_parameter("nubes", 0.60 + lluvia * 0.40)
 	_cielo.set_shader_parameter("ruido", mundo.ruido_tex)
 	mundo.mat_agua.set_shader_parameter("dia", maxf(dia * nub, 0.05))
 	if Estado.movil:
@@ -318,8 +318,8 @@ func _luz(d: float) -> void:
 	var cont: bool = jugador != null and mundo.contaminado(jugador.global_position)
 	var fc := hor.lerp(Color(0.30, 0.16, 0.42) * maxf(dia, 0.12), 0.38 if cont else 0.0)
 	_amb.fog_light_color = _amb.fog_light_color.lerp(fc, minf(d * 0.8, 1.0) if d < 1 else 1.0)
-	_amb.fog_density = lerpf(_amb.fog_density, 0.0008 + lluvia * 0.004 + (0.002 if cont else 0.0) + tarde * 0.0007, minf(d * 0.6, 1.0))
-	_amb.volumetric_fog_density = lerpf(0.0035, 0.012, maxf(lluvia, tarde * 0.6)) + (0.006 if cont else 0.0)
+	_amb.fog_density = lerpf(_amb.fog_density, 0.0011 + lluvia * 0.004 + (0.002 if cont else 0.0) + tarde * 0.0007, minf(d * 0.6, 1.0))
+	_amb.volumetric_fog_density = lerpf(0.0034, 0.012, maxf(lluvia, tarde * 0.6)) + (0.006 if cont else 0.0)
 	_amb.volumetric_fog_albedo = Color(0.9, 0.95, 1.0).lerp(Color(0.75, 0.5, 1.0), 0.4 if cont else 0.0)
 	_t_clima -= d
 	if _t_clima < 0:

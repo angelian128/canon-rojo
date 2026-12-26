@@ -867,7 +867,7 @@ func aplicar_calidad() -> void:
 			_dato_pasto("cambio", PASTO_LEJOS)
 			_ojo_pasto = Vector3(9999, 0, 0)
 		_dato_pasto("radio", radio)
-		_dato_pasto("claro", 1.25 if Estado.movil else 1.0)
+		_dato_pasto("claro", 2.0 if Estado.movil else 1.0)
 
 func _exit_tree() -> void:
 	for c in _cuerpos:
