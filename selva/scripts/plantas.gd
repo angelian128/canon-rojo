@@ -225,7 +225,8 @@ static func solido(nombre: String, c := Color.WHITE) -> StandardMaterial3D:
 		_mats[clave] = m
 	return _mats[clave]
 
-static func pasto(briznas := 62, ancho := 1.0) -> ArrayMesh:
+static func pasto(briznas := 62, ancho := 1.0, lejos := false) -> ArrayMesh:
+	# lejos: cada hoja es un rombo doblado de dos triángulos, para verla solo a más de 15 m
 	var r := RandomNumberGenerator.new()
 	r.seed = 5
 	var st := SurfaceTool.new()
@@ -242,7 +243,7 @@ static func pasto(briznas := 62, ancho := 1.0) -> ArrayMesh:
 		var t := p + Vector3(0, h * 0.96, 0) + d * dobla
 		var azar := r.randf()
 		# cada hoja es redonda: la normal se abre hacia los lados
-		for v in [[p, -1], [p, 1], [m, -0.85], [m, -0.85], [p, 1], [m, 0.85], [m, -0.85], [m, 0.85], [t, 0]]:
+		for v in ([[p, 0], [m, 1], [m, -1], [m, -1], [m, 1], [t, 0]] if lejos else [[p, -1], [p, 1], [m, -0.85], [m, -0.85], [p, 1], [m, 0.85], [m, -0.85], [m, 0.85], [t, 0]]):
 			st.set_normal((d + eje * v[1] * 1.3).normalized())
 			st.set_uv(Vector2(azar, 0))
 			st.add_vertex(v[0] + lado * v[1])

@@ -1,13 +1,15 @@
 shader_type spatial;
 render_mode cull_disabled, diffuse_lambert_wrap;
 global uniform float lluvia;
-// El pasto sigue a la cámara; la altura y la densidad se leen del mapa
+// El pasto vive en cuadros fijos del valle; la altura y la densidad se leen del mapa
 uniform sampler2D alturas : repeat_disable, filter_linear;
 uniform sampler2D densidad : repeat_disable, filter_linear;
 uniform sampler2D ruido : repeat_enable, filter_linear_mipmap;
 uniform float tam = 1024.0;
 uniform float radio = 45.0;
 uniform float claro = 1.0;
+uniform int nivel = 0;       // 0 solo una malla, 1 la de cerca, 2 la de lejos
+uniform float cambio = 20.0; // distancia en la que una malla releva a la otra
 uniform vec3 ojo;
 uniform vec3 pie;
 uniform vec3 mancha = vec3(230.0, 170.0, 250.0);
@@ -24,6 +26,10 @@ void vertex() {
 	float n = texture(ruido, xz * 0.017).r;
 	float dist = distance(xz, ojo.xz);
 	float s = smoothstep(0.25, 0.6, dens) * smoothstep(0.30, 0.55, n + h2 * 0.18) * (1.0 - smoothstep(radio * 0.7, radio, dist)) * (0.55 + 0.75 * h2);
+	// cada mata cambia a su propia distancia y las dos mallas se enciman un momento: así no se nota el relevo
+	float dm = distance(id, ojo.xz), lim = cambio - 3.5 + h1 * 2.0;
+	if (nivel == 1) { s *= 1.0 - smoothstep(lim, lim + 1.5, dm); }
+	if (nivel == 2) { s *= smoothstep(lim - 1.5, lim, dm); }
 	float k = VERTEX.y; // 0 en la base, hasta 1 en la punta
 	// ráfagas que cruzan el campo y se ven venir
 	float raf = texture(ruido, xz * 0.012 - TIME * vec2(0.035, 0.021)).r; raf = smoothstep(0.35, 0.75, raf) * (1.0 + lluvia);

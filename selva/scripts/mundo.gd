@@ -22,8 +22,17 @@ var _n := FastNoiseLite.new()
 var _d := FastNoiseLite.new()
 var _r := FastNoiseLite.new()
 var _plantas := []  # [instancia, total]
-var _pasto: MultiMeshInstance3D
+var _pasto: Node3D
+var _pasto_l: ShaderMaterial        # pasto lejano: pocas hojas, más anchas
+var _pasto_mm := []                 # [de cerca, de lejos]
+var _cuadros := [{}, {}]            # por malla: cuadro del valle -> nodo
+var _cuadros_libres := [[], []]
+var _caja_pasto := {}               # malla y cuadro -> caja con la altura real del suelo; null si ahí no crece
+var _densidad := PackedByteArray()
+var _ojo_pasto := Vector3(9999, 0, 0)
 var _r_pasto := 0.0
+const LADO_PASTO := [8, 16]  # metros por lado de los cuadros de pasto de cerca y de lejos
+const PASTO_LEJOS := 20.0  # desde aquí ya solo se usa la malla ligera
 var _cuerpos := []
 var arboles := {}  # celda de 32 m -> [[clave, Transform3D]]
 var _anotar_choques := false  # solo al hornear
@@ -225,6 +234,7 @@ func _terreno() -> void:
 	var cols: PackedColorArray = r[1]
 	_mapa_alturas()
 	sitios.tex_densidad = ImageTexture.create_from_image(r[2])
+	_densidad = r[2].get_data()
 	var cuenta := (N - 1) / TROZO
 	var idx := PackedInt32Array()
 	for j in TROZO:
@@ -466,6 +476,7 @@ func _multi_foto(malla: Mesh, l: Array, o: Vector3, desde: float) -> MultiMeshIn
 func _terreno_movil() -> void:
 	_mapa_alturas()
 	sitios.tex_densidad = ImageTexture.create_from_image(Image.create_from_data(N, N, false, Image.FORMAT_L8, _receta.densidad))
+	_densidad = _receta.densidad
 	var mat := ShaderMaterial.new()
 	mat.shader = load("res://shaders/terreno_movil.gdshader")
 	for t in ["hojas", "pasto", "arena", "roca"]:
@@ -672,10 +683,83 @@ func _hacer_pasto() -> void:
 	mat_pasto.set_shader_parameter("alturas", sitios.tex_alturas)
 	mat_pasto.set_shader_parameter("densidad", sitios.tex_densidad)
 	mat_pasto.set_shader_parameter("ruido", ruido_tex)
-	_pasto = MultiMeshInstance3D.new()
-	_pasto.material_override = mat_pasto
-	_pasto.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_pasto_l = mat_pasto.duplicate()
+	_pasto = Node3D.new()
 	add_child(_pasto)
+
+func _dato_pasto(n: String, v: Variant) -> void:
+	mat_pasto.set_shader_parameter(n, v)
+	_pasto_l.set_shader_parameter(n, v)
+
+func _caja(k: int, q: Vector2i) -> Variant:
+	# caja de un cuadro de pasto, para que la tarjeta descarte los que no se ven
+	var c := Vector3i(k, q.x, q.y)
+	if not _caja_pasto.has(c):
+		var l: int = LADO_PASTO[k]
+		var i0 := int((q.x * l + TAM / 2) / PASO)
+		var j0 := int((q.y * l + TAM / 2) / PASO)
+		var n := int(l / PASO) + 1
+		var bajo := 1e9
+		var alto := -1e9
+		var hay := false
+		for j in range(maxi(j0 - 1, 0), mini(j0 + n, N - 1) + 1):
+			for i in range(maxi(i0 - 1, 0), mini(i0 + n, N - 1) + 1):
+				var h := alturas[j * N + i]
+				bajo = minf(bajo, h)
+				alto = maxf(alto, h)
+				hay = hay or _densidad[j * N + i] > 60
+		_caja_pasto[c] = AABB(Vector3(-1.5, bajo - 0.3, -1.5), Vector3(l + 2, alto - bajo + 1.9, l + 2)) if hay else null
+	return _caja_pasto[c]
+
+func _poner_pasto(ojo: Vector3) -> void:
+	# cuadros fijos en el valle: al avanzar solo se mueven los que quedaron atrás
+	_ojo_pasto = ojo
+	for k in 2:
+		var l: int = LADO_PASTO[k]
+		var toca := {}
+		if _pasto_mm[k] != null:
+			# un metro de sobra, porque se revisa cada metro
+			var r := _r_pasto + 1.0
+			if k == 0 and _pasto_mm[1] != null:
+				r = PASTO_LEJOS + 1.0
+			for z in range(floori((ojo.z - r) / l), floori((ojo.z + r) / l) + 1):
+				for x in range(floori((ojo.x - r) / l), floori((ojo.x + r) / l) + 1):
+					var c := Vector2(ojo.x - x * l, ojo.z - z * l)
+					var lejos := Vector2(maxf(absf(c.x), absf(c.x - l)), maxf(absf(c.y), absf(c.y - l))).length()
+					if c.distance_to(c.clamp(Vector2(-1, -1), Vector2(l, l))) < r and (k == 0 or lejos > PASTO_LEJOS - 6.0) and _caja(k, Vector2i(x, z)) != null:
+						toca[Vector2i(x, z)] = true
+		for q in _cuadros[k].keys():
+			if not toca.has(q):
+				_cuadros[k][q].visible = false
+				_cuadros_libres[k].append(_cuadros[k][q])
+				_cuadros[k].erase(q)
+		for q in toca:
+			if not _cuadros[k].has(q):
+				var n: MultiMeshInstance3D = _hoja_pasto(k) if _cuadros_libres[k].is_empty() else _cuadros_libres[k].pop_back()
+				n.multimesh = _pasto_mm[k]
+				n.position = Vector3(q.x * l, 0, q.y * l)
+				n.custom_aabb = _caja(k, q)
+				n.visible = true
+				_cuadros[k][q] = n
+
+func _hoja_pasto(k: int) -> MultiMeshInstance3D:
+	var n := MultiMeshInstance3D.new()
+	n.material_override = [mat_pasto, _pasto_l][k]
+	n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_pasto.add_child(n)
+	return n
+
+func _campo(malla: Mesh, pos: Array) -> MultiMesh:
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = malla
+	mm.instance_count = pos.size()
+	for i in pos.size():
+		mm.set_instance_transform(i, Transform3D(Basis(), pos[i]))
+	return mm
+
+func _cuadro_pasto(l: int) -> Array:
+	return range(l * l).map(func(i): return Vector3(i % l, 0, i / l))
 
 func aplicar_calidad() -> void:
 	var v: int = int(Estado.config.vegetacion)
@@ -687,21 +771,28 @@ func aplicar_calidad() -> void:
 	_centro = Vector3(9999, 0, 0)
 	if radio != _r_pasto:
 		_r_pasto = radio
-		var pos := []
-		for z in range(-int(radio), int(radio) + 1):
-			for x in range(-int(radio), int(radio) + 1):
-				if x * x + z * z <= radio * radio:
-					pos.append(Vector3(x, 0, z))
-		var mm := MultiMesh.new()
-		mm.transform_format = MultiMesh.TRANSFORM_3D
-		mm.mesh = Plantas.pasto(34, 1.15) if Estado.movil else Plantas.pasto()
-		mm.instance_count = pos.size()
-		for i in pos.size():
-			mm.set_instance_transform(i, Transform3D(Basis(), pos[i]))
-		mm.custom_aabb = AABB(Vector3(-radio, -60, -radio), Vector3(radio * 2, 160, radio * 2))
-		_pasto.multimesh = mm
-		mat_pasto.set_shader_parameter("radio", radio)
-		mat_pasto.set_shader_parameter("claro", 1.25 if Estado.movil else 1.0)
+		if Estado.movil:
+			# el círculo del celular es tan chico que partirlo en cuadros gasta más: ahí va entero y sigue a la cámara
+			var pos := []
+			for z in range(-int(radio), int(radio) + 1):
+				for x in range(-int(radio), int(radio) + 1):
+					if x * x + z * z <= radio * radio:
+						pos.append(Vector3(x, 0, z))
+			if _pasto.get_child_count() == 0:
+				_hoja_pasto(0)
+			_pasto.get_child(0).multimesh = _campo(Plantas.pasto(34, 1.15), pos)
+			_pasto.get_child(0).custom_aabb = AABB(Vector3(-radio, -60, -radio), Vector3(radio * 2, 160, radio * 2))
+		else:
+			if _pasto_mm.is_empty():
+				_pasto_mm = [_campo(Plantas.pasto(), _cuadro_pasto(LADO_PASTO[0])), null]
+			# con poca vegetación el pasto termina antes de que haga falta la malla ligera
+			_pasto_mm[1] = _campo(Plantas.pasto(22, 2.8, true), _cuadro_pasto(LADO_PASTO[1])) if radio > PASTO_LEJOS else null
+			mat_pasto.set_shader_parameter("nivel", 1 if radio > PASTO_LEJOS else 0)
+			_pasto_l.set_shader_parameter("nivel", 2)
+			_dato_pasto("cambio", PASTO_LEJOS)
+			_ojo_pasto = Vector3(9999, 0, 0)
+		_dato_pasto("radio", radio)
+		_dato_pasto("claro", 1.25 if Estado.movil else 1.0)
 
 func _exit_tree() -> void:
 	for c in _cuerpos:
@@ -709,9 +800,12 @@ func _exit_tree() -> void:
 	_cuerpos.clear()
 
 func seguir(camara: Vector3, pie: Vector3) -> void:
-	_pasto.global_position = Vector3(roundf(camara.x), 0, roundf(camara.z))
-	mat_pasto.set_shader_parameter("ojo", camara)
-	mat_pasto.set_shader_parameter("pie", pie)
+	if Estado.movil:
+		_pasto.global_position = Vector3(roundf(camara.x), 0, roundf(camara.z))
+	elif Vector2(camara.x - _ojo_pasto.x, camara.z - _ojo_pasto.z).length() > 1.0:
+		_poner_pasto(camara)
+	_dato_pasto("ojo", camara)
+	_dato_pasto("pie", pie)
 	if _lejanos:
 		_lejanos.set_shader_parameter("ojo", camara)
 	if Estado.movil and Vector2(pie.x - _centro.x, pie.z - _centro.z).length() > 6.0:
@@ -721,7 +815,7 @@ func seguir(camara: Vector3, pie: Vector3) -> void:
 func poner_mancha(v: Vector3) -> void:
 	mancha = v
 	mat_agua.set_shader_parameter("mancha", v)
-	mat_pasto.set_shader_parameter("mancha", v)
+	_dato_pasto("mancha", v)
 	Plantas.mancha(v)
 
 func hornear() -> void:
