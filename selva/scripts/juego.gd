@@ -210,7 +210,8 @@ func _config() -> void:
 		mundo.aplicar_calidad()
 		return
 	get_viewport().use_occlusion_culling = true
-	_sol.directional_shadow_max_distance = [60.0, 110.0, 170.0][int(c.sombras)]
+	_sol.directional_shadow_max_distance = [60.0, 85.0, 110.0][int(c.sombras)]
+	_sol.light_angular_distance = 0.6 if int(c.sombras) == 2 else 0.0 # el borde suave cuesta más: solo en Altas
 	RenderingServer.directional_shadow_atlas_set_size([2048, 3072, 4096][int(c.sombras)], true)
 	RenderingServer.directional_soft_shadow_filter_set_quality([RenderingServer.SHADOW_QUALITY_SOFT_VERY_LOW, RenderingServer.SHADOW_QUALITY_SOFT_LOW, RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM][int(c.sombras)])
 	if mundo:
